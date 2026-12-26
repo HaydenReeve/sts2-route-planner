@@ -33,6 +33,11 @@ internal sealed class WholeActView(NMapScreen screen)
     private static readonly AccessTools.FieldRef<NMapScreen, Vector2> scrollTarget
         = AccessTools.FieldRefAccess<NMapScreen, Vector2>("_targetDragPos");
 
+    private static readonly Func<NMapScreen, int, float> scrollOfRow
+        = AccessTools.MethodDelegate<Func<NMapScreen, int, float>>(
+            AccessTools.Method(typeof(NMapScreen), "GetRowScrollPos")
+        );
+
     private readonly Control background = screen.GetNodeOrNull<Control>("%MapBg")
         ?? throw new InvalidOperationException("The map screen has no parchment.");
 
@@ -109,6 +114,16 @@ internal sealed class WholeActView(NMapScreen screen)
     public void HoldScroll()
     {
         heldScroll = scrollTarget(screen);
+    }
+
+    /// <summary>
+    ///     Scrolls the game's own view to a row of rooms, as the game does for the player's room. The
+    ///     whole act already shows every row.
+    /// </summary>
+    public void ScrollTo(int row)
+    {
+        if (!Shown)
+            scrollTarget(screen) = new Vector2(0, scrollOfRow(screen, row));
     }
 
     /// <summary>

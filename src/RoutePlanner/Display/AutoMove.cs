@@ -7,7 +7,6 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Nodes.Screens;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 using MegaCrit.Sts2.Core.Nodes.Screens.Overlays;
-using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
 
 using RoutePlanner.Routes;
 
@@ -125,14 +124,11 @@ internal sealed class AutoMove
     {
         return roomIsDone
             && screen.IsTravelEnabled
-            && !screen.IsTraveling
+            && MapNodes.IsFree(screen)
             && point.IsEnabled
             && (screen.IsNodeOnScreen(point) || !PlannerScreen.StepsByFocus)
-            && screen.Drawings.GetLocalDrawingMode() == DrawingMode.None
             && Input.GetMouseButtonMask() == 0
-            && ActiveScreenContext.Instance.IsCurrent(screen)
             && !HasRewardsLeft()
-            && !MapNodes.IsOpening(screen)
             && !MapNodes.HasVoted(screen);
     }
 
