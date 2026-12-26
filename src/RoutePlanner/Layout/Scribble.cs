@@ -86,7 +86,7 @@ public static class Scribble
     }
 
     /// <summary>
-    ///     Two loose circles round a room, as strokes that each start where the last one ends.
+    ///     A loose double circle round a room, as strokes that each start where the last one ends.
     /// </summary>
     public static IReadOnlyList<IReadOnlyList<Vector2>> Circle(Ring ring, int seed)
     {

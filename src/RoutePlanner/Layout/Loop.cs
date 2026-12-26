@@ -21,7 +21,7 @@ public sealed record Loop(Vector2 Middle, IReadOnlyList<Vector2> Outline) : ISha
     private const float DISTANCE = 80;
 
     /// <summary>
-    ///     How far it keeps from every room at least, inside or beside it.
+    ///     The least distance it keeps from any room on either side of it.
     /// </summary>
     private const float CLEAR = 60;
 
@@ -35,8 +35,10 @@ public sealed record Loop(Vector2 Middle, IReadOnlyList<Vector2> Outline) : ISha
     /// </summary>
     private const float SLACK = 14;
 
+    /// <summary>How long the outline is.</summary>
     public float Length => Sides().Sum(side => Vector2.Distance(side.From, side.To));
 
+    /// <inheritdoc/>
     public bool Holds(Vector2 place)
     {
         bool inside = false;
@@ -51,6 +53,7 @@ public sealed record Loop(Vector2 Middle, IReadOnlyList<Vector2> Outline) : ISha
         return inside;
     }
 
+    /// <inheritdoc/>
     public bool Touches(Vector2 place)
     {
         return Outline.Any(mine => Vector2.Distance(mine, place) <= SLACK);

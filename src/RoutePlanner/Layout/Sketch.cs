@@ -15,6 +15,9 @@ namespace RoutePlanner.Layout;
 /// <param name="To">Where a line ends, if this is one.</param>
 public sealed record Mark(IReadOnlyList<Vector2> Points, IShape? From = null, IShape? To = null)
 {
+    /// <summary>
+    ///     Whether this stroke on the map is this mark.
+    /// </summary>
     public bool Is(Stroke stroke)
     {
         return From is not null && To is not null ? stroke.Joins(From, To) : stroke.Follows(Points);
@@ -25,11 +28,10 @@ public sealed record Mark(IReadOnlyList<Vector2> Points, IShape? From = null, IS
 ///     The strokes from one shared room to the next, with the circle round the second.
 /// </summary>
 /// <param name="Step">
-///     The two rooms. No line of the map joins them when the part between them is open.
+///     The rooms it starts and ends at. The map doesn't draw a line between them when that part is
+///     open.
 /// </param>
-/// <param name="Marks">
-///     The strokes, in the order they are drawn.
-/// </param>
+/// <param name="Marks">The strokes, in drawing order.</param>
 public sealed record Piece(Step Step, IReadOnlyList<Mark> Marks)
 {
     /// <summary>
@@ -46,7 +48,7 @@ public sealed class Sketch(Plan plan, Func<Spot, Ring> ringOf, IReadOnlyCollecti
 {
     /// <summary>
     ///     The strokes for each shared room after the first. A line runs from room to room, and a loop
-    ///     takes the place of the rooms in an open part.
+    ///     replaces the rooms in an open part.
     /// </summary>
     public IReadOnlyList<Piece> Pieces()
     {
@@ -81,8 +83,8 @@ public sealed class Sketch(Plan plan, Func<Spot, Ring> ringOf, IReadOnlyCollecti
     }
 
     /// <summary>
-    ///     One loop goes round the whole open part. Where that would take in a room outside every route
-    ///     that fits, each arm gets a loop of its own.
+    ///     One loop goes round the whole open part. Where that would enclose a room outside every route
+    ///     that fits, each arm has a loop of its own.
     /// </summary>
     private IReadOnlyList<Arm> Loops(IReadOnlyList<Arm> arms)
     {
@@ -153,7 +155,7 @@ public sealed class Sketch(Plan plan, Func<Spot, Ring> ringOf, IReadOnlyCollecti
     }
 
     /// <summary>
-    ///     The same room always gives the same number, so its circle keeps its shape.
+    ///     The same room always gives the same number. That keeps the shape of its circle.
     /// </summary>
     private static int Seed(Spot room)
     {

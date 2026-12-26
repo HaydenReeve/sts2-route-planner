@@ -9,6 +9,7 @@ namespace RoutePlanner.Routes;
 /// </summary>
 public sealed record Arm(IReadOnlyList<IReadOnlyList<Spot>> Rows)
 {
+    /// <summary>Puts rooms in rows.</summary>
     public static Arm Of(IEnumerable<Spot> rooms)
     {
         return new Arm(
@@ -98,7 +99,7 @@ public sealed class Plan
         foreach (Step step in steps)
         {
             List<List<Spot>> met = groups.Where(group => group.Contains(step.From) || group.Contains(step.To)).ToList();
-            groups.RemoveAll(met.Contains);
+            _ = groups.RemoveAll(met.Contains);
             groups.Add(met.SelectMany(group => group).Append(step.From).Append(step.To).Distinct().ToList());
         }
 

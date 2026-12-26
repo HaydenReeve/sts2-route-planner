@@ -60,7 +60,7 @@ public sealed class SketchTests
     [Fact]
     public void HasNoPlanWhileTheRoutesSplitTooOften()
     {
-        // Every room leads to both rooms of the next row, so the routes split at each of three rows.
+        // Every room leads to both rooms of the next row. The routes split at each of three rows.
         Dictionary<Spot, Room> wide = Enumerable
             .Range(0, 5)
             .SelectMany(row => Row(row).Select(room => new Room(room, null, row < 4 ? Row(row + 1) : [])))
@@ -183,7 +183,7 @@ public sealed class SketchTests
         planner.Move(new RoomMap(rooms, enemy));
         planner.Toggle(shop);
         IReadOnlyList<Vector2> old = made.First(stroke => stroke.Row == last.Row - 1).Points;
-        // The old line starts on the circle, so the eraser cuts both.
+        // The old line starts on the circle, and the eraser cuts both.
         IReadOnlyList<PenStroke> strokes = Draw();
         strokes.ShouldContain(stroke => stroke.Erases && stroke.Points.SequenceEqual(old));
         strokes.ShouldContain(stroke => !stroke.Erases && stroke.Row < enemy.Row);
