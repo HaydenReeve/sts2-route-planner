@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="Shouldly" Version="4.3.0" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The route counting uses nothing from the game, so its files compile here on their own. -->
+    <Compile Include="..\..\src\RoutePlanner\Routes\*.cs" LinkBase="Routes" />
+    <None Include="page.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
