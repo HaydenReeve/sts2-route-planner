@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 using Godot;
 
@@ -54,7 +53,7 @@ internal sealed class PlannerScreen
 
     public Transform2D Parchment => act.Parchment;
 
-    public bool DrawsRoute => pen.IsDrawing;
+    public bool DrawsRoute => pen.IsDown;
 
     private bool IsDrawing => screen.Drawings.GetLocalDrawingMode() != DrawingMode.None;
 
@@ -91,6 +90,7 @@ internal sealed class PlannerScreen
             return;
 
         nodes = null;
+        pen.Stop();
         act.Forget();
         lines.Forget();
     }
@@ -148,14 +148,26 @@ internal sealed class PlannerScreen
     /// </summary>
     public void OnDrawingsChanged()
     {
-        if (!pen.IsDrawing)
+        if (!pen.IsDown)
             drawingsWait = 2;
+    }
+
+    /// <summary>
+    ///     Stops the route's drawing when the player clears their strokes.
+    /// </summary>
+    public void OnDrawingsCleared()
+    {
+        pen.Stop();
+        drawingsWait = 2;
     }
 
     public void Tick(double delta)
     {
         if (nodes is null)
             return;
+
+        if (pen.Tick(delta))
+            ShowDrawing();
 
         if (drawingsWait > 0 && --drawingsWait == 0 && view?.IsOneRoute == true)
             Show();
@@ -228,6 +240,7 @@ internal sealed class PlannerScreen
         if (planner is null)
             return;
 
+        pen.Stop();
         change();
         (hoveredAsk, hoveredRoom) = (null, null);
         Show();
@@ -247,7 +260,7 @@ internal sealed class PlannerScreen
     /// </summary>
     private void DrawRoute()
     {
-        if (nodes is null || planner is null || screen.Drawings.IsLocalDrawing())
+        if (nodes is null || planner is null || pen.HasMore || screen.Drawings.IsLocalDrawing())
             return;
 
         RouteView picked = planner.Look();
@@ -255,7 +268,7 @@ internal sealed class PlannerScreen
         if (!picked.IsOneRoute)
             return;
 
-        pen.Draw(nodes, picked.Fitting[0].Steps.ToList());
+        pen.Start(nodes, picked.Fitting[0]);
         Show();
     }
 
@@ -305,10 +318,22 @@ internal sealed class PlannerScreen
         else
             (view, preview) = (planner.Look(), false);
 
-        IReadOnlySet<Step> drawn = view.IsOneRoute ? pen.Drawn(nodes, view.Lit) : new HashSet<Step>();
+        IReadOnlySet<Step> drawn = view.IsOneRoute ? pen.Drawn(nodes, view.Fitting[0]) : new HashSet<Step>();
         lines.Show(nodes, planner, view, drawn);
         tags.Show(nodes, view, !preview);
-        legend.Show(planner, view, drawn, preview, wantsWholeAct, nodes.InParty);
+        legend.Show(planner, view, drawn, preview, wantsWholeAct, pen.HasMore, nodes.InParty);
+    }
+
+    /// <summary>
+    ///     Takes the planner's own line away where the pen has just been. The last stroke also brings the
+    ///     sidebar and the tags up to date.
+    /// </summary>
+    private void ShowDrawing()
+    {
+        if (!pen.HasMore)
+            Show();
+        else if (nodes is not null && planner is not null && view?.IsOneRoute == true && !steppedAside)
+            lines.Show(nodes, planner, view, pen.Drawn(nodes, view.Fitting[0]));
     }
 
     /// <summary>

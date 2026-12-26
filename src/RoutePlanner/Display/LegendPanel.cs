@@ -120,6 +120,9 @@ internal sealed class LegendPanel
     /// <param name="wholeActShown">
     ///     Whether the player asked for the whole act.
     /// </param>
+    /// <param name="drawing">
+    ///     Whether the route is being drawn right now.
+    /// </param>
     /// <param name="inParty">
     ///     Whether other players would see the drawing.
     /// </param>
@@ -129,6 +132,7 @@ internal sealed class LegendPanel
         IReadOnlySet<Step> drawn,
         bool preview,
         bool wholeActShown,
+        bool drawing,
         bool inParty
     )
     {
@@ -157,7 +161,7 @@ internal sealed class LegendPanel
             all == 1 ? "1 route ahead" : $"{all} routes ahead";
         wholeAct.Text = wholeActShown ? "Scroll map" : "Whole act";
         draw.Text = inParty ? "Draw for party" : "Draw route";
-        draw.Disabled = preview || !view.IsOneRoute || drawn.Count >= view.Lit.Count;
+        draw.Disabled = drawing || preview || !view.IsOneRoute || drawn.Count >= view.Lit.Count;
         undo.Disabled = !planner.CanUndo;
         clear.Disabled = !planner.Picks.Any;
         hint.Text = Hint(planner, view, drawn);

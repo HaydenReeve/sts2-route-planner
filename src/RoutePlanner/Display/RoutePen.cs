@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -12,6 +13,8 @@ using MegaCrit.Sts2.Core.Saves.MapDrawing;
 using RoutePlanner.Layout;
 using RoutePlanner.Routes;
 
+using Points = System.Collections.Generic.IReadOnlyList<System.Numerics.Vector2>;
+
 namespace RoutePlanner.Display;
 
 /// <summary>
@@ -21,81 +24,168 @@ namespace RoutePlanner.Display;
 internal sealed class RoutePen(NMapScreen screen, WholeActView act)
 {
     /// <summary>
-    ///     What the game sends for one step: a start, a place, and an end.
+    ///     The time between two strokes, which is about as often as the game sends a hand-drawn line.
     /// </summary>
-    private const int EVENTS_PER_STEP = 3;
+    private const double SECONDS_PER_STROKE = 0.045;
+
+    /// <summary>
+    ///     The game sends a start, each further place, and an end.
+    /// </summary>
+    private const int EVENTS_PER_STROKE = Scribble.POINTS + 1;
 
     private static readonly AccessTools.FieldRef<NMapDrawings, MapDrawingMessage?> waitingOf
         = AccessTools.FieldRefAccess<NMapDrawings, MapDrawingMessage?>("_queuedMessage");
 
     private readonly NMapDrawings drawings = screen.Drawings;
+    private readonly Queue<Points> strokes = [];
 
-    public bool IsDrawing { get; private set; }
+    private double wait;
 
     /// <summary>
-    ///     The steps that this player's strokes already show. It reads the map itself, so it also knows
-    ///     about strokes from a saved run, the eraser, and the button that clears them all.
+    ///     Whether the pen is on the map right now, within one call.
     /// </summary>
-    public IReadOnlySet<Step> Drawn(MapNodes nodes, IEnumerable<Step> steps)
+    public bool IsDown { get; private set; }
+
+    public bool HasMore => strokes.Count > 0;
+
+    /// <summary>
+    ///     The steps that this player's strokes already show, each with the circle round its second room.
+    ///     It reads the map itself, so it also knows about strokes from a saved run, the eraser, and the
+    ///     button that clears them all.
+    /// </summary>
+    public IReadOnlySet<Step> Drawn(MapNodes nodes, Route route)
+    {
+        return Missing(nodes, route).Where(step => step.Strokes.Count == 0).Select(step => step.Step).ToHashSet();
+    }
+
+    /// <summary>
+    ///     Starts to draw what isn't on the map yet, in the order the player walks it.
+    /// </summary>
+    public void Start(MapNodes nodes, Route route)
+    {
+        strokes.Clear();
+
+        foreach (Points stroke in Missing(nodes, route).SelectMany(step => step.Strokes))
+            strokes.Enqueue(stroke);
+    }
+
+    /// <summary>Leaves the rest of the route undrawn.</summary>
+    public void Stop()
+    {
+        strokes.Clear();
+    }
+
+    /// <summary>
+    ///     Draws the strokes that are due, and says whether there were any. It waits while the player
+    ///     draws by hand.
+    /// </summary>
+    public bool Tick(double delta)
+    {
+        if (!HasMore || drawings.IsLocalDrawing())
+            return false;
+
+        // A slow frame draws two strokes at most, so the messages never go out in a burst.
+        wait = Math.Min(wait + delta, SECONDS_PER_STROKE * 2);
+        bool drew = false;
+
+        for (; wait >= SECONDS_PER_STROKE && HasMore; wait -= SECONDS_PER_STROKE)
+        {
+            Draw(strokes.Dequeue());
+            drew = true;
+        }
+
+        return drew;
+    }
+
+    /// <summary>
+    ///     Draws one whole stroke within one call, so the mouse can't add to it.
+    /// </summary>
+    private void Draw(Points stroke)
+    {
+        IsDown = true;
+
+        try
+        {
+            // The game splits a full message wherever it fills up. Spare ends fill the one that waits, so
+            // this stroke gets a message of its own.
+            while ((waitingOf(drawings)?.Events.Count ?? 0) % EVENTS_PER_STROKE != 0)
+                drawings.StopLineLocal();
+
+            drawings.BeginLineLocal(stroke[0].ToGodot(), DrawingMode.Drawing);
+
+            foreach (Vector2 place in stroke.Skip(1))
+                drawings.UpdateCurrentLinePositionLocal(place.ToGodot());
+
+            drawings.StopLineLocal();
+        }
+        finally
+        {
+            IsDown = false;
+        }
+    }
+
+    /// <summary>
+    ///     The strokes that each step of a route still needs: its line, then the circle round its second
+    ///     room.
+    /// </summary>
+    private List<(Step Step, List<Points> Strokes)> Missing(MapNodes nodes, Route route)
+    {
+        List<Stroke> found = OwnStrokes();
+        List<Ring> rings = route.Rooms.Select(room => RingOf(nodes, room)).ToList();
+        List<(Step, List<Points>)> missing = [];
+
+        for (int i = 1; i < rings.Count; i++)
+        {
+            Step step = new(route.Rooms[i - 1], route.Rooms[i]);
+            (Ring from, Ring to) = (rings[i - 1], rings[i]);
+            Points line = Scribble.Line(
+                rings[Math.Max(i - 2, 0)].Middle,
+                from,
+                to,
+                rings[Math.Min(i + 1, rings.Count - 1)].Middle,
+                (Seed(step.From) * 64) + Seed(step.To)
+            );
+            List<Points> needed = Scribble
+                .Circle(to, Seed(step.To))
+                .Where(circle => !Stroke.Holds(found, stroke => stroke.Follows(circle)))
+                .ToList();
+
+            if (line.Count > 0 && !Stroke.Holds(found, stroke => stroke.Joins(from, to)))
+                needed.Insert(0, line);
+
+            missing.Add((step, needed));
+        }
+
+        return missing;
+    }
+
+    private Ring RingOf(MapNodes nodes, Spot room)
+    {
+        NMapPoint point = nodes.Points[room];
+        Vector2 middle = (WholeActView.PlaceOf(point) - drawings.Position).ToLayout();
+        return point switch
+        {
+            NNormalMapPoint => new Ring(middle, 51, 46),
+            NBossMapPoint => new Ring(middle, 190, 157),
+            _ => new Ring(middle, act.FullWidthOf(point) * 0.5f, act.FullWidthOf(point) * 0.5f),
+        };
+    }
+
+    /// <summary>
+    ///     A room keeps its number on every map, so its circle always looks the same.
+    /// </summary>
+    private static int Seed(Spot room)
+    {
+        return (room.Row * 8) + room.Col;
+    }
+
+    private List<Stroke> OwnStrokes()
     {
         SerializablePlayerMapDrawings? own = drawings
             .GetSerializableMapDrawings()
             .drawings.FirstOrDefault(player => player.playerId == LocalContext.NetId);
-
-        if (own is null)
-            return new HashSet<Step>();
-
-        List<Stroke> strokes = own
-            .lines.Select(line => new Stroke(line.isEraser, line.mapPoints.Select(Place).ToList()))
-            .ToList();
-        return steps.Where(step => LineOf(nodes, step)?.IsIn(strokes) == true).ToHashSet();
-    }
-
-    /// <summary>
-    ///     Draws the steps that aren't on the map yet. Each is a whole stroke within one frame, so the
-    ///     mouse can't add to it, and a message lost on the way costs whole steps and never bends a line.
-    /// </summary>
-    public void Draw(MapNodes nodes, IReadOnlyCollection<Step> steps)
-    {
-        IReadOnlySet<Step> drawn = Drawn(nodes, steps);
-        IsDrawing = true;
-
-        try
-        {
-            // The game splits a full message wherever it fills up, and one message holds a whole number of
-            // steps. Spare ends move the first step to a place where no step is split.
-            while ((waitingOf(drawings)?.Events.Count ?? 0) % EVENTS_PER_STEP != 0)
-                drawings.StopLineLocal();
-
-            foreach (Step step in steps.Where(step => !drawn.Contains(step)))
-            {
-                if (LineOf(nodes, step) is not
-                    { } line)
-                    continue;
-
-                drawings.BeginLineLocal(line.Start.ToGodot(), DrawingMode.Drawing);
-                drawings.UpdateCurrentLinePositionLocal(line.End.ToGodot());
-                drawings.StopLineLocal();
-            }
-        }
-        finally
-        {
-            IsDrawing = false;
-        }
-    }
-
-    private PenLine? LineOf(MapNodes nodes, Step step)
-    {
-        if (!nodes.Points.TryGetValue(step.From, out NMapPoint? from)
-            || !nodes.Points.TryGetValue(step.To, out NMapPoint? to))
-            return null;
-
-        return PenLine.Between(
-            (WholeActView.PlaceOf(from) - drawings.Position).ToLayout(),
-            (WholeActView.PlaceOf(to) - drawings.Position).ToLayout(),
-            act.FullWidthOf(from) * 0.5f,
-            act.FullWidthOf(to) * 0.5f
-        );
+        return own?.lines.Select(line => new Stroke(line.isEraser, line.mapPoints.Select(Place).ToList())).ToList()
+            ?? [];
     }
 
     /// <summary>

@@ -141,21 +141,25 @@ internal static class PenPatch
     }
 }
 
-/// <summary>
-///     Tells the planner when a stroke ends, and when the player clears their strokes.
-/// </summary>
-[HarmonyPatch]
-internal static class DrawingsPatch
+/// <summary>Tells the planner when a stroke ends.</summary>
+[HarmonyPatch(typeof(NMapDrawings), nameof(NMapDrawings.StopLineLocal))]
+internal static class StrokePatch
 {
-    public static IEnumerable<MethodBase> TargetMethods()
-    {
-        yield return AccessTools.Method(typeof(NMapDrawings), nameof(NMapDrawings.StopLineLocal));
-        yield return AccessTools.Method(typeof(NMapDrawings), nameof(NMapDrawings.ClearDrawnLinesLocal));
-    }
-
     public static void Postfix()
     {
         Guard.Run(() => Guard.Planner?.OnDrawingsChanged());
+    }
+}
+
+/// <summary>
+///     Tells the planner when the player clears their strokes.
+/// </summary>
+[HarmonyPatch(typeof(NMapDrawings), nameof(NMapDrawings.ClearDrawnLinesLocal))]
+internal static class ClearPatch
+{
+    public static void Postfix()
+    {
+        Guard.Run(() => Guard.Planner?.OnDrawingsCleared());
     }
 }
 

@@ -165,8 +165,9 @@ internal sealed class Tags
 
         foreach ((Spot spot, NMapPoint point) in nodes.Points)
         {
-            // The game swells the rooms you can step to next.
-            float share = point.IsEnabled ? 1.1f : view.LitRooms.Contains(spot) ? 0.9f : 0.75f;
+            bool lit = view.LitRooms.Contains(spot);
+            // The pen circles the rooms of one route, and the game swells the rooms you can step to next.
+            float share = lit && view.IsOneRoute ? 1.25f : point.IsEnabled ? 1.1f : lit ? 0.9f : 0.75f;
             placer.AvoidRoom(Middle(spot), act.WidthOf(point) * share);
         }
 

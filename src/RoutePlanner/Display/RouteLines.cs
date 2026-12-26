@@ -124,7 +124,8 @@ internal sealed class RouteLines
                 Line(step, Style.Ink, 7, 10);
         }
 
-        foreach (Spot spot in view.LitRooms)
+        // The pen's circle takes the place of the halo.
+        foreach (Spot spot in view.LitRooms.Except(drawn.Select(step => step.To)))
             Halo(spot);
 
         foreach (Pin pin in planner.Picks.Pins.Where(pin => pin.From is null))
@@ -140,7 +141,7 @@ internal sealed class RouteLines
             || !nodes.Points.TryGetValue(step.To, out NMapPoint? to))
             return;
 
-        PenLine line = PenLine.Between(
+        RoomLine line = RoomLine.Between(
             act.CentreOf(from).ToLayout(),
             act.CentreOf(to).ToLayout(),
             act.WidthOf(from) * 0.5f,
