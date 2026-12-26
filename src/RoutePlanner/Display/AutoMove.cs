@@ -4,7 +4,9 @@ using Godot;
 
 using HarmonyLib;
 
+using MegaCrit.Sts2.Core.Nodes.Screens;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
+using MegaCrit.Sts2.Core.Nodes.Screens.Overlays;
 using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
 
 using RoutePlanner.Routes;
@@ -89,14 +91,14 @@ internal sealed class AutoMove
 
     /// <summary>
     ///     A press in the sidebar is still planning, so it only starts the wait over. Any other press says
-    ///     that the player is busy with something else.
+    ///     that the player is busy with something else, even while the route is still being drawn.
     /// </summary>
     public void OnPressed(object place, bool inSidebar)
     {
         if (inSidebar)
             clock.Restart();
-        else
-            clock.Stop(place);
+        else if (IsOn && roomIsDone && screen.IsOpen)
+            clock.Settle(place);
     }
 
     /// <summary>
@@ -106,6 +108,7 @@ internal sealed class AutoMove
     {
         clock.Restart();
         target = null;
+        layer.QueueRedraw();
     }
 
     public void Remove()
@@ -126,8 +129,20 @@ internal sealed class AutoMove
             && screen.Drawings.GetLocalDrawingMode() == DrawingMode.None
             && Input.GetMouseButtonMask() == 0
             && ActiveScreenContext.Instance.IsCurrent(screen)
+            && !HasRewardsLeft()
             && !MapNodes.IsOpening(screen)
             && !MapNodes.HasVoted(screen);
+    }
+
+    /// <summary>
+    ///     Skipping the rewards opens the map as if the room were done, and keeps their screen behind it.
+    /// </summary>
+    private static bool HasRewardsLeft()
+    {
+        return NOverlayStack.Instance?.Peek() is not (null or NRewardsScreen
+        {
+            IsComplete: true,
+        });
     }
 
     private void Draw()

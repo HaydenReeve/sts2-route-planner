@@ -171,7 +171,10 @@ internal sealed class LegendPanel
         undo.Disabled = !planner.CanUndo;
         clear.Disabled = !planner.Picks.Any;
         Style.Paint(autoMove, AutoMove.IsOn);
-        hint.Text = mode.Moving ? "Moving on. Click the map to stay." : Hint(planner, view, drawn);
+        // The ring round the room already shows the wait, so a dropped number keeps its message.
+        hint.Text = mode.Moving && planner.Dropped.Count == 0
+            ? "Moving on. Click the map to stay."
+            : Hint(planner, view, drawn);
     }
 
     /// <summary>Whether the mouse is over the sidebar.</summary>

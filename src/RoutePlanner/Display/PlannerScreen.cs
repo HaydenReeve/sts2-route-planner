@@ -181,12 +181,16 @@ internal sealed class PlannerScreen
     }
 
     /// <summary>
-    ///     Hears every press while the map is open.
+    ///     Hears every press while the map is open. Before there is one way to go, a press on the map is
+    ///     how the player picks it.
     /// </summary>
-    public void OnPressed()
+    /// <param name="leftClick">
+    ///     Whether it is a click that can press a button in the sidebar.
+    /// </param>
+    public void OnPressed(bool leftClick)
     {
-        if (nodes is not null)
-            autoMove.OnPressed(Place(nodes), legend.HasMouse());
+        if (nodes is not null && onlyNext is not null)
+            autoMove.OnPressed(Place(nodes), leftClick && legend.HasMouse());
     }
 
     public void Tick(double delta)

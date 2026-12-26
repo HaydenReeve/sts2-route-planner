@@ -42,7 +42,7 @@ public sealed class MoveClockTests
     public void StaysAfterAStopUntilTheNextRoom()
     {
         Wait(10);
-        clock.Stop(HERE);
+        clock.Settle(HERE);
 
         clock.IsWaiting.ShouldBeFalse();
         FramesUntilMove(HERE).ShouldBeNull();
@@ -50,10 +50,10 @@ public sealed class MoveClockTests
     }
 
     [Fact]
-    public void IgnoresAStopBeforeTheWait()
+    public void StaysAfterAStopBeforeTheWait()
     {
-        clock.Stop(HERE);
-        FramesUntilMove(HERE).ShouldBe(40);
+        clock.Settle(HERE);
+        FramesUntilMove(HERE).ShouldBeNull();
     }
 
     [Fact]

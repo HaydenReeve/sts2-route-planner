@@ -128,6 +128,14 @@ public sealed class RoomMap
     }
 
     /// <summary>
+    ///     Whether the map draws this step, so taking it needs no free travel.
+    /// </summary>
+    internal bool HasLine(Step step)
+    {
+        return rooms[step.From].Next.Contains(step.To);
+    }
+
+    /// <summary>
     ///     The rooms from this one to the end of the act, or null while a fork is still ahead.
     /// </summary>
     internal IReadOnlyList<Spot>? OnlyWayFrom(Spot spot)

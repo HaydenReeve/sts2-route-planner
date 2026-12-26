@@ -57,15 +57,9 @@ public sealed class MoveClock
     }
 
     /// <summary>
-    ///     Stays in this place, when the wait is on.
+    ///     Leaves this place to the player, also when the wait is still to come.
     /// </summary>
-    public void Stop(object place)
-    {
-        if (IsWaiting)
-            Settle(place);
-    }
-
-    private void Settle(object place)
+    public void Settle(object place)
     {
         (settled, waited) = (place, 0);
     }

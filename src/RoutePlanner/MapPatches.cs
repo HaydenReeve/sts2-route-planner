@@ -10,8 +10,10 @@ using Godot;
 
 using HarmonyLib;
 
+using MegaCrit.Sts2.Core.ControllerInput;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Nodes;
+using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 
 using RoutePlanner.Display;
@@ -112,14 +114,28 @@ internal static class MapInputPatch
 {
     public static void Prefix(InputEvent inputEvent)
     {
-        if (inputEvent is InputEventMouseButton
+        InputEventMouseButton? click = inputEvent as InputEventMouseButton;
+
+        if (click?.Pressed == true
+            || inputEvent is InputEventPanGesture or InputEventAction
             {
                 Pressed: true,
-            } or InputEventAction
-            {
-                Pressed: true,
-            } or InputEventPanGesture)
-            Guard.Run(() => Guard.Planner?.OnPressed());
+            })
+            Guard.Run(() => Guard.Planner?.OnPressed(click?.ButtonIndex == MouseButton.Left));
+    }
+}
+
+/// <summary>
+///     The game keeps the press that switches from the mouse to a controller or the direction keys to
+///     itself, so the map never hears it.
+/// </summary>
+[HarmonyPatch(typeof(NControllerManager), "ControlModeChanged")]
+internal static class ControlModePatch
+{
+    public static void Postfix(NControllerManager __instance)
+    {
+        if (__instance.InputType != InputType.MouseAndKeyboard)
+            Guard.Run(() => Guard.Planner?.OnPressed(false));
     }
 }
 
