@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>RoutePlanner</AssemblyName>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Compile-only reference assemblies for sts2, GodotSharp, and 0Harmony; the game supplies the real ones at runtime. -->
+    <PackageReference Include="lamali.StS2.RefLib" Version="[0.115.0]" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- Gathers the files the game loads into one folder, ready to copy into the game's mods folder. -->
+  <Target Name="StageMod" AfterTargets="Build">
+    <Copy SourceFiles="$(TargetPath);$(MSBuildProjectDirectory)\RoutePlanner.json" DestinationFolder="$(ArtifactsPath)\mod\RoutePlanner" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

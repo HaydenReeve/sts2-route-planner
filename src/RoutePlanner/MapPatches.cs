@@ -1,0 +1,102 @@
+// Harmony calls these by reflection.
+// ReSharper disable UnusedMember.Global
+// ReSharper disable InconsistentNaming
+
+using System;
+
+using HarmonyLib;
+
+using MegaCrit.Sts2.Core.Logging;
+using MegaCrit.Sts2.Core.Nodes;
+using MegaCrit.Sts2.Core.Nodes.Screens.Map;
+
+using RoutePlanner.Display;
+
+namespace RoutePlanner;
+
+/// <summary>
+///     Runs the mod's code so that no exception reaches the game. The first one takes the planner off the map
+///     for the rest of the session.
+/// </summary>
+internal static class Guard
+{
+    private static bool stopped;
+
+    public static PlannerScreen? Planner { get; set; }
+
+    public static void Run(Action work)
+    {
+        if (stopped)
+            return;
+
+        try
+        {
+            work();
+        }
+        catch (Exception ex)
+        {
+            stopped = true;
+            Log.Warn($"[RoutePlanner] Switched off: {ex}");
+
+            try
+            {
+                Planner?.Remove();
+            }
+            catch (Exception again)
+            {
+                Log.Warn($"[RoutePlanner] Couldn't put the map back: {again}");
+            }
+
+            Planner = null;
+        }
+    }
+}
+
+[HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen._Ready))]
+internal static class MapReadyPatch
+{
+    public static void Postfix(NMapScreen __instance) =>
+        Guard.Run(() => Guard.Planner = new PlannerScreen(__instance));
+}
+
+[HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen.SetMap))]
+internal static class SetMapPatch
+{
+    public static void Prefix(NMapScreen __instance) => Guard.Run(() => Guard.Planner?.BeforeMapSet(__instance));
+
+    public static void Postfix(NMapScreen __instance) => Guard.Run(() => Guard.Planner?.OnMapSet(__instance));
+}
+
+[HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen.Open))]
+internal static class MapOpenPatch
+{
+    public static void Postfix(NMapScreen __instance) => Guard.Run(() => Guard.Planner?.OnOpened(__instance));
+}
+
+[HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen._Process))]
+internal static class MapProcessPatch
+{
+    public static void Postfix(double delta) => Guard.Run(() => Guard.Planner?.Tick(delta));
+}
+
+/// <summary>The game moves the map to its scroll position each frame, so it waits while the whole act shows.</summary>
+[HarmonyPatch(typeof(NMapScreen), "UpdateScrollPosition")]
+internal static class MapScrollPatch
+{
+    public static bool Prefix()
+    {
+        if (Guard.Planner is not { ShowsWholeAct: true })
+            return true;
+
+        // The game does this here too, so other players' cursors stay on the map.
+        NGame.Instance?.RemoteCursorContainer.ForceUpdateAllCursors();
+        return false;
+    }
+}
+
+/// <summary>The game photographs the map at its full height, so the planner steps aside first.</summary>
+[HarmonyPatch(typeof(NMapShareButton), "OnRelease")]
+internal static class SharePatch
+{
+    public static void Prefix() => Guard.Run(() => Guard.Planner?.StepAside());
+}

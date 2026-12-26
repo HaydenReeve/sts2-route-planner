@@ -1,0 +1,80 @@
+using System.Collections.Generic;
+using System.Linq;
+
+using Godot;
+
+using HarmonyLib;
+
+using MegaCrit.Sts2.Core.Hooks;
+using MegaCrit.Sts2.Core.Map;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Nodes.Screens.Map;
+using MegaCrit.Sts2.Core.Runs;
+
+using RoutePlanner.Routes;
+
+namespace RoutePlanner.Display;
+
+/// <summary>Reads the act map from the run and the rooms from the map screen. It only ever reads.</summary>
+internal sealed class MapNodes
+{
+    private static readonly AccessTools.FieldRef<NMapScreen, RunState?> runOf
+        = AccessTools.FieldRefAccess<NMapScreen, RunState?>("_runState");
+
+    private static readonly AccessTools.FieldRef<NMapScreen, Dictionary<MapCoord, NMapPoint>> pointsOf
+        = AccessTools.FieldRefAccess<NMapScreen, Dictionary<MapCoord, NMapPoint>>("_mapPointDictionary");
+
+    private static readonly AccessTools.FieldRef<NMapScreen, Tween?> openingOf
+        = AccessTools.FieldRefAccess<NMapScreen, Tween?>("_actAnimTween");
+
+    public IReadOnlyDictionary<Spot, NMapPoint> Points { get; }
+
+    public IReadOnlyList<Spot> Visited { get; }
+
+    public IReadOnlyList<Step> Steps { get; }
+
+    public ActModel Act { get; }
+
+    public RoomMap Map { get; }
+
+    private MapNodes(RunState run, Dictionary<MapCoord, NMapPoint> points)
+    {
+        Points = points.ToDictionary(point => At(point.Key), point => point.Value);
+        Visited = run.VisitedMapCoords.Select(At).ToList();
+        Act = run.Act;
+
+        Dictionary<Spot, Room> rooms = points.Values.Select(node => node.Point).ToDictionary(
+            point => At(point.coord),
+            point => new Room(At(point.coord), Style.KindOf(point.PointType), Next(point.Children))
+        );
+        Steps = rooms.Values.SelectMany(room => room.Next.Select(to => new Step(room.Spot, to))).ToList();
+
+        MapPoint here = run.CurrentMapPoint is { } current && rooms.ContainsKey(At(current.coord))
+            ? current
+            : run.Map.StartingMapPoint;
+        bool free = Hook.ShouldAllowFreeTravel(run);
+        List<Spot> reachable = free ? Next(MapTravel.GetTravelablePointsFrom(run, here)) : [];
+        // The last row has no row after it, only the line to the boss.
+        Map = new RoomMap(rooms, At(here.coord), reachable.Count > 0 ? reachable : null, reachable.Count > 0);
+
+        List<Spot> Next(IEnumerable<MapPoint> next) =>
+            next.Select(point => At(point.coord)).Where(spot => Points.ContainsKey(spot)).Order(byPlace).ToList();
+    }
+
+    private static readonly IComparer<Spot> byPlace
+        = Comparer<Spot>.Create((one, other) => (one.Row, one.Col).CompareTo((other.Row, other.Col)));
+
+    /// <summary>Returns nothing until the screen has a run and a map.</summary>
+    public static MapNodes? Read(NMapScreen screen) =>
+        runOf(screen) is { } run && pointsOf(screen) is { Count: > 1 } points && points.ContainsKey(run.Map.StartingMapPoint.coord)
+            ? new MapNodes(run, points)
+            : null;
+
+    /// <summary>How many rooms the player has entered in this act, which is cheap to ask each frame.</summary>
+    public static int VisitedCount(NMapScreen screen) => runOf(screen)?.VisitedMapCoords.Count ?? 0;
+
+    /// <summary>Whether the map is still sliding past at the start of an act.</summary>
+    public static bool IsOpening(NMapScreen screen) => openingOf(screen)?.IsRunning() ?? false;
+
+    private static Spot At(MapCoord coord) => new(coord.col, coord.row);
+}

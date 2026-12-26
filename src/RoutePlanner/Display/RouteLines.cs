@@ -1,0 +1,155 @@
+using System.Collections.Generic;
+using System.Linq;
+
+using Godot;
+
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Nodes.Screens.Map;
+
+using RoutePlanner.Routes;
+
+namespace RoutePlanner.Display;
+
+/// <summary>Draws the lines between the rooms, under them, and lights the ones that fit.</summary>
+internal sealed class RouteLines
+{
+    private const float DIMMED_ROOM = 0.36f;
+
+    private readonly WholeActView act;
+    private readonly Control layer = new() { Name = "RoutePlannerLines", MouseFilter = Control.MouseFilterEnum.Ignore };
+    private readonly Control paths;
+
+    private MapNodes? nodes;
+    private Planner? planner;
+    private RouteView? view;
+
+    public RouteLines(NMapScreen screen, WholeActView act)
+    {
+        this.act = act;
+        paths = screen.GetNode<Control>("TheMap/Paths");
+        Control map = screen.GetNode<Control>("TheMap");
+        map.AddChild(layer);
+        map.MoveChild(layer, screen.GetNode("TheMap/Points").GetIndex());
+        layer.Draw += () => Guard.Run(Draw);
+    }
+
+    public void Show(MapNodes nodes, Planner planner, RouteView view)
+    {
+        (this.nodes, this.planner, this.view) = (nodes, planner, view);
+        bool lit = view.Lit.Count > 0;
+        paths.Modulate = new Color(Colors.White, lit ? 0.35f : 1f);
+
+        foreach ((Spot spot, NMapPoint point) in nodes.Points)
+        {
+            bool dim = lit && point is NNormalMapPoint && !point.IsEnabled && !view.LitRooms.Contains(spot)
+                && !nodes.Visited.Contains(spot);
+            point.Modulate = new Color(Colors.White, dim ? DIMMED_ROOM : 1f);
+        }
+
+        Redraw();
+    }
+
+    public void Redraw()
+    {
+        layer.Scale = new Vector2(1, 1 / act.Squash);
+        layer.QueueRedraw();
+    }
+
+    public void SetVisible(bool visible) => layer.Visible = visible;
+
+    public void Remove()
+    {
+        layer.QueueFree();
+        paths.Modulate = Colors.White;
+
+        foreach (NMapPoint point in nodes?.Points.Values ?? [])
+            point.Modulate = Colors.White;
+    }
+
+    private void Draw()
+    {
+        if (nodes is null || planner is null || view is null)
+            return;
+
+        ActModel colours = nodes.Act;
+        HashSet<Step> walked = nodes.Visited.Zip(nodes.Visited.Skip(1), (from, to) => new Step(from, to)).ToHashSet();
+
+        if (act.Shown)
+        {
+            Color plain = new(colours.MapUntraveledColor, view.Lit.Count > 0 ? 0.3f : 0.85f);
+
+            foreach (Step step in nodes.Steps.Where(step => !walked.Contains(step) && !view.Lit.Contains(step)))
+                Line(step, plain, 5, 8);
+
+            foreach (Step step in walked)
+                Line(step, colours.MapTraveledColor, 8);
+        }
+
+        foreach (Step step in view.Lit)
+            Line(step, Style.Cream, 15);
+
+        foreach (Step step in view.Lit)
+        {
+            if (view.Locked.Contains(step))
+                Line(step, Style.Danger, 8);
+            else
+                Line(step, Style.Ink, 7, 10);
+        }
+
+        foreach (Spot spot in view.LitRooms)
+            Halo(spot);
+
+        foreach (Pin pin in planner.Picks.Pins.Where(pin => pin.From is null))
+        {
+            if (nodes.Points.TryGetValue(pin.Room, out NMapPoint? point))
+                layer.DrawArc(act.CentreOf(point), act.WidthOf(point) * 0.82f, 0, Mathf.Tau, 40, Style.Pinned, 6, true);
+        }
+    }
+
+    private void Line(Step step, Color color, float width, float dash = 0)
+    {
+        if (!nodes!.Points.TryGetValue(step.From, out NMapPoint? from) || !nodes.Points.TryGetValue(step.To, out NMapPoint? to))
+            return;
+
+        Vector2 start = act.CentreOf(from);
+        Vector2 end = act.CentreOf(to);
+        Vector2 way = start.DirectionTo(end);
+        float room = start.DistanceTo(end);
+        float leave = act.WidthOf(from) * 0.5f;
+        float arrive = act.WidthOf(to) * 0.5f;
+
+        // Two rooms can sit closer than their pictures are wide.
+        if (leave + arrive > room * 0.8f)
+        {
+            float fit = room * 0.8f / (leave + arrive);
+            leave *= fit;
+            arrive *= fit;
+        }
+
+        start += way * leave;
+        end -= way * arrive;
+
+        if (dash > 0)
+            layer.DrawDashedLine(start, end, color, width, dash, true, true);
+        else
+            layer.DrawLine(start, end, color, width, true);
+    }
+
+    private void Halo(Spot spot)
+    {
+        if (!nodes!.Points.TryGetValue(spot, out NMapPoint? point) || point is not NNormalMapPoint || nodes.Visited.Contains(spot))
+            return;
+
+        Texture2D? outline = point.GetNode<TextureRect>("%Outline").Texture;
+
+        if (outline is null)
+            return;
+
+        // The game swells the rooms you can step to next.
+        float width = act.WidthOf(point) * (point.IsEnabled ? 1.55f : 1.22f);
+        Color color = planner!.Map.KindOf(spot) == RoomKind.Elite ? Style.EliteHalo : Style.Cream;
+        layer.DrawSetTransform(act.CentreOf(point), point.GetNode<Control>("%IconContainer").Rotation);
+        layer.DrawTextureRect(outline, new Rect2(-width / 2, -width / 2, width, width), false, color);
+        layer.DrawSetTransform(Vector2.Zero);
+    }
+}

@@ -1,0 +1,140 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+using Godot;
+
+using HarmonyLib;
+
+using MegaCrit.Sts2.Core.Nodes;
+using MegaCrit.Sts2.Core.Nodes.Screens.Map;
+
+namespace RoutePlanner.Display;
+
+/// <summary>
+///     Fits the whole act on one screen. It presses the game's own map flat, so votes, drawings, and other
+///     players' cursors stay in place on it, and shrinks each room evenly so that none of them look pressed.
+/// </summary>
+internal sealed class WholeActView(NMapScreen screen)
+{
+    private const float ROOM_SHRINK = 0.52f;
+    private const float START_SHRINK = 0.5f;
+    private const float BOSS_SHRINK = 0.35f;
+    private const float SECONDS = 0.18f;
+
+    /// <summary>The space kept clear above the boss and below the start, for half of each and a little air.</summary>
+    private const float TOP_MARGIN = 74f;
+    private const float BOTTOM_MARGIN = 62f;
+
+    private static readonly AccessTools.FieldRef<NMapScreen, Vector2> scrollTarget
+        = AccessTools.FieldRefAccess<NMapScreen, Vector2>("_targetDragPos");
+
+    private readonly Control map = screen.GetNode<Control>("TheMap");
+    private readonly Control paths = screen.GetNode<Control>("TheMap/Paths");
+    private readonly Control marker = screen.GetNode<Control>("TheMap/MapMarker");
+    private readonly Dictionary<NMapPoint, Vector2> scales = [];
+
+    private float amount;
+    private float scrolledTo;
+
+    public bool Shown => amount > 0;
+
+    public bool Settled { get; private set; } = true;
+
+    /// <summary>How flat the map is pressed. 1 is the game's own height.</summary>
+    public float Squash { get; private set; } = 1;
+
+    /// <summary>Takes the rooms of a new map, which start at the size the game gave them.</summary>
+    public void Reset(IEnumerable<NMapPoint> points)
+    {
+        scales.Clear();
+
+        foreach (NMapPoint point in points)
+            scales[point] = point.Scale;
+
+        if (Shown)
+            Apply();
+    }
+
+    /// <summary>Moves towards the view that is wanted, and says whether anything on the map moved.</summary>
+    public bool Tick(double delta, bool wanted)
+    {
+        if (!wanted && !Shown)
+            return false;
+
+        if (!Shown)
+            scrolledTo = map.Position.Y;
+        else if (!wanted)
+            scrolledTo = scrollTarget(screen).Y;
+
+        float before = amount;
+        amount = Mathf.MoveToward(amount, wanted ? 1 : 0, (float)delta / SECONDS);
+        Settled = amount is 0 or 1;
+        float squash = Squash;
+        // The start room sets its own size while it is the next step, and new relics move the top edge.
+        Apply();
+        return !Mathf.IsEqualApprox(before, amount) || !Mathf.IsEqualApprox(squash, Squash);
+    }
+
+    /// <summary>Goes back to the game's own view at once.</summary>
+    public void Leave()
+    {
+        if (!Shown)
+            return;
+
+        (amount, scrolledTo, Settled) = (0, scrollTarget(screen).Y, true);
+        Apply();
+    }
+
+    /// <summary>The middle of a room, on a layer that isn't pressed flat.</summary>
+    public Vector2 CentreOf(NMapPoint point) => (point.Position + point.PivotOffset) * new Vector2(1, Squash);
+
+    /// <summary>How wide the game's picture of a room is now.</summary>
+    public float WidthOf(NMapPoint point)
+    {
+        float full = point switch
+        {
+            NNormalMapPoint => 96f,
+            NBossMapPoint => 374f,
+            _ => 208f,
+        };
+        return full * scales.GetValueOrDefault(point, Vector2.One).X * ShrinkNow(point);
+    }
+
+    private void Apply()
+    {
+        List<float> heights = scales.Keys.Select(point => point.Position.Y + point.PivotOffset.Y).ToList();
+        float eased = Mathf.SmoothStep(0f, 1f, amount);
+
+        if (heights.Count > 1 && Shown)
+        {
+            float top = (NRun.Instance?.GlobalUi.RelicInventory.GetBottomOfInventory().Y ?? 80f) + TOP_MARGIN;
+            float squash = (screen.Size.Y - BOTTOM_MARGIN - top) / (heights.Max() - heights.Min());
+            Squash = Mathf.Lerp(1f, Math.Clamp(squash, 0.1f, 1f), eased);
+            map.Position = new Vector2(0, Mathf.Lerp(scrolledTo, top - heights.Min() * squash, eased));
+        }
+        else
+        {
+            Squash = 1;
+            map.Position = new Vector2(0, scrolledTo);
+        }
+
+        map.Scale = new Vector2(1, Squash);
+        paths.Visible = !Shown;
+        marker.SelfModulate = Shown ? Colors.Transparent : Colors.White;
+
+        foreach ((NMapPoint point, Vector2 scale) in scales)
+            point.Scale = scale * ShrinkNow(point) / new Vector2(1, Squash);
+    }
+
+    private float ShrinkNow(NMapPoint point) => Mathf.Lerp(
+        1f,
+        point switch
+        {
+            NNormalMapPoint => ROOM_SHRINK,
+            NBossMapPoint => BOSS_SHRINK,
+            _ => START_SHRINK,
+        },
+        Mathf.SmoothStep(0f, 1f, amount)
+    );
+}

@@ -1,0 +1,144 @@
+using System.Collections.Generic;
+
+using Godot;
+
+using MegaCrit.Sts2.Core.Map;
+using MegaCrit.Sts2.Core.Nodes.Screens.Map;
+
+using RoutePlanner.Routes;
+
+namespace RoutePlanner.Display;
+
+/// <summary>The colours, icons, and small controls the planner adds to the map.</summary>
+internal static class Style
+{
+    /// <summary>A count of this many elites or more is red.</summary>
+    public const int DANGEROUS_ELITES = 3;
+
+    public static readonly Color Ink = new("15293e");
+    public static readonly Color Blue = new("294667");
+    public static readonly Color Danger = new("b3201a");
+    public static readonly Color Cream = new("fffaec");
+    public static readonly Color EliteHalo = new("c41814");
+    public static readonly Color Pinned = new("185caa");
+    private static readonly Color paper = new("d5e8ea");
+
+    private static readonly Dictionary<RoomKind, MapPointType> types = new()
+    {
+        [RoomKind.RestSite] = MapPointType.RestSite,
+        [RoomKind.Elite] = MapPointType.Elite,
+        [RoomKind.Shop] = MapPointType.Shop,
+        [RoomKind.Unknown] = MapPointType.Unknown,
+        [RoomKind.Monster] = MapPointType.Monster,
+    };
+
+    private static Font? font;
+
+    private static Font Font => font ??= GD.Load<Font>("res://themes/kreon_bold_glyph_space_one.tres");
+
+    public static RoomKind? KindOf(MapPointType type)
+    {
+        foreach ((RoomKind kind, MapPointType its) in types)
+        {
+            if (its == type)
+                return kind;
+        }
+
+        return null;
+    }
+
+    public static Color CountColor(RoomKind kind, int most) =>
+        kind == RoomKind.Elite && most >= DANGEROUS_ELITES ? Danger : Ink;
+
+    public static TextureRect Icon(RoomKind kind, Rect2 place) => new()
+    {
+        Texture = GD.Load<Texture2D>(NNormalMapPoint.IconPath(NNormalMapPoint.IconName(types[kind]))),
+        ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+        StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+        MouseFilter = Control.MouseFilterEnum.Ignore,
+        Position = place.Position,
+        Size = place.Size,
+    };
+
+    public static Label Text(string text, int size, Color color, Rect2 place)
+    {
+        Label label = new()
+        {
+            Text = text,
+            VerticalAlignment = VerticalAlignment.Center,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        label.AddThemeFontOverride("font", Font);
+        label.AddThemeFontSizeOverride("font_size", size);
+        label.AddThemeColorOverride("font_color", color);
+        // The font sets a smallest size, so this comes after it.
+        label.Position = place.Position;
+        label.Size = place.Size;
+        return label;
+    }
+
+    /// <summary>A red sign with one line of text for each entry.</summary>
+    public static Panel Sign(Rect2 place, params string[] lines)
+    {
+        Panel panel = new() { Position = place.Position, Size = place.Size, MouseFilter = Control.MouseFilterEnum.Ignore };
+        panel.AddThemeStyleboxOverride("panel", Box(Danger));
+        float height = place.Size.Y / lines.Length;
+
+        for (int i = 0; i < lines.Length; i++)
+        {
+            Label label = Text(lines[i], 18, Colors.White, new Rect2(0, i * height, place.Size.X, height));
+            label.HorizontalAlignment = HorizontalAlignment.Center;
+            panel.AddChild(label);
+        }
+
+        return panel;
+    }
+
+    public static Button Button(string text, int size, Rect2 place)
+    {
+        Button button = new()
+        {
+            Text = text,
+            Position = place.Position,
+            CustomMinimumSize = place.Size,
+            Size = place.Size,
+            // The map keeps the keyboard and controller focus.
+            FocusMode = Control.FocusModeEnum.None,
+        };
+        button.AddThemeFontOverride("font", Font);
+        button.AddThemeFontSizeOverride("font_size", size);
+        button.AddThemeColorOverride("font_disabled_color", new Color(Ink, 0.45f));
+        button.AddThemeStyleboxOverride("disabled", new StyleBoxEmpty());
+        Paint(button, false);
+        return button;
+    }
+
+    /// <summary>Shows whether a button is picked.</summary>
+    public static void Paint(Button button, bool picked)
+    {
+        Color text = picked ? Colors.White : Ink;
+
+        foreach (string name in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color" })
+            button.AddThemeColorOverride(name, text);
+
+        button.AddThemeStyleboxOverride("normal", Box(picked ? Ink : new Color(Colors.White, 0.4f)));
+        button.AddThemeStyleboxOverride("hover", Box(picked ? Blue : Colors.White));
+        button.AddThemeStyleboxOverride("pressed", Box(picked ? Blue : Colors.White));
+    }
+
+    /// <summary>Dresses a button as a tag on the map.</summary>
+    public static void PaintTag(Button tag, Color border)
+    {
+        tag.AddThemeStyleboxOverride("normal", Box(paper, border));
+        tag.AddThemeStyleboxOverride("hover", Box(Colors.White, border));
+        tag.AddThemeStyleboxOverride("pressed", Box(Colors.White, border));
+    }
+
+    private static StyleBoxFlat Box(Color fill, Color? border = null)
+    {
+        StyleBoxFlat box = new() { BgColor = fill, BorderColor = border ?? fill };
+        box.SetCornerRadiusAll(7);
+        box.SetBorderWidthAll(border is null ? 0 : 2);
+        return box;
+    }
+}
