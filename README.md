@@ -16,7 +16,7 @@ It's built to work when you are the only player in the party who has it. A co-op
 
 Each room type except Treasure has a row of numbers under it in the legend, and each number is a count that some route ahead still has.
 
-<img src="assets/readme/legend.webp" width="280" alt="The legend, with a row of numbers under each room type. The 2 under Rest and the 1 under Elite are picked, and 4 of 47 routes fit.">
+<img src="assets/readme/legend.webp" width="280" alt="The legend, with a row of numbers under each room type except Treasure. The 2 under Rest and the 1 under Elite are picked, and 4 of 47 routes fit.">
 
 | You do | The map shows |
 | --- | --- |
@@ -44,7 +44,9 @@ Once your picks leave two splits or fewer, **Draw route** draws your plan with y
 
 In a party, the button says **Draw for party**. Your friends should see normal pen lines in your colour, without having the mod.
 
-Change your picks and press the button again, and the mod rubs out its old lines before it draws. Without any picks, the button says **Rub out route**. The eraser follows only the lines that the mod drew. Where your own marks cross one of those lines, they lose a piece.
+Change your picks and press the button again. The mod rubs out the old lines ahead of you that no longer fit, then draws the new ones. If you clear your picks, or they leave more than two splits, the button says **Rub out route** and only removes the old lines.
+
+The eraser follows only the lines that the mod drew. Where your own marks cross a line that the mod rubs out, they lose a piece.
 
 ## Move on by itself
 
@@ -70,7 +72,7 @@ The planner works from the map alone, so it can't know what happens inside a roo
 - The mod's buttons need a mouse. A controller can't press them.
 - With more than 5,000 routes ahead, the legend says "Too many routes to count".
 - A pen line can go missing on a friend's screen when the connection drops a message.
-- The mod forgets its lines when the game restarts. The game's own button for clearing drawings still removes them.
+- The mod forgets which lines it drew when you restart the game or reload the run, so it can't rub them out. The game's own button for clearing drawings still removes them.
 - With a controller in **Whole act**, friends see your cursor slightly off its place.
 - After an error, the planner switches itself off until you restart the game. The game's own map keeps working.
 
