@@ -17,8 +17,8 @@ namespace RoutePlanner.Display;
 /// <param name="WholeAct">
 ///     Whether the player asked for the whole act.
 /// </param>
-/// <param name="Drawing">
-///     Whether the route is being drawn right now.
+/// <param name="CanDraw">
+///     Whether the pen has something to draw, and isn't already drawing.
 /// </param>
 /// <param name="Moving">
 ///     Whether the countdown to the next room is on.
@@ -26,7 +26,7 @@ namespace RoutePlanner.Display;
 /// <param name="InParty">
 ///     Whether other players would see the drawing.
 /// </param>
-internal readonly record struct MapMode(bool Preview, bool WholeAct, bool Drawing, bool Moving, bool InParty);
+internal readonly record struct MapMode(bool Preview, bool WholeAct, bool CanDraw, bool Moving, bool InParty);
 
 /// <summary>
 ///     Adds the numbers to the game's own legend. Its rows keep their names, tooltips, and
@@ -166,8 +166,10 @@ internal sealed class LegendPanel
             planner.Picks.Any ? $"{view.Fitting.Count} of {all} routes fit" :
             all == 1 ? "1 route ahead" : $"{all} routes ahead";
         wholeAct.Text = mode.WholeAct ? "Scroll map" : "Whole act";
-        draw.Text = mode.InParty ? "Draw for party" : "Draw route";
-        draw.Disabled = mode.Drawing || mode.Preview || !view.IsOneRoute || drawn.Count >= view.Lit.Count;
+        // Without a plan, the pen can only have an older one to rub out.
+        draw.Text = mode.CanDraw && view.Plan is null ? "Rub out route" :
+            mode.InParty ? "Draw for party" : "Draw route";
+        draw.Disabled = !mode.CanDraw;
         undo.Disabled = !planner.CanUndo;
         clear.Disabled = !planner.Picks.Any;
         Style.Paint(autoMove, AutoMove.IsOn);
@@ -219,6 +221,8 @@ internal sealed class LegendPanel
 
         if (lines.Count == 0 && !planner.Picks.Any)
             lines.Add("Press a number, or click a later room to keep it.");
+        else if (lines.Count == 0 && view.Plan is null)
+            lines.Add($"You can draw a route with {Plan.MOST_SPLITS} splits or fewer left.");
 
         return string.Join("\n", lines);
     }

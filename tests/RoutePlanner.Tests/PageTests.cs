@@ -13,9 +13,9 @@ using Xunit;
 namespace RoutePlanner.Tests;
 
 /// <summary>
-///     Plays the picks recorded on the approved design page, and expects its answers. <c>page.json</c>
-///     holds three real act maps. <c>ROUTE_PLANNER_PAGE</c> names another recording to use in its
-///     place.
+///     Plays recorded picks on real act maps, and expects the recorded answers. They come from a
+///     prototype that counts routes with its own code. <c>page.json</c> contains three maps, and
+///     <c>ROUTE_PLANNER_PAGE</c> names another recording to use in its place.
 /// </summary>
 public sealed class PageTests
 {
@@ -23,7 +23,7 @@ public sealed class PageTests
         ?? Path.Combine(AppContext.BaseDirectory, "page.json");
 
     [Fact]
-    public void AnswersEveryPickAsThePageDoes()
+    public void AnswersEveryPickAsRecorded()
     {
         using JsonDocument page = OpenRecording();
         int checkedSteps = 0;
@@ -52,7 +52,7 @@ public sealed class PageTests
                 Join(view.Exits.Select(exit => $"{Name(exit.Key)}={Tag(exit.Value)}"))
                     .ShouldBe(Text(step, "exits"), at);
 
-                // The page warns of elites even when the player asked for them, and the game doesn't.
+                // The recording warns of elites even when the player asked for them, and the planner doesn't.
                 Join(view.Locks.Select(found => $"{Name(found.Step)}>{found.Elites}"))
                     .ShouldBe(planner.Picks.CountOf(RoomKind.Elite) is null ? Text(step, "locks") : "", at);
                 checkedSteps++;
@@ -104,7 +104,7 @@ public sealed class PageTests
             List<Spot> next
                 = node[3].EnumerateArray().Select(to => new Spot(to[0].GetInt32(), to[1].GetInt32())).ToList();
 
-            // The page ends a route at the first of two bosses.
+            // The recording ends a route at the first of two bosses.
             if (type == "Boss")
                 next = [];
 

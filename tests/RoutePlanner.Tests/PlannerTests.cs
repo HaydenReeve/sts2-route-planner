@@ -10,8 +10,8 @@ using Xunit;
 namespace RoutePlanner.Tests;
 
 /// <summary>
-///     What the design page has no answer for: walking the route, free travel, and maps with too many
-///     routes. The small map forks once, into a campfire then an elite, or a shop then an enemy.
+///     What the recording leaves out: walking the route, free travel, and maps with too many routes.
+///     The small map forks once, into a campfire then an elite, or a shop then an enemy.
 /// </summary>
 public sealed class PlannerTests
 {

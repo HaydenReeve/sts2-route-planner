@@ -6,6 +6,7 @@ using Godot;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 
+using RoutePlanner.Layout;
 using RoutePlanner.Routes;
 
 namespace RoutePlanner.Display;
@@ -98,7 +99,7 @@ internal sealed class PlannerScreen
             return;
 
         nodes = null;
-        pen.Stop();
+        pen.Forget();
         autoMove.Forget();
         act.Forget();
         lines.Forget();
@@ -201,7 +202,7 @@ internal sealed class PlannerScreen
         if (pen.Tick(delta))
             ShowDrawing();
 
-        if (drawingsWait > 0 && --drawingsWait == 0 && view?.IsOneRoute == true)
+        if (drawingsWait > 0 && --drawingsWait == 0)
             Show();
 
         if (MapNodes.VisitedCount(screen) != visited)
@@ -318,7 +319,7 @@ internal sealed class PlannerScreen
     }
 
     /// <summary>
-    ///     Draws the one route that is left with the player's pen.
+    ///     Draws the plan with the player's pen, and rubs out what it drew for an older one.
     /// </summary>
     private void DrawRoute()
     {
@@ -326,11 +327,7 @@ internal sealed class PlannerScreen
             return;
 
         RouteView picked = planner.Look();
-
-        if (!picked.IsOneRoute)
-            return;
-
-        pen.Start(nodes, picked.Fitting[0]);
+        pen.Start(nodes, picked.Plan, picked.LitRooms);
         Show();
     }
 
@@ -380,14 +377,20 @@ internal sealed class PlannerScreen
         else
             (view, preview) = (planner.Look(), false);
 
-        IReadOnlySet<Step> drawn = view.IsOneRoute ? pen.Drawn(nodes, view.Fitting[0]) : new HashSet<Step>();
-        lines.Show(nodes, planner, view, drawn);
+        Redraw missing = pen.Missing(nodes, view.Plan);
+        lines.Show(nodes, planner, view, missing.Drawn);
         tags.Show(nodes, view, !preview);
         legend.Show(
             planner,
             view,
-            drawn,
-            new MapMode(preview, wantsWholeAct, pen.HasMore, autoMove.IsWaiting, nodes.InParty)
+            missing.Drawn,
+            new MapMode(
+                preview,
+                wantsWholeAct,
+                !preview && !pen.HasMore && missing.Strokes.Count > 0,
+                autoMove.IsWaiting,
+                nodes.InParty
+            )
         );
     }
 
@@ -399,8 +402,8 @@ internal sealed class PlannerScreen
     {
         if (!pen.HasMore)
             Show();
-        else if (nodes is not null && planner is not null && view?.IsOneRoute == true && !steppedAside)
-            lines.Show(nodes, planner, view, pen.Drawn(nodes, view.Fitting[0]));
+        else if (nodes is not null && planner is not null && view?.Plan is not null && !steppedAside)
+            lines.Show(nodes, planner, view, pen.Missing(nodes, view.Plan).Drawn);
     }
 
     /// <summary>

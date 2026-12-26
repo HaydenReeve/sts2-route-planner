@@ -23,15 +23,22 @@ public sealed record Stroke(bool Erases, IReadOnlyList<Vector2> Points)
     private const float CHECK_EVERY = 4;
 
     /// <summary>
+    ///     The corners of the box round the stroke, kept because a map can hold hundreds of strokes.
+    /// </summary>
+    private readonly Vector2 least = Points.Aggregate(Vector2.Min);
+
+    private readonly Vector2 most = Points.Aggregate(Vector2.Max);
+
+    /// <summary>
     ///     The game starts every stroke with a dot, which adds a point.
     /// </summary>
     private bool IsScribble => !Erases && Points.Count is Scribble.POINTS or Scribble.POINTS + 1;
 
     /// <summary>
-    ///     Whether this is a curve between two rooms. The rooms before and after them bend the curve, so
+    ///     Whether this is a curve between two shapes. The rooms before and after them bend the curve, so
     ///     only its ends count.
     /// </summary>
-    public bool Joins(Ring from, Ring to)
+    public bool Joins(IShape from, IShape to)
     {
         return IsScribble && from.Touches(Points[0]) && to.Touches(Points[^1]);
     }
@@ -51,33 +58,97 @@ public sealed record Stroke(bool Erases, IReadOnlyList<Vector2> Points)
     /// <summary>
     ///     Whether these strokes, oldest first, hold the wanted one, and no eraser has cut it since.
     /// </summary>
-    public static bool Holds(IEnumerable<Stroke> strokes, Func<Stroke, bool> wanted)
+    public static bool Holds(IReadOnlyList<Stroke> strokes, Func<Stroke, bool> wanted)
     {
-        Stroke? found = null;
+        return Find(strokes, wanted) is var (found, erasers)
+            && !Places(found.Points).Any(place => IsGone(place.Place, erasers));
+    }
 
-        foreach (Stroke stroke in strokes)
+    /// <summary>
+    ///     The parts of the stroke with these points that are still on the map. An eraser that follows
+    ///     them stays out of the gaps, where the player may have drawn something else.
+    /// </summary>
+    public static IReadOnlyList<IReadOnlyList<Vector2>> Left(
+        IReadOnlyList<Stroke> strokes,
+        IReadOnlyList<Vector2> points
+    )
+    {
+        if (Find(strokes, stroke => stroke.Follows(points)) is not var (_, erasers))
+            return [];
+
+        List<List<(Vector2 Place, bool IsPoint)>> parts = [[]];
+
+        foreach ((Vector2 Place, bool IsPoint) place in Places(points))
         {
-            if (wanted(stroke))
-                found = stroke;
-            else if (stroke.Erases && found?.IsCutBy(stroke) == true)
-                found = null;
+            if (!IsGone(place.Place, erasers))
+                parts[^1].Add(place);
+            else if (parts[^1].Count > 0)
+                parts.Add([]);
         }
 
-        return found is not null;
+        return parts
+            .Where(part => part.Count > 0)
+            .Select(IReadOnlyList<Vector2> (part) =>
+                [
+                    part[0].Place,
+                    .. part.Skip(1).SkipLast(1).Where(place => place.IsPoint).Select(place => place.Place),
+                    part[^1].Place,
+                ]
+            )
+            .ToList();
     }
 
-    private bool IsCutBy(Stroke eraser)
+    /// <summary>
+    ///     The last of these strokes that is the wanted one, and the erasers that came near it since.
+    /// </summary>
+    private static (Stroke Found, IReadOnlyList<Stroke> Erasers)? Find(
+        IReadOnlyList<Stroke> strokes,
+        Func<Stroke, bool> wanted
+    )
     {
-        return Points
-            .Zip(Points.Skip(1))
-            .SelectMany(part => Places(part.First, part.Second))
-            .Any(place => eraser.Points.Zip(eraser.Points.Skip(1)).Any(part => Distance(place, part) < ERASER_REACH));
+        for (int i = strokes.Count - 1; i >= 0; i--)
+        {
+            if (wanted(strokes[i]))
+            {
+                return (strokes[i],
+                    strokes.Skip(i + 1).Where(later => later.Erases && later.Nears(strokes[i])).ToList());
+            }
+        }
+
+        return null;
     }
 
-    private static IEnumerable<Vector2> Places(Vector2 from, Vector2 to)
+    private static bool IsGone(Vector2 place, IReadOnlyList<Stroke> erasers)
     {
-        int checks = (int)(Vector2.Distance(from, to) / CHECK_EVERY) + 1;
-        return Enumerable.Range(0, checks + 1).Select(check => Vector2.Lerp(from, to, check / (float)checks));
+        return erasers.Any(eraser =>
+            eraser.Points.Zip(eraser.Points.Skip(1)).Any(part => Distance(place, part) < ERASER_REACH)
+        );
+    }
+
+    /// <summary>
+    ///     A quick look at whether the two could meet.
+    /// </summary>
+    private bool Nears(Stroke other)
+    {
+        Vector2 nearest = Vector2.Max(least - new Vector2(ERASER_REACH), other.least);
+        Vector2 furthest = Vector2.Min(most + new Vector2(ERASER_REACH), other.most);
+        return nearest.X <= furthest.X && nearest.Y <= furthest.Y;
+    }
+
+    /// <summary>
+    ///     Places all along a line, and whether each is one of the line's own points.
+    /// </summary>
+    private static IEnumerable<(Vector2 Place, bool IsPoint)> Places(IReadOnlyList<Vector2> points)
+    {
+        foreach ((Vector2 from, Vector2 to) in points.Zip(points.Skip(1)))
+        {
+            int checks = (int)(Vector2.Distance(from, to) / CHECK_EVERY) + 1;
+
+            for (int check = 0; check < checks; check++)
+                yield return (Vector2.Lerp(from, to, check / (float)checks), check == 0);
+        }
+
+        yield return (points[^1], true);
     }
 
     private static float Distance(Vector2 place, (Vector2 From, Vector2 To) part)

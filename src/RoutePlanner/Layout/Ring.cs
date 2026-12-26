@@ -9,7 +9,7 @@ namespace RoutePlanner.Layout;
 /// <param name="Middle">The middle of the room.</param>
 /// <param name="Across">Half its width.</param>
 /// <param name="Down">Half its height.</param>
-public readonly record struct Ring(Vector2 Middle, float Across, float Down)
+public readonly record struct Ring(Vector2 Middle, float Across, float Down) : IShape
 {
     /// <summary>
     ///     How far off the ring a line can end and still belong to the room.
