@@ -221,6 +221,7 @@ internal sealed class PlannerScreen
 
     private void Refresh()
     {
+        int before = visited;
         visited = MapNodes.VisitedCount(screen);
         nodes = MapNodes.Read(screen);
 
@@ -232,6 +233,9 @@ internal sealed class PlannerScreen
         else
             planner.Move(nodes.Map);
 
+        if (visited != before)
+            pen.OnMoved(nodes.Map.Here);
+
         Show();
     }
 
@@ -240,8 +244,12 @@ internal sealed class PlannerScreen
         if (planner is null)
             return;
 
-        pen.Stop();
+        Picks before = planner.Picks;
         change();
+
+        if (planner.Picks != before)
+            pen.Stop();
+
         (hoveredAsk, hoveredRoom) = (null, null);
         Show();
     }

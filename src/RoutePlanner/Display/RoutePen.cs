@@ -37,8 +37,9 @@ internal sealed class RoutePen(NMapScreen screen, WholeActView act)
         = AccessTools.FieldRefAccess<NMapDrawings, MapDrawingMessage?>("_queuedMessage");
 
     private readonly NMapDrawings drawings = screen.Drawings;
-    private readonly Queue<Points> strokes = [];
+    private readonly Queue<(Step Step, Points Points)> strokes = [];
 
+    private IReadOnlyList<Spot> rooms = [];
     private double wait;
 
     /// <summary>
@@ -64,9 +65,25 @@ internal sealed class RoutePen(NMapScreen screen, WholeActView act)
     public void Start(MapNodes nodes, Route route)
     {
         strokes.Clear();
+        rooms = route.Rooms;
 
-        foreach (Points stroke in Missing(nodes, route).SelectMany(step => step.Strokes))
-            strokes.Enqueue(stroke);
+        foreach ((Step step, List<Points> missing) in Missing(nodes, route))
+        {
+            foreach (Points stroke in missing)
+                strokes.Enqueue((step, stroke));
+        }
+    }
+
+    /// <summary>
+    ///     Skips the part of the route that is behind the player, or all of it once they leave the route.
+    /// </summary>
+    public void OnMoved(Spot here)
+    {
+        if (!rooms.Contains(here))
+            Stop();
+
+        while (strokes.TryPeek(out (Step Step, Points Points) next) && next.Step.From.Row < here.Row)
+            strokes.Dequeue();
     }
 
     /// <summary>Leaves the rest of the route undrawn.</summary>
@@ -90,7 +107,7 @@ internal sealed class RoutePen(NMapScreen screen, WholeActView act)
 
         for (; wait >= SECONDS_PER_STROKE && HasMore; wait -= SECONDS_PER_STROKE)
         {
-            Draw(strokes.Dequeue());
+            Draw(strokes.Dequeue().Points);
             drew = true;
         }
 
@@ -163,11 +180,12 @@ internal sealed class RoutePen(NMapScreen screen, WholeActView act)
     {
         NMapPoint point = nodes.Points[room];
         Vector2 middle = (WholeActView.PlaceOf(point) - drawings.Position).ToLayout();
+        float width = act.FullWidthOf(point);
         return point switch
         {
-            NNormalMapPoint => new Ring(middle, 51, 46),
-            NBossMapPoint => new Ring(middle, 190, 157),
-            _ => new Ring(middle, act.FullWidthOf(point) * 0.5f, act.FullWidthOf(point) * 0.5f),
+            NNormalMapPoint => new Ring(middle, width * 0.53f, width * 0.48f),
+            NBossMapPoint => new Ring(middle, width * 0.51f, width * 0.42f),
+            _ => new Ring(middle, width * 0.5f, width * 0.5f),
         };
     }
 
