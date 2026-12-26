@@ -24,29 +24,34 @@ public sealed class TagPlacerTests(ITestOutputHelper output)
     /// <summary>
     ///     The game's own numbers, from <c>NMapScreen.LayOutPoints</c>.
     /// </summary>
-    private const float COLUMN = 150, MIDDLE = 960, HALF_MAP = 610, TAG_WIDTH = 118, TAG_HEIGHT = 36;
+    private const float COLUMN = 150, TAG_WIDTH = 118, TAG_HEIGHT = 36;
 
     [Theory]
-    [InlineData("the normal map", 1f, 96f)]
-    [InlineData("the whole act", 0.39f, 50f)]
-    public void KeepsTagsOffRoomsAndLitLines(string name, float squash, float room)
+    [InlineData("the normal map", 1f, 96f, 1920f)]
+    [InlineData("the whole act", 0.39f, 50f, 1920f)]
+    [InlineData("the normal map at 16:10", 1f, 96f, 1728f)]
+    [InlineData("the whole act at 16:10", 0.39f, 50f, 1728f)]
+    [InlineData("the normal map at 4:3", 1f, 96f, 1680f)]
+    public void KeepsTagsOffRoomsLitLinesAndTheLegend(string name, float squash, float room, float screen)
     {
         using JsonDocument page = PageTests.OpenRecording();
-        int tags = 0, onRooms = 0, onLines = 0, onTags = 0, far = 0;
+        // The legend's paper covers the map from here.
+        float paper = (screen * 0.8f) + 25;
+        int underLegend = 0, tags = 0, onRooms = 0, onLines = 0, onTags = 0, far = 0;
         TimeSpan slowest = TimeSpan.Zero;
         Random jitter = new(7);
 
         foreach (JsonElement map in page.RootElement.EnumerateArray())
         {
             Planner planner = new(PageTests.Read(map.GetProperty("nodes")));
-            Dictionary<Spot, Vector2> places = LayOut(map, squash, jitter);
+            Dictionary<Spot, Vector2> places = LayOut(map, squash, screen / 2, jitter);
 
             foreach (JsonElement step in map.GetProperty("steps").EnumerateArray())
             {
                 PageTests.Act(planner, step);
                 Stopwatch watch = Stopwatch.StartNew();
                 RouteView view = planner.Look();
-                TagPlacer placer = new(MIDDLE - HALF_MAP, MIDDLE + HALF_MAP);
+                TagPlacer placer = TagPlacer.For(screen);
 
                 foreach ((Spot spot, Vector2 place) in places)
                     placer.AvoidRoom(place, room * (view.LitRooms.Contains(spot) ? 0.9f : 0.75f));
@@ -71,6 +76,7 @@ public sealed class TagPlacerTests(ITestOutputHelper output)
                     Box tag = placed[i];
                     Step exit = i < signs ? view.Locks[i].Step : exits[i - signs];
                     tags++;
+                    underLegend += tag.X + tag.Width > paper ? 1 : 0;
                     far += DistanceToLine(tag, places[exit.From], places[exit.To]) > 60 ? 1 : 0;
                     onRooms += places.Values.Any(place => tag.Shared(Box.Around(place, room * 0.65f, room * 0.65f)) > 0)
                         ? 1
@@ -85,6 +91,7 @@ public sealed class TagPlacerTests(ITestOutputHelper output)
             $"{name}: {tags} tags, {onRooms} on a room, {onLines} on a lit line, {onTags} on another tag, {far} over 60 px away, slowest {slowest.TotalMilliseconds:0.0} ms"
         );
         tags.ShouldBeGreaterThan(100);
+        underLegend.ShouldBe(0);
         (onRooms / (double)tags).ShouldBeLessThan(0.01);
         (onLines / (double)tags).ShouldBeLessThan(0.02);
         onTags.ShouldBe(0);
@@ -92,7 +99,7 @@ public sealed class TagPlacerTests(ITestOutputHelper output)
         (far / (double)tags).ShouldBeLessThan(0.05);
     }
 
-    private static Dictionary<Spot, Vector2> LayOut(JsonElement map, float squash, Random jitter)
+    private static Dictionary<Spot, Vector2> LayOut(JsonElement map, float squash, float middle, Random jitter)
     {
         int rows = map.GetProperty("rows").GetInt32();
         float row = ((2325f - (56 * rows)) / (rows - 1)) + 56;
@@ -104,10 +111,10 @@ public sealed class TagPlacerTests(ITestOutputHelper output)
             float shake = spot.Row > 1 ? 1 : 0;
             Vector2 place = node[2].GetString() switch
             {
-                "Ancient" => new Vector2(MIDDLE + 24, 1364),
-                "Boss" => new Vector2(MIDDLE - 13, -1287 - ((spot.Row - rows) * 300)),
+                "Ancient" => new Vector2(middle + 24, 1364),
+                "Boss" => new Vector2(middle - 13, -1287 - ((spot.Row - rows) * 300)),
                 _ => new Vector2(
-                    488 + (spot.Col * COLUMN) + (shake * jitter.Next(-21, 22)),
+                    (middle - 472) + (spot.Col * COLUMN) + (shake * jitter.Next(-21, 22)),
                     (1252 - (spot.Row * row)) + (shake * jitter.Next(-25, 26))
                 ),
             };
