@@ -2,9 +2,12 @@ using System.Collections.Generic;
 
 using Godot;
 
+using HarmonyLib;
+
 using MegaCrit.Sts2.Core.ControllerInput;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 
 using RoutePlanner.Routes;
@@ -18,6 +21,9 @@ namespace RoutePlanner.Display;
 internal sealed class StickRing
 {
     private const float BUTTON_SIZE = 44f;
+
+    private static readonly AccessTools.FieldRef<NClickableControl, bool> isPressed
+        = AccessTools.FieldRefAccess<NClickableControl, bool>("_isPressed");
 
     private static readonly Dictionary<StringName, Push> pushes = new()
     {
@@ -49,6 +55,13 @@ internal sealed class StickRing
     public bool CanShow => PlannerScreen.StepsByFocus
         && MapNodes.IsFree(screen)
         && (screen.HasFocus() || Focused is not null);
+
+    /// <summary>
+    ///     Whether the room in focus has heard the select button go down. The button's release enters it.
+    /// </summary>
+    public bool IsRoomPressed => Focused is
+            { } room
+        && isPressed(room);
 
     /// <summary>The room that has the game's own focus.</summary>
     public NMapPoint? Focused => screen.GetViewport()?.GuiGetFocusOwner() as NMapPoint;
@@ -135,7 +148,8 @@ internal sealed class StickRing
             { } button)
             return;
 
-        Vector2 corner = centre + (new Vector2(radius, radius) * 0.75f);
-        layer.DrawTextureRect(button, new Rect2(corner, new Vector2(BUTTON_SIZE, BUTTON_SIZE)), false);
+        Vector2 size = new(BUTTON_SIZE, BUTTON_SIZE);
+        Vector2 corner = (centre + (Vector2.FromAngle(Mathf.Pi / 4) * radius)) - (size / 2);
+        layer.DrawTextureRect(button, new Rect2(corner, size), false);
     }
 }

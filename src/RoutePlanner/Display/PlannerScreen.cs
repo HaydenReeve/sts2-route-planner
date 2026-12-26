@@ -473,8 +473,7 @@ internal sealed class PlannerScreen
     /// </summary>
     private void MoveRing(Push push)
     {
-        // No ring starts while the select button is down, because the room in focus waits for its release.
-        if (nodes is null || planner is null || (ring.Room is null && Input.IsActionPressed(MegaInput.select)))
+        if (nodes is null || planner is null || (ring.Room is null && ring.IsRoomPressed))
             return;
 
         Spot from = ring.Room
