@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 using Godot;
 
+using MegaCrit.Sts2.Core.ControllerInput;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 
 using RoutePlanner.Layout;
@@ -57,6 +60,8 @@ internal sealed class PlannerScreen
     public Transform2D Parchment => act.Parchment;
 
     public bool DrawsRoute => pen.IsDown;
+
+    public static bool StepsByFocus => NControllerManager.Instance?.IsUsingDirectionalNavigation == true;
 
     private bool IsDrawing => screen.Drawings.GetLocalDrawingMode() != DrawingMode.None;
 
@@ -185,13 +190,59 @@ internal sealed class PlannerScreen
     ///     Hears every press while the map is open. Before there is one way to go, a press on the map is
     ///     how the player picks it.
     /// </summary>
-    /// <param name="leftClick">
-    ///     Whether it is a click that can press a button in the sidebar.
-    /// </param>
-    public void OnPressed(bool leftClick)
+    public void OnPressed(InputEvent press)
     {
-        if (nodes is not null && onlyNext is not null)
-            autoMove.OnPressed(Place(nodes), leftClick && legend.HasMouse());
+        // The game turns each controller button into an action of its own, and the map hears both.
+        if (press is InputEventAction sent && Controller.AllControllerInputs.Contains(sent.Action))
+            return;
+
+        OnPressed(
+            press switch
+            {
+                InputEventMouseButton click => click.ButtonIndex == MouseButton.Left && legend.HasMouse(),
+                InputEventAction action => StepsByFocus && legend.Takes(action.Action),
+                _ => false,
+            }
+        );
+    }
+
+    /// <summary>
+    ///     Hears the player change between the mouse, a controller, and the direction keys. The map
+    ///     doesn't hear the press that does it.
+    /// </summary>
+    public void OnControlModeChanged()
+    {
+        if (StepsByFocus)
+            OnPressed(false);
+
+        // A preview skips the update of which buttons accept the focus.
+        hoveredAsk = null;
+        Show();
+    }
+
+    /// <summary>
+    ///     Copies where left leads from the game's rows to the planner's buttons. The game sets it each
+    ///     time the focus enters the legend.
+    /// </summary>
+    public void OnLegendEntered()
+    {
+        Show();
+    }
+
+    /// <summary>
+    ///     Moves the focus from the planner's buttons back to the map. The game does the same for its own
+    ///     rows.
+    /// </summary>
+    /// <returns>
+    ///     Whether one of the buttons had the focus.
+    /// </returns>
+    public bool LeaveLegend()
+    {
+        if (!legend.HasFocusOnButton())
+            return false;
+
+        screen.DefaultFocusedControl.TryGrabFocus();
+        return true;
     }
 
     public void Tick(double delta)
@@ -257,6 +308,7 @@ internal sealed class PlannerScreen
         if (!GodotObject.IsInstanceValid(screen))
             return;
 
+        _ = LeaveLegend();
         act.Leave();
         lines.Remove();
         autoMove.Remove();
@@ -270,6 +322,12 @@ internal sealed class PlannerScreen
     private object Place(MapNodes its)
     {
         return (its.Act, visited);
+    }
+
+    private void OnPressed(bool planning)
+    {
+        if (nodes is not null && onlyNext is not null)
+            autoMove.OnPressed(Place(nodes), planning);
     }
 
     private void Refresh()
@@ -290,6 +348,8 @@ internal sealed class PlannerScreen
             pen.OnMoved(nodes.Map.Here);
 
         onlyNext = planner.OnlyNext;
+        // A new map replaces every number, and the hovered one with them.
+        hoveredAsk = null;
         Show();
     }
 
@@ -345,10 +405,7 @@ internal sealed class PlannerScreen
         // A controller always has a room in focus, and a hover on the scrolling map would light it on every drag.
         if (room is
                 { } spot
-            && (!act.Shown
-                || IsDrawing
-                || planner?.Map.IsAhead(spot) != true
-                || NControllerManager.Instance?.IsUsingDirectionalNavigation == true))
+            && (!act.Shown || IsDrawing || planner?.Map.IsAhead(spot) != true || StepsByFocus))
             room = null;
 
         if (hoveredRoom == room)
@@ -389,7 +446,8 @@ internal sealed class PlannerScreen
                 wantsWholeAct,
                 !preview && !pen.HasMore && missing.Strokes.Count > 0,
                 autoMove.IsWaiting,
-                nodes.InParty
+                nodes.InParty,
+                StepsByFocus
             )
         );
     }

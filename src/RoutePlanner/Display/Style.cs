@@ -114,7 +114,7 @@ internal static class Style
             Position = place.Position,
             CustomMinimumSize = place.Size,
             Size = place.Size,
-            // The map keeps the keyboard and controller focus.
+            // A mouse click would take the focus. Only a controller or the direction keys need it.
             FocusMode = Control.FocusModeEnum.None,
         };
         button.AddThemeFontOverride("font", Font);
@@ -133,12 +133,14 @@ internal static class Style
         foreach (string name in new[]
                  {
                      "font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color",
+                     "font_focus_color",
                  })
             button.AddThemeColorOverride(name, text);
 
         button.AddThemeStyleboxOverride("normal", Box(picked ? Ink : new Color(Colors.White, 0.4f)));
         button.AddThemeStyleboxOverride("hover", Box(picked ? Blue : Colors.White));
         button.AddThemeStyleboxOverride("pressed", Box(picked ? Blue : Colors.White));
+        button.AddThemeStyleboxOverride("focus", Box(picked ? Blue : Colors.White, picked ? Cream : Ink, 3));
     }
 
     /// <summary>Dresses a button as a tag on the map.</summary>
@@ -149,11 +151,11 @@ internal static class Style
         tag.AddThemeStyleboxOverride("pressed", Box(Colors.White, border));
     }
 
-    private static StyleBoxFlat Box(Color fill, Color? border = null)
+    private static StyleBoxFlat Box(Color fill, Color? border = null, int thick = 2)
     {
         StyleBoxFlat box = new() { BgColor = fill, BorderColor = border ?? fill };
         box.SetCornerRadiusAll(7);
-        box.SetBorderWidthAll(border is null ? 0 : 2);
+        box.SetBorderWidthAll(border is null ? 0 : thick);
         return box;
     }
 }

@@ -26,6 +26,8 @@ Each room type except Treasure has a row of numbers under it in the legend, and 
 | Click a tag on a side path | The routes that leave there, with the rest sites and elites on the tag |
 | Click **Undo** or **Clear** | Your picks as they were before the last change, or no picks |
 
+With a controller, press the button beside the word **Legend**, which is **Y** on a Steam Deck. Move to a number to preview its routes, and press **A** to pick it. To press a button under the numbers, move to it and press **A**. The button beside **Legend** also leads back to the map.
+
 The line under **Legend** counts the routes, such as "12 of 95 routes fit". A grey number is one that no route fits with your other picks.
 
 Tags appear once you pick something. Each one marks a side path with fewer elites.
@@ -44,7 +46,7 @@ Once your picks leave two splits or fewer, **Draw route** draws your plan with y
 
 In a party, the button says **Draw for party**. Your friends should see normal pen lines in your colour, without having the mod.
 
-Change your picks and press the button again. The mod rubs out the old lines ahead of you that no longer fit, then draws the new ones. If you clear your picks, or they leave more than two splits, the button says **Rub out route** and only removes the old lines.
+Change your picks and press the button again. The mod rubs out the old lines ahead of you that no longer fit, then draws the new ones. When more than two splits are left, such as after **Clear**, the button says **Rub out route** and only removes the old lines.
 
 The eraser follows only the lines that the mod drew. Where your own marks cross a line that the mod rubs out, they lose a piece.
 
@@ -69,7 +71,8 @@ A co-op test must confirm that before the first release.
 The planner works from the map alone, so it can't know what happens inside a room.
 
 - An **Unknown** room counts only as Unknown, whatever it turns into.
-- The mod's buttons need a mouse. A controller can't press them.
+- A controller can't pick a later room or a tag.
+- The controller support has only had a test with simulated button presses. It still needs one on a Steam Deck.
 - With more than 5,000 routes ahead, the legend says "Too many routes to count".
 - A pen line can go missing on a friend's screen when the connection drops a message.
 - The mod forgets which lines it drew when you restart the game or reload the run, so it can't rub them out. The game's own button for clearing drawings still removes them.
@@ -91,7 +94,7 @@ The game uses a separate `modded` save profile when a mod loads, so your usual p
 
 The route counting sits apart from the code that touches the game, so tests can run without it.
 
-- `src/` holds the mod: route counting in `Routes/`, line and tag placement in `Layout/`, and the map screen in `Display/`.
+- `src/` holds the mod: route counting in `Routes/`; line placement, tag placement, and focus order in `Layout/`; and the map screen in `Display/`.
 - `tests/` holds the unit tests.
 - `assets/readme/` holds the README art.
 - `assets/workshop/` holds the Steam Workshop text, image, and gallery.
@@ -107,7 +110,7 @@ The build compiles against reference assemblies from NuGet, so it works without 
 
 - `dotnet build` puts the mod's files in `artifacts/mod/RoutePlanner/`.
 - `dotnet build -c Release` also assembles the Steam Workshop upload in `artifacts/workshop/`. It stops when an image there is 1 MB or larger, because Steam refuses those.
-- `dotnet test` runs the unit tests. They check the counting and the tag placement on real act maps, and the line drawing. They don't need the game.
+- `dotnet test` runs the unit tests. They check the counting and the tag placement on real act maps, the line drawing, and the focus order in the legend. They don't need the game.
 
 ## Code quality
 

@@ -4,8 +4,10 @@ using System.Linq;
 
 using Godot;
 
+using MegaCrit.Sts2.Core.ControllerInput;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 
+using RoutePlanner.Layout;
 using RoutePlanner.Routes;
 
 namespace RoutePlanner.Display;
@@ -26,7 +28,11 @@ namespace RoutePlanner.Display;
 /// <param name="InParty">
 ///     Whether other players would see the drawing.
 /// </param>
-internal readonly record struct MapMode(bool Preview, bool WholeAct, bool CanDraw, bool Moving, bool InParty);
+/// <param name="ByFocus">
+///     Whether the player steers with a controller or the direction keys.
+/// </param>
+internal readonly record struct MapMode
+    (bool Preview, bool WholeAct, bool CanDraw, bool Moving, bool InParty, bool ByFocus);
 
 /// <summary>
 ///     Adds the numbers to the game's own legend. Its rows keep their names, tooltips, and
@@ -39,7 +45,7 @@ internal sealed class LegendPanel
     /// </summary>
     private const float PAPER_WIDTH = 368f;
 
-    private const float PAPER_HEIGHT = 780f;
+    private const float PAPER_HEIGHT = 812f;
     private const int TORN_EDGE = 84;
 
     /// <summary>
@@ -54,6 +60,14 @@ internal sealed class LegendPanel
     private const float NAME_LEFT = 48f;
     private const float GAP = 3f;
 
+    /// <summary>
+    ///     These sizes are for a Steam Deck. It shows them at 67%, or at 74% with the aspect ratio on
+    ///     Auto.
+    /// </summary>
+    private const int NUMBER_SIZE = 22;
+
+    private const int TEXT_SIZE = 20;
+
     private static readonly (string Name, RoomKind? Kind)[] order =
     [
         ("RestSiteLegendItem", RoomKind.RestSite), ("EliteLegendItem", RoomKind.Elite),
@@ -63,11 +77,17 @@ internal sealed class LegendPanel
 
     private static readonly int rowsWithNumbers = order.Count(row => row.Kind is not null);
 
+    private static readonly StringName[] steps =
+    [
+        MegaInput.up, MegaInput.down, MegaInput.left, MegaInput.right, MegaInput.select,
+    ];
+
     private readonly Button autoMove;
     private readonly Button clear;
     private readonly Button draw;
     private readonly Label hint;
     private readonly Action<Ask?> hover;
+    private readonly List<Control> names = [];
     private readonly Dictionary<RoomKind, Dictionary<int, Button>> numbers = [];
     private readonly Action<Ask> pick;
     private readonly List<Action> putBack = [];
@@ -108,21 +128,22 @@ internal sealed class LegendPanel
                 Control row = items.GetNode<Control>(name);
 
                 Line(row, counted is null ? PLAIN_ROW_HEIGHT : ROW_HEIGHT);
+                names.Add(row);
 
                 if (counted is
                     { } kind)
                     rows[kind] = (row, AddCount(row));
             }
 
-            status = Add(legend, Style.Text("", 20, Style.Blue, new Rect2(LEFT, 92, WIDTH, 28)));
+            status = Add(legend, Style.Text("", NUMBER_SIZE, Style.Blue, new Rect2(LEFT - 12, 91, WIDTH + 24, 30)));
             status.HorizontalAlignment = HorizontalAlignment.Center;
             this.wholeAct = AddButton(legend, "Whole act", new Rect2(LEFT, 578, 112, 32), wholeAct);
             this.undo = AddButton(legend, "Undo", new Rect2(LEFT + 120, 578, 71, 32), undo);
             this.clear = AddButton(legend, "Clear", new Rect2(LEFT + 199, 578, 71, 32), clear);
             this.draw = AddButton(legend, "", new Rect2(LEFT, 614, 153, 32), draw);
             this.autoMove = AddButton(legend, "Auto move", new Rect2(LEFT + 161, 614, 109, 32), autoMove);
-            // Map Guide puts its settings button in the bottom right corner, under the second line of this.
-            hint = Add(legend, Style.Text("", 16, Style.Blue, new Rect2(LEFT, 650, WIDTH, 66)));
+            // Map Guide puts its settings button in the bottom right corner, under the third line of this.
+            hint = Add(legend, Style.Text("", TEXT_SIZE, Style.Blue, new Rect2(LEFT, 650, WIDTH, 106)));
             hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             hint.VerticalAlignment = VerticalAlignment.Top;
         }
@@ -174,15 +195,38 @@ internal sealed class LegendPanel
         clear.Disabled = !planner.Picks.Any;
         Style.Paint(autoMove, AutoMove.IsOn);
         // The ring round the room already shows the wait, so a dropped number keeps its message.
-        hint.Text = mode.Moving && planner.Dropped.Count == 0
-            ? "Moving on. Click the map to stay."
-            : Hint(planner, view, drawn);
+        hint.Text = !mode.Moving || planner.Dropped.Count > 0 ? Hint(planner, view, drawn, mode.ByFocus) :
+            mode.ByFocus ? "Moving on. Press left or right on the map to stay." : "Moving on. Click the map to stay.";
+
+        // A preview closes some numbers only while it lasts. The focus order waits for it to end.
+        if (!mode.Preview)
+            Connect(mode.ByFocus);
     }
 
     /// <summary>Whether the mouse is over the sidebar.</summary>
     public bool HasMouse()
     {
         return sidebar.GetGlobalRect().HasPoint(sidebar.GetGlobalMousePosition());
+    }
+
+    /// <summary>
+    ///     Whether the focus is on something that the planner added. The game knows only its own rows.
+    /// </summary>
+    public bool HasFocusOnButton()
+    {
+        return Focused() is Button;
+    }
+
+    /// <summary>
+    ///     Whether a press of this action is still planning: it goes into or out of the legend, or it
+    ///     happens there.
+    /// </summary>
+    public bool Takes(StringName action)
+    {
+        // The legend's button also ends a turn. One press of it sends both actions.
+        return action == MegaInput.confirm
+            || action == MegaInput.endTurn
+            || (steps.Contains(action) && Focused() is not null);
     }
 
     public void Remove()
@@ -195,7 +239,7 @@ internal sealed class LegendPanel
     }
 
     /// <summary>
-    ///     Puts the rows in this order, for the eye and for the controller.
+    ///     Puts the rows in this order, for the eye and for the controller, as the game links them.
     /// </summary>
     private static void Arrange(Control items, List<Control> rows)
     {
@@ -204,15 +248,16 @@ internal sealed class LegendPanel
             items.MoveChild(rows[i], i);
             rows[i].FocusNeighborTop = rows[Math.Max(i - 1, 0)].GetPath();
             rows[i].FocusNeighborBottom = rows[Math.Min(i + 1, rows.Count - 1)].GetPath();
+            rows[i].FocusNeighborRight = rows[i].GetPath();
         }
     }
 
-    private static string Hint(Planner planner, RouteView view, IReadOnlySet<Step> drawn)
+    private static string Hint(Planner planner, RouteView view, IReadOnlySet<Step> drawn, bool byFocus)
     {
         List<string> lines = [];
 
         if (planner.Map.FreeTravel)
-            lines.Add("You can fly. Counts cover any next room, then follow the lines.");
+            lines.Add("You can fly. Counts start at any next room.");
         else if (view.Locked.Except(drawn).Any())
             lines.Add("Red: you can’t avoid these elites.");
 
@@ -220,7 +265,11 @@ internal sealed class LegendPanel
             lines.Add($"No route ahead has {string.Join(" or ", planner.Dropped.Select(Name))} any more.");
 
         if (lines.Count == 0 && !planner.Picks.Any)
-            lines.Add("Press a number, or click a later room to keep it.");
+        {
+            lines.Add(
+                byFocus ? "Pick a number to see its routes." : "Press a number, or click a later room to keep it."
+            );
+        }
         else if (lines.Count == 0 && view.Plan is null)
             lines.Add($"You can draw a route with {Plan.MOST_SPLITS} splits or fewer left.");
 
@@ -250,7 +299,12 @@ internal sealed class LegendPanel
         foreach ((RoomKind kind, (Control row, Label _)) in rows)
         {
             foreach (Button old in numbers.GetValueOrDefault(kind, []).Values)
+            {
+                if (old.HasFocus())
+                    row.GrabFocus();
+
                 old.QueueFree();
+            }
 
             List<int> counts = map.Routes.Select(route => route[kind]).Distinct().Order().ToList();
             float width = Math.Min(32f, ((WIDTH + GAP) / Math.Max(counts.Count, 1)) - GAP);
@@ -259,14 +313,97 @@ internal sealed class LegendPanel
             for (int i = 0; i < counts.Count; i++)
             {
                 Ask ask = new(kind, counts[i]);
-                Button button = Style.Button($"{ask.Count}", 18, new Rect2(i * (width + GAP), 43, width, 30));
-                button.Pressed += () => Guard.Run(() => pick(ask));
-                button.MouseEntered += () => Guard.Run(() => hover(button.Disabled ? null : ask));
-                button.MouseExited += () => Guard.Run(() => hover(null));
+                Button button = Style.Button(
+                    $"{ask.Count}",
+                    Math.Clamp((int)(width * 0.75f), 18, NUMBER_SIZE),
+                    new Rect2(i * (width + GAP), 43, width, 30)
+                );
+                Listen(button, () => pick(ask));
+                button.MouseEntered += Enter;
+                button.FocusEntered += Enter;
+                button.MouseExited += Leave;
+                button.FocusExited += Leave;
                 row.AddChild(button);
                 numbers[kind][ask.Count] = button;
+
+                void Enter()
+                {
+                    Guard.Run(() => hover(button.Disabled ? null : ask));
+                }
+
+                void Leave()
+                {
+                    Guard.Run(() => hover(null));
+                }
             }
         }
+    }
+
+    /// <summary>
+    ///     Tells the controller's focus where each direction leads. With the mouse in use, only the game's
+    ///     own rows can take it.
+    /// </summary>
+    private void Connect(bool byFocus)
+    {
+        List<Control[]> stops = order
+            .Select((entry, i) => entry.Kind is
+                    { } kind
+                    ? [names[i], .. numbers[kind].Values]
+                    : new[] { names[i] }
+            )
+            .Append([wholeAct, undo, clear])
+            .Append([draw, autoMove])
+            .ToList();
+
+        foreach (Button button in stops.SelectMany(row => row).OfType<Button>())
+            button.FocusMode = byFocus ? Control.FocusModeEnum.All : Control.FocusModeEnum.None;
+
+        if (!byFocus)
+            return;
+
+        FocusOrder focus = new(
+            stops
+                .Select(row => row
+                    .Select(stop => stop is Button button
+                        ? new Stop(button.GetGlobalRect().GetCenter().X, !button.Disabled)
+                        : Stop.Name
+                    )
+                    .ToList()
+                )
+                .ToList()
+        );
+
+        for (int row = 0; row < stops.Count; row++)
+        {
+            for (int i = 0; i < stops[row].Length; i++)
+            {
+                Control stop = stops[row][i];
+                stop.FocusNeighborTop = At(focus.Up(row, i));
+                stop.FocusNeighborBottom = At(focus.Down(row, i));
+                stop.FocusNeighborRight = At((row, focus.Right(row, i)));
+
+                // The game leads its rows to the map when the focus enters the legend. The lowest buttons follow.
+                if (focus.Left(row, i) is
+                    { } before)
+                    stop.FocusNeighborLeft = At((row, before));
+                else if (stop is Button)
+                    stop.FocusNeighborLeft = names[0].FocusNeighborLeft;
+            }
+        }
+
+        NodePath At((int Row, int Stop) place)
+        {
+            return stops[place.Row][place.Stop].GetPath();
+        }
+    }
+
+    /// <summary>
+    ///     The part of the legend that has the focus, if one has it.
+    /// </summary>
+    private Control? Focused()
+    {
+        Control? owner = sidebar.GetViewport()?.GuiGetFocusOwner();
+        return owner is not null && sidebar.IsAncestorOf(owner) ? owner : null;
     }
 
     /// <summary>
@@ -361,9 +498,27 @@ internal sealed class LegendPanel
 
     private Button AddButton(Control parent, string text, Rect2 place, Action pressed)
     {
-        Button button = Add(parent, Style.Button(text, 18, place));
-        button.Pressed += () => Guard.Run(pressed);
+        Button button = Add(parent, Style.Button(text, TEXT_SIZE, place));
+        Listen(button, pressed);
         return button;
+    }
+
+    /// <summary>
+    ///     Runs this for a click, and for the game's own select action, which a button doesn't know.
+    /// </summary>
+    private static void Listen(Button button, Action pressed)
+    {
+        button.Pressed += () => Guard.Run(pressed);
+        button.GuiInput += input =>
+        {
+            if (!input.IsActionPressed(MegaInput.select))
+                return;
+
+            button.AcceptEvent();
+
+            if (!button.Disabled)
+                Guard.Run(pressed);
+        };
     }
 
     private T Add<T>(Control parent, T child) where T : Control
