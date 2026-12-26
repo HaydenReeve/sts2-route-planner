@@ -33,7 +33,9 @@ internal sealed class WholeActView(NMapScreen screen)
     private static readonly AccessTools.FieldRef<NMapScreen, Vector2> scrollTarget
         = AccessTools.FieldRefAccess<NMapScreen, Vector2>("_targetDragPos");
 
-    private readonly Control background = screen.GetNode<Control>("%MapBg");
+    private readonly Control background = screen.GetNodeOrNull<Control>("%MapBg")
+        ?? throw new InvalidOperationException("The map screen has no parchment.");
+
     private readonly Control map = screen.GetNode<Control>("TheMap");
     private readonly Control marker = screen.GetNode<Control>("TheMap/MapMarker");
     private readonly Control paths = screen.GetNode<Control>("TheMap/Paths");

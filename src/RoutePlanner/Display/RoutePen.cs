@@ -2,7 +2,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 
+using HarmonyLib;
+
 using MegaCrit.Sts2.Core.Context;
+using MegaCrit.Sts2.Core.Multiplayer.Messages.Game.Flavor;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 using MegaCrit.Sts2.Core.Saves.MapDrawing;
 
@@ -17,6 +20,14 @@ namespace RoutePlanner.Display;
 /// </summary>
 internal sealed class RoutePen(NMapScreen screen, WholeActView act)
 {
+    /// <summary>
+    ///     What the game sends for one step: a start, a place, and an end.
+    /// </summary>
+    private const int EVENTS_PER_STEP = 3;
+
+    private static readonly AccessTools.FieldRef<NMapDrawings, MapDrawingMessage?> waitingOf
+        = AccessTools.FieldRefAccess<NMapDrawings, MapDrawingMessage?>("_queuedMessage");
+
     private readonly NMapDrawings drawings = screen.Drawings;
 
     public bool IsDrawing { get; private set; }
@@ -51,6 +62,11 @@ internal sealed class RoutePen(NMapScreen screen, WholeActView act)
 
         try
         {
+            // The game splits a full message wherever it fills up, and one message holds a whole number of
+            // steps. Spare ends move the first step to a place where no step is split.
+            while ((waitingOf(drawings)?.Events.Count ?? 0) % EVENTS_PER_STEP != 0)
+                drawings.StopLineLocal();
+
             foreach (Step step in steps.Where(step => !drawn.Contains(step)))
             {
                 if (LineOf(nodes, step) is not

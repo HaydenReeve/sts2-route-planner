@@ -113,17 +113,24 @@ internal sealed class LegendPanel
 
     /// <param name="planner">What the player has picked.</param>
     /// <param name="view">The routes to count.</param>
+    /// <param name="drawn">
+    ///     The lit steps that already have a pen stroke.
+    /// </param>
     /// <param name="preview">Whether the view is only hovered.</param>
     /// <param name="wholeActShown">
     ///     Whether the player asked for the whole act.
     /// </param>
-    /// <param name="canDraw">
-    ///     Whether there is one route, and some of it isn't drawn yet.
-    /// </param>
     /// <param name="inParty">
     ///     Whether other players would see the drawing.
     /// </param>
-    public void Show(Planner planner, RouteView view, bool preview, bool wholeActShown, bool canDraw, bool inParty)
+    public void Show(
+        Planner planner,
+        RouteView view,
+        IReadOnlySet<Step> drawn,
+        bool preview,
+        bool wholeActShown,
+        bool inParty
+    )
     {
         if (!ReferenceEquals(numbered, planner.Map))
             Number(planner.Map);
@@ -150,10 +157,10 @@ internal sealed class LegendPanel
             all == 1 ? "1 route ahead" : $"{all} routes ahead";
         wholeAct.Text = wholeActShown ? "Scroll map" : "Whole act";
         draw.Text = inParty ? "Draw for party" : "Draw route";
-        draw.Disabled = !canDraw;
+        draw.Disabled = preview || !view.IsOneRoute || drawn.Count >= view.Lit.Count;
         undo.Disabled = !planner.CanUndo;
         clear.Disabled = !planner.Picks.Any;
-        hint.Text = Hint(planner, view);
+        hint.Text = Hint(planner, view, drawn);
     }
 
     public void Remove()
@@ -178,13 +185,13 @@ internal sealed class LegendPanel
         }
     }
 
-    private static string Hint(Planner planner, RouteView view)
+    private static string Hint(Planner planner, RouteView view, IReadOnlySet<Step> drawn)
     {
         List<string> lines = [];
 
         if (planner.Map.FreeTravel)
             lines.Add("You can fly. Counts cover any next room, then follow the lines.");
-        else if (view.Locks.Count > 0)
+        else if (view.Locked.Except(drawn).Any())
             lines.Add("Red: you can’t avoid these elites.");
 
         if (planner.Dropped.Count > 0)

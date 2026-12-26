@@ -157,7 +157,7 @@ internal sealed class PlannerScreen
         if (nodes is null)
             return;
 
-        if (drawingsWait > 0 && --drawingsWait == 0 && view is not null && HasOneRoute(view))
+        if (drawingsWait > 0 && --drawingsWait == 0 && view?.IsOneRoute == true)
             Show();
 
         if (MapNodes.VisitedCount(screen) != visited)
@@ -207,14 +207,6 @@ internal sealed class PlannerScreen
         legend.Remove();
     }
 
-    private static bool HasOneRoute(RouteView view)
-    {
-        return view is
-        {
-            Lit.Count: > 0, Fitting.Count: 1,
-        };
-    }
-
     private void Refresh()
     {
         visited = MapNodes.VisitedCount(screen);
@@ -260,7 +252,7 @@ internal sealed class PlannerScreen
 
         RouteView picked = planner.Look();
 
-        if (!HasOneRoute(picked))
+        if (!picked.IsOneRoute)
             return;
 
         pen.Draw(nodes, picked.Fitting[0].Steps.ToList());
@@ -313,11 +305,10 @@ internal sealed class PlannerScreen
         else
             (view, preview) = (planner.Look(), false);
 
-        IReadOnlySet<Step> drawn = HasOneRoute(view) ? pen.Drawn(nodes, view.Lit) : new HashSet<Step>();
-        bool canDraw = !preview && HasOneRoute(view) && drawn.Count < view.Lit.Count;
+        IReadOnlySet<Step> drawn = view.IsOneRoute ? pen.Drawn(nodes, view.Lit) : new HashSet<Step>();
         lines.Show(nodes, planner, view, drawn);
         tags.Show(nodes, view, !preview);
-        legend.Show(planner, view, preview, wantsWholeAct, canDraw, nodes.InParty);
+        legend.Show(planner, view, drawn, preview, wantsWholeAct, nodes.InParty);
     }
 
     /// <summary>
