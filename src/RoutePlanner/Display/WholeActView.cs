@@ -39,6 +39,7 @@ internal sealed class WholeActView(NMapScreen screen)
     private readonly Dictionary<NMapPoint, Vector2> scales = [];
 
     private float amount;
+    private Vector2 heldScroll;
     private float scrolledTo;
 
     public bool Shown => amount > 0;
@@ -53,15 +54,19 @@ internal sealed class WholeActView(NMapScreen screen)
     /// <summary>
     ///     Takes the rooms of a new map, which start at the size the game gave them.
     /// </summary>
-    public void Reset(IEnumerable<NMapPoint> points)
+    public void Take(IEnumerable<NMapPoint> points)
     {
-        scales.Clear();
-
         foreach (NMapPoint point in points)
             scales[point] = point.Scale;
+    }
 
-        if (Shown)
-            Apply();
+    /// <summary>
+    ///     Lets go of the rooms before the game frees them.
+    /// </summary>
+    public void Forget()
+    {
+        Leave();
+        scales.Clear();
     }
 
     /// <summary>
@@ -72,18 +77,30 @@ internal sealed class WholeActView(NMapScreen screen)
         if (!wanted && !Shown)
             return false;
 
-        if (!Shown)
-            scrolledTo = map.Position.Y;
-        else if (!wanted)
-            scrolledTo = scrollTarget(screen).Y;
+        if (Shown)
+            scrollTarget(screen) = heldScroll;
+        else
+            (heldScroll, scrolledTo) = (scrollTarget(screen), map.Position.Y);
+
+        if (!wanted)
+            scrolledTo = heldScroll.Y;
 
         float before = amount;
         amount = Mathf.MoveToward(amount, wanted ? 1 : 0, (float)delta / SECONDS);
         Settled = amount is 0 or 1;
         float squash = Squash;
-        // The start room sets its own size while it is the next step, and new relics move the top edge.
+        // New relics move the top edge.
         Apply();
         return !Mathf.IsEqualApprox(before, amount) || !Mathf.IsEqualApprox(squash, Squash);
+    }
+
+    /// <summary>
+    ///     Takes the place the game scrolls to when the map opens. A click or a scroll in the whole-act
+    ///     view moves that place too, so <see cref="Tick"/> holds it for the way back.
+    /// </summary>
+    public void HoldScroll()
+    {
+        heldScroll = scrollTarget(screen);
     }
 
     /// <summary>
@@ -94,7 +111,8 @@ internal sealed class WholeActView(NMapScreen screen)
         if (!Shown)
             return;
 
-        (amount, scrolledTo, Settled) = (0, scrollTarget(screen).Y, true);
+        scrollTarget(screen) = heldScroll;
+        (amount, scrolledTo, Settled) = (0, heldScroll.Y, true);
         Apply();
     }
 
@@ -120,6 +138,13 @@ internal sealed class WholeActView(NMapScreen screen)
         return full * scales.GetValueOrDefault(point, Vector2.One).X * ShrinkNow(point);
     }
 
+    /// <summary>Gives a room its size in this view.</summary>
+    public void Resize(NMapPoint point)
+    {
+        if (scales.TryGetValue(point, out Vector2 scale))
+            point.Scale = (scale * ShrinkNow(point)) / new Vector2(1, Squash);
+    }
+
     private void Apply()
     {
         List<float> heights = scales.Keys.Select(point => point.Position.Y + point.PivotOffset.Y).ToList();
@@ -142,8 +167,8 @@ internal sealed class WholeActView(NMapScreen screen)
         paths.Visible = !Shown;
         marker.SelfModulate = Shown ? Colors.Transparent : Colors.White;
 
-        foreach ((NMapPoint point, Vector2 scale) in scales)
-            point.Scale = (scale * ShrinkNow(point)) / new Vector2(1, Squash);
+        foreach (NMapPoint point in scales.Keys)
+            Resize(point);
     }
 
     private float ShrinkNow(NMapPoint point)

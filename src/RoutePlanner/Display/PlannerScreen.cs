@@ -43,6 +43,8 @@ internal sealed class PlannerScreen
 
     public bool ShowsWholeAct => act.Shown;
 
+    private bool IsDrawing => screen.Drawings.GetLocalDrawingMode() != DrawingMode.None;
+
     private bool WantsWholeAct => wholeActChosen ?? planner?.Picks.Any ?? false;
 
     public PlannerScreen(NMapScreen screen)
@@ -50,8 +52,6 @@ internal sealed class PlannerScreen
         this.screen = screen;
         share = screen.GetNode<NMapShareButton>("%ShareButton");
         act = new WholeActView(screen);
-        lines = new RouteLines(screen, act);
-        tags = new Tags(screen, act, (step, route) => Change(() => planner!.Take(step, route)));
         legend = new LegendPanel(
             screen,
             ask => Change(() => planner!.Toggle(ask)),
@@ -68,6 +68,8 @@ internal sealed class PlannerScreen
                 Show();
             }
         );
+        lines = new RouteLines(screen, act);
+        tags = new Tags(screen, act, Take);
     }
 
     /// <summary>
@@ -76,8 +78,12 @@ internal sealed class PlannerScreen
     /// </summary>
     public void BeforeMapSet(NMapScreen its)
     {
-        if (its == screen)
-            nodes = null;
+        if (its != screen)
+            return;
+
+        nodes = null;
+        act.Forget();
+        lines.Forget();
     }
 
     /// <summary>
@@ -94,7 +100,7 @@ internal sealed class PlannerScreen
         if (nodes is null)
             return;
 
-        act.Reset(nodes.Points.Values);
+        act.Take(nodes.Points.Values);
 
         foreach ((Spot spot, NMapPoint point) in nodes.Points)
         {
@@ -112,8 +118,20 @@ internal sealed class PlannerScreen
     /// </summary>
     public void OnOpened(NMapScreen its)
     {
-        if (its == screen)
-            Refresh();
+        if (its != screen)
+            return;
+
+        act.HoldScroll();
+        Refresh();
+    }
+
+    /// <summary>
+    ///     Shrinks the start room again after it sets its own size.
+    /// </summary>
+    public void OnStartRoomSized(NAncientMapPoint point)
+    {
+        if (act.Shown)
+            act.Resize(point);
     }
 
     public void Tick(double delta)
@@ -194,6 +212,15 @@ internal sealed class PlannerScreen
         Show();
     }
 
+    /// <summary>
+    ///     Takes a tag's turn-off. A pen stroke that starts on a tag also presses it, and stays a stroke.
+    /// </summary>
+    private void Take(Step step, Route route)
+    {
+        if (!IsDrawing)
+            Change(() => planner!.Take(step, route));
+    }
+
     private void Hover(Ask? ask)
     {
         if (hoveredAsk == ask)
@@ -264,7 +291,7 @@ internal sealed class PlannerScreen
 
         if (point.IsEnabled
             || screen.IsTraveling
-            || screen.Drawings.GetLocalDrawingMode() != DrawingMode.None
+            || IsDrawing
             || click.GlobalPosition.DistanceTo(pressedAt) > DRAG_DISTANCE)
             return;
 

@@ -65,6 +65,14 @@ internal sealed class RouteLines
         layer.Visible = visible;
     }
 
+    /// <summary>
+    ///     Lets go of the rooms before the game frees them.
+    /// </summary>
+    public void Forget()
+    {
+        nodes = null;
+    }
+
     public void Remove()
     {
         layer.QueueFree();

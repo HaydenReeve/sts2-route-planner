@@ -57,6 +57,31 @@ public sealed class PlannerTests
     }
 
     [Fact]
+    public void SaysWhatItDroppedUntilYouMoveOn()
+    {
+        Planner planner = new(new RoomMap(rooms, start));
+        planner.Toggle(new Ask(RoomKind.Elite, 1));
+        planner.Move(new RoomMap(rooms, shop));
+
+        planner.Move(new RoomMap(rooms, shop));
+        planner.Dropped.ShouldBe([new Ask(RoomKind.Elite, 1)]);
+
+        planner.Move(new RoomMap(rooms, enemy));
+        planner.Dropped.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void LetsGoOfAKeptRoomOnceYouEnterIt()
+    {
+        Planner planner = new(new RoomMap(rooms, start));
+        planner.Toggle(fire);
+
+        planner.Move(new RoomMap(rooms, fire));
+
+        planner.Picks.Any.ShouldBeFalse();
+    }
+
+    [Fact]
     public void FreeTravelReachesRoomsNoLineLeadsToAndLocksNothing()
     {
         RoomMap map = new(rooms, fire, [elite, enemy], true);

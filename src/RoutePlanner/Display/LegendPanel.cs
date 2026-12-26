@@ -41,8 +41,6 @@ internal sealed class LegendPanel
 
     private RoomMap? numbered;
 
-    private Action? putBackNumbers;
-
     public LegendPanel(
         NMapScreen screen,
         Action<Ask> pick,
@@ -53,31 +51,42 @@ internal sealed class LegendPanel
     )
     {
         (this.pick, this.hover) = (pick, hover);
-        TextureRect legend = screen.GetNode<TextureRect>("%MapLegend");
-        Control items = screen.GetNode<Control>("MapLegend/LegendItems");
-        MakeRoom(legend, items);
 
-        for (int i = 0; i < order.Length; i++)
+        try
         {
-            Control row = items.GetNode<Control>(order[i].Name);
-            items.MoveChild(row, i);
-            row.FocusNeighborTop = items.GetNode(order[Math.Max(i - 1, 0)].Name).GetPath();
-            row.FocusNeighborBottom = items.GetNode(order[Math.Min(i + 1, order.Length - 1)].Name).GetPath();
+            TextureRect legend = screen.GetNode<TextureRect>("%MapLegend");
+            Control items = screen.GetNode<Control>("MapLegend/LegendItems");
+            MakeRoom(legend, items);
 
-            if (order[i].Kind is
-                { } kind)
-                rows[kind] = (row, AddCount(row));
+            List<Control> before = items.GetChildren().OfType<Control>().ToList();
+            putBack.Add(() => Arrange(items, before));
+            Arrange(items, order.Select(entry => items.GetNode<Control>(entry.Name)).ToList());
+
+            foreach ((string name, RoomKind? counted) in order)
+            {
+                Control row = items.GetNode<Control>(name);
+
+                if (counted is
+                    { } kind)
+                    rows[kind] = (row, AddCount(row));
+            }
+
+            status = Add(legend, Style.Text("", 20, Style.Blue, new Rect2(40, 92, 292, 28)));
+            status.HorizontalAlignment = HorizontalAlignment.Center;
+            this.wholeAct = AddButton(legend, "Whole act", new Rect2(48, 602, 116, 34), wholeAct);
+            this.undo = AddButton(legend, "Undo", new Rect2(172, 602, 72, 34), undo);
+            this.clear = AddButton(legend, "Clear", new Rect2(252, 602, 72, 34), clear);
+            // Map Guide puts its settings button in the corner to the right of this.
+            hint = Add(legend, Style.Text("", 16, Style.Blue, new Rect2(48, 640, 224, 74)));
+            hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            hint.VerticalAlignment = VerticalAlignment.Top;
         }
-
-        status = Add(legend, Style.Text("", 20, Style.Blue, new Rect2(40, 92, 292, 28)));
-        status.HorizontalAlignment = HorizontalAlignment.Center;
-        this.wholeAct = AddButton(legend, "Whole act", new Rect2(48, 602, 116, 34), wholeAct);
-        this.undo = AddButton(legend, "Undo", new Rect2(172, 602, 72, 34), undo);
-        this.clear = AddButton(legend, "Clear", new Rect2(252, 602, 72, 34), clear);
-        // Map Guide puts its settings button in the corner to the right of this.
-        hint = Add(legend, Style.Text("", 16, Style.Blue, new Rect2(48, 640, 224, 74)));
-        hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        hint.VerticalAlignment = VerticalAlignment.Top;
+        catch
+        {
+            // Nobody holds this panel yet, so nobody else can put the legend back.
+            Remove();
+            throw;
+        }
     }
 
     public void Show(Planner planner, RouteView view, bool preview, bool wholeActShown)
@@ -112,8 +121,24 @@ internal sealed class LegendPanel
 
     public void Remove()
     {
+        foreach (Button button in numbers.Values.SelectMany(row => row.Values))
+            button.QueueFree();
+
         foreach (Action action in putBack)
             action();
+    }
+
+    /// <summary>
+    ///     Puts the rows in this order, for the eye and for the controller.
+    /// </summary>
+    private static void Arrange(Control items, List<Control> rows)
+    {
+        for (int i = 0; i < rows.Count; i++)
+        {
+            items.MoveChild(rows[i], i);
+            rows[i].FocusNeighborTop = rows[Math.Max(i - 1, 0)].GetPath();
+            rows[i].FocusNeighborBottom = rows[Math.Min(i + 1, rows.Count - 1)].GetPath();
+        }
     }
 
     private static string Hint(Planner planner, RouteView view)
@@ -178,12 +203,6 @@ internal sealed class LegendPanel
                 numbers[kind][ask.Count] = button;
             }
         }
-
-        putBackNumbers ??= () =>
-        {
-            foreach (Button button in numbers.Values.SelectMany(row => row.Values))
-                button.QueueFree();
-        };
     }
 
     private void MakeRoom(TextureRect legend, Control items)
@@ -198,7 +217,6 @@ internal sealed class LegendPanel
         (items.OffsetTop, items.OffsetBottom) = (124, 124 + (5 * ROW_HEIGHT) + 48);
         putBack.Add(() =>
             {
-                putBackNumbers?.Invoke();
                 (legend.ExpandMode, legend.StretchMode) = (expand, stretch);
                 (legend.OffsetTop, legend.OffsetBottom, legend.OffsetRight) = (top, bottom, right);
                 (items.OffsetTop, items.OffsetBottom) = (itemsTop, itemsBottom);

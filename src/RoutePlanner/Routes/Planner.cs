@@ -104,8 +104,13 @@ public sealed class Planner(RoomMap map)
                 Picks = Picks.With(new Ask(kind, count - 1));
         }
 
-        Picks = Picks with { Pins = [.. RouteView.Usable(map, Picks)] };
+        IReadOnlyList<Ask> before = Dropped;
+        Picks = Picks with { Pins = [.. RouteView.Usable(map, Picks).Where(pin => pin.Room != map.Here)] };
         DropWhatNoRouteHas();
+
+        // Opening the map reads the run again, and the player may not have seen this yet.
+        if (!moved && Dropped.Count == 0)
+            Dropped = before;
     }
 
     private void Change(Picks picks)

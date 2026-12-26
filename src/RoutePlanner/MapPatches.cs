@@ -115,6 +115,19 @@ internal static class MapScrollPatch
 }
 
 /// <summary>
+///     The start room sets its own size each frame while it is the next step, after the map screen's
+///     turn.
+/// </summary>
+[HarmonyPatch(typeof(NAncientMapPoint), nameof(NAncientMapPoint._Process))]
+internal static class StartRoomPatch
+{
+    public static void Postfix(NAncientMapPoint __instance)
+    {
+        Guard.Run(() => Guard.Planner?.OnStartRoomSized(__instance));
+    }
+}
+
+/// <summary>
 ///     The game photographs the map at its full height, so the planner steps aside first.
 /// </summary>
 [HarmonyPatch(typeof(NMapShareButton), "OnRelease")]

@@ -136,7 +136,7 @@ public sealed class RouteView
 
         foreach (Route route in map.Routes)
         {
-            Step? exit = route.Steps.Where(step => !lit.Contains(step)).Select(step => (Step?)step).FirstOrDefault();
+            Step? exit = route.Steps.Where(line => !lit.Contains(line)).Select(line => (Step?)line).FirstOrDefault();
 
             if (exit is
                     { } step
