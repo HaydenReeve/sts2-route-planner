@@ -127,6 +127,32 @@ public sealed class PlannerTests
     }
 
     [Fact]
+    public void KnowsTheNextRoomOnlyWhenThereIsNoChoice()
+    {
+        Planner planner = new(new RoomMap(rooms, start));
+        planner.OnlyNext.ShouldBeNull();
+
+        planner.Toggle(new Ask(RoomKind.Elite, 1));
+        planner.OnlyNext.ShouldBe(fire);
+
+        // One line leads on from here, whatever is picked.
+        planner.Move(new RoomMap(rooms, shop));
+        planner.Picks.Any.ShouldBeFalse();
+        planner.OnlyNext.ShouldBe(enemy);
+
+        planner.Move(new RoomMap(rooms, enemy));
+        planner.OnlyNext.ShouldBe(boss);
+        planner.Move(new RoomMap(rooms, boss));
+        planner.OnlyNext.ShouldBeNull();
+    }
+
+    [Fact]
+    public void KnowsNoNextRoomWhileYouCanFly()
+    {
+        new Planner(new RoomMap(rooms, fire, [elite, enemy], true)).OnlyNext.ShouldBeNull();
+    }
+
+    [Fact]
     public void UndoBringsBackWhatClearTookAway()
     {
         Planner planner = new(new RoomMap(rooms, start));

@@ -22,6 +22,7 @@ internal sealed class PlannerScreen
     public const float DRAG_DISTANCE = 20f;
 
     private readonly WholeActView act;
+    private readonly AutoMove autoMove;
     private readonly LegendPanel legend;
     private readonly RouteLines lines;
     private readonly RoutePen pen;
@@ -38,6 +39,7 @@ internal sealed class PlannerScreen
     private Spot? hoveredRoom;
 
     private MapNodes? nodes;
+    private Spot? onlyNext;
     private Planner? planner;
     private Vector2 pressedAt;
     private bool steppedAside;
@@ -73,11 +75,17 @@ internal sealed class PlannerScreen
                 wantsWholeAct = !wantsWholeAct;
                 Show();
             },
-            DrawRoute
+            DrawRoute,
+            () =>
+            {
+                AutoMove.IsOn = !AutoMove.IsOn;
+                Show();
+            }
         );
         pen = new RoutePen(screen, act);
         lines = new RouteLines(screen, act);
         tags = new Tags(screen, act, Take);
+        autoMove = new AutoMove(screen, act);
     }
 
     /// <summary>
@@ -91,6 +99,7 @@ internal sealed class PlannerScreen
 
         nodes = null;
         pen.Stop();
+        autoMove.Forget();
         act.Forget();
         lines.Forget();
     }
@@ -120,6 +129,16 @@ internal sealed class PlannerScreen
             point.Focused += _ => Guard.Run(() => Hover(spot));
             point.Unfocused += _ => Guard.Run(() => Hover((Spot?)null));
         }
+    }
+
+    /// <param name="its">The screen that opens.</param>
+    /// <param name="byGame">
+    ///     Whether the game opens it because the room is done.
+    /// </param>
+    public void BeforeOpen(NMapScreen its, bool byGame)
+    {
+        if (its == screen)
+            autoMove.OnOpening(byGame);
     }
 
     /// <summary>
@@ -161,6 +180,15 @@ internal sealed class PlannerScreen
         drawingsWait = 2;
     }
 
+    /// <summary>
+    ///     Hears every press while the map is open.
+    /// </summary>
+    public void OnPressed()
+    {
+        if (nodes is not null)
+            autoMove.OnPressed(Place(nodes), legend.HasMouse());
+    }
+
     public void Tick(double delta)
     {
         if (nodes is null)
@@ -182,6 +210,17 @@ internal sealed class PlannerScreen
             tags.SetVisible(true);
             Show();
         }
+
+        // The route's drawing ends before the player leaves for the next room.
+        NMapPoint? next = onlyNext is
+                { } spot
+            && !pen.HasMore
+            && !steppedAside
+                ? nodes.Points.GetValueOrDefault(spot)
+                : null;
+
+        if (autoMove.Tick(delta, Place(nodes), next))
+            Show();
 
         if (!act.Tick(delta, wantsWholeAct && !steppedAside && !MapNodes.IsOpening(screen)))
             return;
@@ -215,8 +254,17 @@ internal sealed class PlannerScreen
 
         act.Leave();
         lines.Remove();
+        autoMove.Remove();
         tags.Remove();
         legend.Remove();
+    }
+
+    /// <summary>
+    ///     Tells one stop on the way from another. Each act counts its rooms from the start.
+    /// </summary>
+    private object Place(MapNodes its)
+    {
+        return (its.Act, visited);
     }
 
     private void Refresh()
@@ -236,6 +284,7 @@ internal sealed class PlannerScreen
         if (visited != before)
             pen.OnMoved(nodes.Map.Here);
 
+        onlyNext = planner.OnlyNext;
         Show();
     }
 
@@ -250,6 +299,7 @@ internal sealed class PlannerScreen
         if (planner.Picks != before)
             pen.Stop();
 
+        onlyNext = planner.OnlyNext;
         (hoveredAsk, hoveredRoom) = (null, null);
         Show();
     }
@@ -329,7 +379,12 @@ internal sealed class PlannerScreen
         IReadOnlySet<Step> drawn = view.IsOneRoute ? pen.Drawn(nodes, view.Fitting[0]) : new HashSet<Step>();
         lines.Show(nodes, planner, view, drawn);
         tags.Show(nodes, view, !preview);
-        legend.Show(planner, view, drawn, preview, wantsWholeAct, pen.HasMore, nodes.InParty);
+        legend.Show(
+            planner,
+            view,
+            drawn,
+            new MapMode(preview, wantsWholeAct, pen.HasMore, autoMove.IsWaiting, nodes.InParty)
+        );
     }
 
     /// <summary>

@@ -5,6 +5,7 @@ using Godot;
 
 using HarmonyLib;
 
+using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Models;
@@ -107,6 +108,16 @@ internal sealed class MapNodes
     public static bool IsOpening(NMapScreen screen)
     {
         return openingOf(screen)?.IsRunning() ?? false;
+    }
+
+    /// <summary>
+    ///     Whether the player has voted for a room to go to.
+    /// </summary>
+    public static bool HasVoted(NMapScreen screen)
+    {
+        return runOf(screen) is
+                { } run
+            && RunManager.Instance.MapSelectionSynchronizer.GetVote(LocalContext.GetMe(run)!) is not null;
     }
 
     private static Spot At(MapCoord coord)

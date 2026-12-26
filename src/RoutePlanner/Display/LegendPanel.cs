@@ -11,6 +11,24 @@ using RoutePlanner.Routes;
 namespace RoutePlanner.Display;
 
 /// <summary>
+///     What the map is doing while the sidebar shows its numbers.
+/// </summary>
+/// <param name="Preview">Whether the routes are only hovered.</param>
+/// <param name="WholeAct">
+///     Whether the player asked for the whole act.
+/// </param>
+/// <param name="Drawing">
+///     Whether the route is being drawn right now.
+/// </param>
+/// <param name="Moving">
+///     Whether the countdown to the next room is on.
+/// </param>
+/// <param name="InParty">
+///     Whether other players would see the drawing.
+/// </param>
+internal readonly record struct MapMode(bool Preview, bool WholeAct, bool Drawing, bool Moving, bool InParty);
+
+/// <summary>
 ///     Adds the numbers to the game's own legend. Its rows keep their names, tooltips, and
 ///     highlighting, and move into the order a route is planned in.
 /// </summary>
@@ -45,6 +63,7 @@ internal sealed class LegendPanel
 
     private static readonly int rowsWithNumbers = order.Count(row => row.Kind is not null);
 
+    private readonly Button autoMove;
     private readonly Button clear;
     private readonly Button draw;
     private readonly Label hint;
@@ -53,6 +72,7 @@ internal sealed class LegendPanel
     private readonly Action<Ask> pick;
     private readonly List<Action> putBack = [];
     private readonly Dictionary<RoomKind, (Control Row, Label Count)> rows = [];
+    private readonly TextureRect sidebar;
     private readonly Label status;
     private readonly Button undo;
     private readonly Button wholeAct;
@@ -66,7 +86,8 @@ internal sealed class LegendPanel
         Action undo,
         Action clear,
         Action wholeAct,
-        Action draw
+        Action draw,
+        Action autoMove
     )
     {
         (this.pick, this.hover) = (pick, hover);
@@ -75,6 +96,7 @@ internal sealed class LegendPanel
         {
             TextureRect legend = screen.GetNode<TextureRect>("%MapLegend");
             Control items = screen.GetNode<Control>("MapLegend/LegendItems");
+            sidebar = legend;
             MakeRoom(legend, items);
 
             List<Control> before = items.GetChildren().OfType<Control>().ToList();
@@ -98,6 +120,7 @@ internal sealed class LegendPanel
             this.undo = AddButton(legend, "Undo", new Rect2(LEFT + 120, 578, 71, 32), undo);
             this.clear = AddButton(legend, "Clear", new Rect2(LEFT + 199, 578, 71, 32), clear);
             this.draw = AddButton(legend, "", new Rect2(LEFT, 614, 153, 32), draw);
+            this.autoMove = AddButton(legend, "Auto move", new Rect2(LEFT + 161, 614, 109, 32), autoMove);
             // Map Guide puts its settings button in the bottom right corner, under the second line of this.
             hint = Add(legend, Style.Text("", 16, Style.Blue, new Rect2(LEFT, 650, WIDTH, 66)));
             hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -116,25 +139,8 @@ internal sealed class LegendPanel
     /// <param name="drawn">
     ///     The lit steps that already have a pen stroke.
     /// </param>
-    /// <param name="preview">Whether the view is only hovered.</param>
-    /// <param name="wholeActShown">
-    ///     Whether the player asked for the whole act.
-    /// </param>
-    /// <param name="drawing">
-    ///     Whether the route is being drawn right now.
-    /// </param>
-    /// <param name="inParty">
-    ///     Whether other players would see the drawing.
-    /// </param>
-    public void Show(
-        Planner planner,
-        RouteView view,
-        IReadOnlySet<Step> drawn,
-        bool preview,
-        bool wholeActShown,
-        bool drawing,
-        bool inParty
-    )
+    /// <param name="mode">What the map is doing now.</param>
+    public void Show(Planner planner, RouteView view, IReadOnlySet<Step> drawn, MapMode mode)
     {
         if (!ReferenceEquals(numbered, planner.Map))
             Number(planner.Map);
@@ -156,15 +162,22 @@ internal sealed class LegendPanel
 
         int all = planner.Map.Routes.Count;
         status.Text = planner.Map.TooManyRoutes ? "Too many routes to count" :
-            preview ? $"Preview: {view.Fitting.Count} of {all} routes" :
+            mode.Preview ? $"Preview: {view.Fitting.Count} of {all} routes" :
             planner.Picks.Any ? $"{view.Fitting.Count} of {all} routes fit" :
             all == 1 ? "1 route ahead" : $"{all} routes ahead";
-        wholeAct.Text = wholeActShown ? "Scroll map" : "Whole act";
-        draw.Text = inParty ? "Draw for party" : "Draw route";
-        draw.Disabled = drawing || preview || !view.IsOneRoute || drawn.Count >= view.Lit.Count;
+        wholeAct.Text = mode.WholeAct ? "Scroll map" : "Whole act";
+        draw.Text = mode.InParty ? "Draw for party" : "Draw route";
+        draw.Disabled = mode.Drawing || mode.Preview || !view.IsOneRoute || drawn.Count >= view.Lit.Count;
         undo.Disabled = !planner.CanUndo;
         clear.Disabled = !planner.Picks.Any;
-        hint.Text = Hint(planner, view, drawn);
+        Style.Paint(autoMove, AutoMove.IsOn);
+        hint.Text = mode.Moving ? "Moving on. Click the map to stay." : Hint(planner, view, drawn);
+    }
+
+    /// <summary>Whether the mouse is over the sidebar.</summary>
+    public bool HasMouse()
+    {
+        return sidebar.GetGlobalRect().HasPoint(sidebar.GetGlobalMousePosition());
     }
 
     public void Remove()

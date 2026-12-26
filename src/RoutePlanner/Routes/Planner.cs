@@ -23,6 +23,26 @@ public sealed class Planner(RoomMap map)
 
     public bool CanUndo => undo.Count > 0;
 
+    /// <summary>
+    ///     The room to step to when there is no choice left: the only one, or the next on the one route
+    ///     that fits the picks.
+    /// </summary>
+    public Spot? OnlyNext
+    {
+        get
+        {
+            if (Map.NextFrom(Map.Here) is [{ } only])
+                return only;
+
+            return Look() is
+            {
+                IsOneRoute: true,
+            } view
+                ? view.Fitting[0].Rooms[1]
+                : null;
+        }
+    }
+
     public RouteView Look()
     {
         return new RouteView(Map, Picks);
