@@ -1,0 +1,152 @@
+# Route Planner
+
+<p align="center">
+  <img src="assets/readme/hero.webp" width="100%" alt="The map and its legend, with the numbers for rest sites and elites picked. Lit lines mark each route that fits.">
+</p>
+
+A Slay the Spire 2 mod that shows every route with the rooms you want, and draws the one you pick on the map.
+
+Ask the map's legend for three rest sites and no elites, and the routes that have them light up. The mod counts and shows routes. You choose which one to take.
+
+It's built to work when you are the only player in the party who has it. A co-op test has yet to confirm that.
+
+> **Beta.** Route Planner has no release yet. To try it, [install it from source](#install-from-source).
+
+## Pick your rooms
+
+Each room type except Treasure has a row of numbers under it in the legend, and each number is a count that some route ahead still has.
+
+<img src="assets/readme/legend.webp" width="280" alt="The legend, with a row of numbers under each room type. The 2 under Rest and the 1 under Elite are picked, and 4 of 47 routes fit.">
+
+| You do | The map shows |
+| --- | --- |
+| Point at a number, or with the mouse at a later room in **Whole act** | A preview of the routes that have it |
+| Click a number | Only the routes with exactly that many of that room |
+| Click a later room | Only the routes through that room |
+| Click a tag on a side path | The routes that leave there, with the rest sites and elites on the tag |
+| Click **Undo** or **Clear** | Your picks as they were before the last change, or no picks |
+
+The line under **Legend** counts the routes, such as "12 of 95 routes fit". A grey number is one that no route fits with your other picks.
+
+Tags appear once you pick something. Each one marks a side path with fewer elites.
+
+Until you pick a number of elites, elite rooms on the lit routes glow red. Red lines lead to the ones that you can't avoid, and **Last way off** marks the last side path before them.
+
+**Whole act** fits the act on one screen. **Scroll map** brings the usual map back.
+
+![The whole act on one screen, with the 12 routes that fit lit from the first room to the boss.](assets/readme/whole-act.webp)
+
+## Draw the route
+
+Once your picks leave two splits or fewer, **Draw route** draws your plan with your map pen. It circles each room you've settled on, and puts a loose loop around each part that is still open.
+
+<img src="assets/readme/draw.webp" width="640" alt="A red drawing on the map. Settled rooms have a circle, and a loop goes round each of two open parts.">
+
+In a party, the button says **Draw for party**. Your friends should see normal pen lines in your colour, without having the mod.
+
+Change your picks and press the button again, and the mod rubs out its old lines before it draws. Without any picks, the button says **Rub out route**. The eraser follows only the lines that the mod drew. Where your own marks cross one of those lines, they lose a piece.
+
+## Move on by itself
+
+**Auto move** moves you on two seconds after you finish a room, when there is only one way to go or your picks leave one route.
+
+A click, a scroll, or a button press outside the legend keeps you in the room, and **Auto move** stays on for the next one. It's off each time the game starts. In a party it casts your normal vote for the next room.
+
+It also takes the last step into the boss.
+
+## Co-op
+
+The mod is built to work when you are the only player in the party who has it.
+
+Its manifest sets `affects_gameplay` to `false`. The mod sends only what you could send yourself: pen lines, and your vote for a room.
+
+A co-op test must confirm that before the first release.
+
+## Limits
+
+The planner works from the map alone, so it can't know what happens inside a room.
+
+- An **Unknown** room counts only as Unknown, whatever it turns into.
+- The mod's buttons need a mouse. A controller can't press them.
+- With more than 5,000 routes ahead, the legend says "Too many routes to count".
+- A pen line can go missing on a friend's screen when the connection drops a message.
+- The mod forgets its lines when the game restarts. The game's own button for clearing drawings still removes them.
+- With a controller in **Whole act**, friends see your cursor slightly off its place.
+- After an error, the planner switches itself off until you restart the game. The game's own map keeps working.
+
+## Install from source
+
+You need Slay the Spire 2 (version 0.115.0 or later) on Windows and the .NET 9 SDK or later.
+
+1. Copy `Directory.Build.user.props.example` to `Directory.Build.user.props`.
+2. Set `Sts2GameDir` to your game folder.
+3. Run `dotnet build src/RoutePlanner`, which copies the mod into the game's `mods` folder. A wrong game folder skips the copy without an error.
+4. Turn mods on in the game.
+
+The game uses a separate `modded` save profile when a mod loads, so your usual progress doesn't show. [Cosmetic Vanilla Saves](https://github.com/HaydenReeve/sts2-cosmetic-vanilla-saves) keeps you on your vanilla profile while every loaded mod is cosmetic.
+
+## Layout
+
+The route counting sits apart from the code that touches the game, so tests can run without it.
+
+- `src/` holds the mod: route counting in `Routes/`, line and tag placement in `Layout/`, and the map screen in `Display/`.
+- `tests/` holds the unit tests.
+- `assets/readme/` holds the README art.
+- `assets/workshop/` holds the Steam Workshop text, image, and gallery.
+- `scripts/` holds the Steam Workshop upload script.
+- `.config/` holds the local .NET tool manifest.
+- `.githooks/` holds the leak guard that checks commits and pushes.
+- `.github/` holds the workflows, shared check versions, and Dependabot settings.
+- `artifacts/` receives build output and stays out of git.
+
+## Building and testing
+
+The build compiles against reference assemblies from NuGet, so it works without the game.
+
+- `dotnet build` puts the mod's files in `artifacts/mod/RoutePlanner/`.
+- `dotnet build -c Release` also assembles the Steam Workshop upload in `artifacts/workshop/`. It stops when an image there is 1 MB or larger, because Steam refuses those.
+- `dotnet test` runs the unit tests. They check the counting and the tag placement on real act maps, and the line drawing. They don't need the game.
+
+## Code quality
+
+The code quality workflow runs the shared check in [`HaydenReeve/.github`](https://github.com/HaydenReeve/.github) on pull requests that change code, build files, or workflows.
+
+The check fails a pull request that introduces an error or a warning, makes a tidy file untidy, or doesn't build. A file is untidy when `jb cleanupcode` would change it. Older findings don't block, unless the pull request edits the code they point at.
+
+To run the tools locally, install the .NET 9 SDK for the build and the .NET 10 SDK for the JetBrains tools.
+
+1. `dotnet tool restore`
+2. `dotnet build --no-incremental` lists the compiler warnings.
+3. `dotnet jb inspectcode RoutePlanner.sln --no-build --severity=WARNING --output=artifacts/inspection.sarif --disable-settings-layers="GlobalAll;GlobalPerProduct"` writes the inspection warnings to a report.
+4. `dotnet jb cleanupcode RoutePlanner.sln --no-build --profile="Custom: Full Cleanup" --disable-settings-layers="GlobalAll;GlobalPerProduct"` cleans up the code. Commit your own changes first.
+
+## Contributing
+
+A leak guard blocks commits and pushes that contain personal or machine-specific data. Set it up once in each clone with the [hooks README](.githooks/README.md).
+
+The shared checks read every pull request. A leak, a failing unit test, or new text that breaks the prose rules blocks the merge.
+
+## Releasing
+
+A version tag starts the release workflow, and you upload the release to the Steam Workshop from your own PC.
+
+1. Open a pull request that sets `version` in `src/RoutePlanner/RoutePlanner.json`. In the same pull request, write the Steam change note in the `changeNote` field of `assets/workshop/workshop.json`, and include `vX.Y.Z` in it. Squash-merge the pull request.
+2. Tag that commit `vX.Y.Z`.
+3. Push the tag. The workflow builds the mod and creates a draft GitHub release.
+4. Review the draft's notes.
+5. Publish the release.
+6. With Steam running and signed in, and the GitHub CLI signed in too, set `STS2_MOD_UPLOADER_DIR` to the folder that contains Mega Crit's `ModUploader.exe`. Then run the upload script from PowerShell 7.
+
+```powershell
+./scripts/Publish-Workshop.ps1 -Tag vX.Y.Z
+```
+
+Use `-FirstUpload` once to create the private Workshop item and write its ID to `assets/workshop/mod_id.txt`. Commit that file before the next release.
+
+For a dry run, start the release workflow by hand from the Actions tab. It builds both packages, and leaves tags and releases alone.
+
+## Licence
+
+GPL-3.0. See [LICENSE](LICENSE).
+
+Route Planner is an unofficial fan mod. Mega Crit doesn't endorse or support it. Mega Crit owns the game art in the images under `assets/`, and the GPL-3.0 licence doesn't cover that art.
