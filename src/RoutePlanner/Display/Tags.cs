@@ -6,7 +6,10 @@ using Godot;
 
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 
+using RoutePlanner.Layout;
 using RoutePlanner.Routes;
+
+using Vector2 = System.Numerics.Vector2;
 
 namespace RoutePlanner.Display;
 
@@ -17,12 +20,18 @@ internal sealed class Tags
 {
     private const float WIDTH = 118f;
     private const float HEIGHT = 36f;
+    private const float CAP_HEIGHT = 24f;
 
-    /// <summary>Half the width of the parchment at 16:9.</summary>
-    private const float HALF_MAP = 645f;
+    /// <summary>Half the width of the parchment.</summary>
+    private const float HALF_MAP = 610f;
 
     private readonly WholeActView act;
-    private readonly Control layer = new() { Name = "RoutePlannerTags", MouseFilter = Control.MouseFilterEnum.Ignore };
+
+    /// <summary>
+    ///     A <see cref="Node2D"/> for the same reason as the layer in <see cref="RouteLines"/>.
+    /// </summary>
+    private readonly Node2D layer = new() { Name = "RoutePlannerTags" };
+
     private readonly TextureRect marker;
     private readonly NMapScreen screen;
     private readonly Action<Step, Route> take;
@@ -44,7 +53,7 @@ internal sealed class Tags
     public void Show(MapNodes nodes, RouteView view, bool clickable)
     {
         this.nodes = nodes;
-        layer.Scale = new Vector2(1, 1 / act.Squash);
+        layer.Scale = new Godot.Vector2(1, 1 / act.Squash);
         layer.QueueRedraw();
 
         foreach (Node old in layer.GetChildren())
@@ -53,25 +62,27 @@ internal sealed class Tags
             old.QueueFree();
         }
 
-        if (!act.Settled)
+        if (!act.Settled || view.Lit.Count == 0)
             return;
 
+        TagPlacer placer = Avoid(nodes, view);
+
+        foreach (Lock found in view.Locks)
+            layer.AddChild(LockSign(found, Place(placer, found.Step, 150, 50)));
+
         HashSet<Spot> lastExits = view.Locks.Select(found => found.Step.From).ToHashSet();
-        List<(Rect2 Place, float Cost)> taken = Obstacles(nodes, view);
 
         foreach ((Step step, Route route) in view
                      .Exits.OrderBy(exit => exit.Key.From.Row)
                      .ThenBy(exit => exit.Key.To.Col))
         {
-            Rect2 place = FindPlace(nodes, step, taken);
-            taken.Add((place, 14));
-            Button tag = Tag(step, route, place, lastExits.Contains(step.From));
-            tag.MouseFilter = clickable ? Control.MouseFilterEnum.Stop : Control.MouseFilterEnum.Ignore;
+            float cap = lastExits.Contains(step.From) ? CAP_HEIGHT : 0;
+            Rect2 place = Place(placer, step, WIDTH, HEIGHT + cap);
+            Button tag = Tag(step, route, place.GrowSide(Side.Top, -cap), cap, view.WarnsOfElites);
+            // A drag, the wheel, and every pen reach the map through a tag.
+            tag.MouseFilter = clickable ? Control.MouseFilterEnum.Pass : Control.MouseFilterEnum.Ignore;
             layer.AddChild(tag);
         }
-
-        foreach (Lock found in view.Locks)
-            layer.AddChild(LockSign(nodes, found));
     }
 
     public void SetVisible(bool visible)
@@ -84,91 +95,73 @@ internal sealed class Tags
         layer.QueueFree();
     }
 
-    private Button Tag(Step step, Route route, Rect2 place, bool last)
+    private Button Tag(Step step, Route route, Rect2 place, float cap, bool warn)
     {
         Button tag = Style.Button("", 18, place);
-        Style.PaintTag(tag, last ? Style.Danger : Style.Ink);
+        Style.PaintTag(tag, cap > 0 ? Style.Danger : Style.Ink);
         float x = 5;
 
         foreach (RoomKind kind in new[] { RoomKind.RestSite, RoomKind.Elite })
         {
-            Color color = Style.CountColor(kind, route[kind]);
+            Color color = Style.CountColor(kind, route[kind], warn);
             tag.AddChild(Style.Icon(kind, new Rect2(x, 2, 32, 32)));
             tag.AddChild(Style.Text($"{route[kind]}", 25, color, new Rect2(x + 34, 0, 18, HEIGHT)));
             x += 56;
         }
 
-        if (last)
-            tag.AddChild(Style.Sign(new Rect2(0, -24, WIDTH, 25), "Last way off"));
+        if (cap > 0)
+            tag.AddChild(Style.Sign(new Rect2(0, -cap, WIDTH, cap + 1), "Last way off"));
 
-        tag.Pressed += () => Guard.Run(() => take(step, route));
+        Godot.Vector2 pressedAt = default;
+        tag.ButtonDown += () => pressedAt = tag.GetGlobalMousePosition();
+        tag.Pressed += () =>
+        {
+            if (tag.GetGlobalMousePosition().DistanceTo(pressedAt) > PlannerScreen.DRAG_DISTANCE)
+                return;
+
+            // Taking the tag removes it, and the map must first see the mouse button come up.
+            Callable.From(() => Guard.Run(() => take(step, route))).CallDeferred();
+        };
         return tag;
     }
 
-    private Panel LockSign(MapNodes nodes, Lock found)
+    private static Panel LockSign(Lock found, Rect2 place)
     {
-        Vector2 room = act.CentreOf(nodes.Points[found.Step.To]);
-        bool right = room.X > screen.Size.X / 2;
-        float straight = found.Step.From.Col == found.Step.To.Col ? 25 : 2;
-        float x = right ? room.X + 38 : room.X - 38 - 150;
-        x = Math.Clamp(x, (screen.Size.X / 2) - HALF_MAP - 10, ((screen.Size.X / 2) + HALF_MAP) - 140);
         string elites = found.Elites == 1 ? "1 elite ahead" : $"{found.Elites} elites ahead";
-        return Style.Sign(new Rect2(x, room.Y - straight, 150, 50), "No way off now:", elites);
+        return Style.Sign(place, "No way off now:", elites);
     }
 
-    /// <summary>
-    ///     What a tag should stay clear of, and how much each thing matters.
-    /// </summary>
-    private List<(Rect2 Place, float Cost)> Obstacles(MapNodes nodes, RouteView view)
+    /// <summary>Sets out what the tags keep clear of.</summary>
+    private TagPlacer Avoid(MapNodes nodes, RouteView view)
     {
-        List<(Rect2 Place, float Cost)> obstacles = nodes
-            .Points.Select(point => (Around(act.CentreOf(point.Value), 50, 46),
-                view.LitRooms.Contains(point.Key) || point.Value.IsEnabled ? 3f : 1f)
-            )
-            .ToList();
+        TagPlacer placer = new((screen.Size.X / 2) - HALF_MAP, (screen.Size.X / 2) + HALF_MAP);
 
-        foreach (Step step in view.Lit)
+        foreach ((Spot spot, NMapPoint point) in nodes.Points)
         {
-            if (!nodes.Points.TryGetValue(step.From, out NMapPoint? from)
-                || !nodes.Points.TryGetValue(step.To, out NMapPoint? to))
-                continue;
-
-            foreach (float along in new[] { 0.2f, 0.35f, 0.5f, 0.65f, 0.8f })
-                obstacles.Add((Around(act.CentreOf(from).Lerp(act.CentreOf(to), along), 16, 16), 6));
+            // The game swells the rooms you can step to next.
+            float share = point.IsEnabled ? 1.1f : view.LitRooms.Contains(spot) ? 0.9f : 0.75f;
+            placer.AvoidRoom(Middle(spot), act.WidthOf(point) * share);
         }
 
-        return obstacles;
+        foreach (Step step in nodes.Map.Steps.Union(view.Lit))
+        {
+            if (nodes.Points.ContainsKey(step.From) && nodes.Points.ContainsKey(step.To))
+                placer.AvoidLine(Middle(step.From), Middle(step.To), view.Lit.Contains(step));
+        }
+
+        return placer;
     }
 
-    private Rect2 FindPlace(MapNodes nodes, Step step, List<(Rect2 Place, float Cost)> taken)
+    private Rect2 Place(TagPlacer placer, Step step, float width, float height)
     {
-        Vector2 from = act.CentreOf(nodes.Points[step.From]);
-        Vector2 to = act.CentreOf(nodes.Points[step.To]);
+        Box box = placer.Place(Middle(step.From), Middle(step.To), width, height);
+        return new Rect2(box.X, box.Y, box.Width, box.Height);
+    }
 
-        // The first step fans out wide, so its tags sit under the rooms it leads to.
-        if (nodes.Points[step.From] is NAncientMapPoint)
-            return Around(to + (Vector2.Down * 50), WIDTH, HEIGHT);
-
-        Rect2 best = default;
-        float lowest = float.MaxValue;
-
-        foreach (float along in new[] { 0.5f, 0.35f, 0.65f, 0.2f, 0.8f })
-        {
-            foreach (int side in new[] { 1, -1, 0 })
-            {
-                Vector2 middle = from.Lerp(to, along) + new Vector2(side * ((WIDTH / 2) + 14), 0);
-                Rect2 place = Around(middle, WIDTH, HEIGHT);
-                float cost = taken.Sum(other => place.Intersection(other.Place).Area * other.Cost)
-                    + (Math.Abs(along - 0.5f) * 60)
-                    + (side == 0 ? 20 : 0)
-                    + (Math.Abs(middle.X - (screen.Size.X / 2)) > HALF_MAP - (WIDTH / 2) ? 1e6f : 0);
-
-                if (cost < lowest)
-                    (lowest, best) = (cost, place);
-            }
-        }
-
-        return best;
+    private Vector2 Middle(Spot spot)
+    {
+        Godot.Vector2 middle = act.CentreOf(nodes!.Points[spot]);
+        return new Vector2(middle.X, middle.Y);
     }
 
     /// <summary>
@@ -182,13 +175,8 @@ internal sealed class Tags
         if (!nodes.Points.TryGetValue(nodes.Visited[^1], out NMapPoint? here))
             return;
 
-        Vector2 size = marker.Size * 0.6f;
-        Vector2 tip = act.CentreOf(here) + new Vector2(0, -act.WidthOf(here) * 0.4f);
-        layer.DrawTextureRect(marker.Texture, new Rect2(tip - new Vector2(size.X / 2, size.Y), size), false);
-    }
-
-    private static Rect2 Around(Vector2 middle, float width, float height)
-    {
-        return new Rect2(middle.X - (width / 2), middle.Y - (height / 2), width, height);
+        Godot.Vector2 size = marker.Size * 0.6f;
+        Godot.Vector2 tip = act.CentreOf(here) + new Godot.Vector2(0, -act.WidthOf(here) * 0.4f);
+        layer.DrawTextureRect(marker.Texture, new Rect2(tip - new Godot.Vector2(size.X / 2, size.Y), size), false);
     }
 }

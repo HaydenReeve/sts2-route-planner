@@ -18,7 +18,13 @@ internal sealed class RouteLines
     private const float DIMMED_ROOM = 0.36f;
 
     private readonly WholeActView act;
-    private readonly Control layer = new() { Name = "RoutePlannerLines", MouseFilter = Control.MouseFilterEnum.Ignore };
+
+    /// <summary>
+    ///     A <see cref="Control"/> stops drawing once its own box leaves the screen, whatever it draws
+    ///     outside that box. The map scrolls, so this is a <see cref="Node2D"/>.
+    /// </summary>
+    private readonly Node2D layer = new() { Name = "RoutePlannerLines" };
+
     private readonly Control paths;
 
     private MapNodes? nodes;
@@ -94,7 +100,7 @@ internal sealed class RouteLines
         {
             Color plain = new(colours.MapUntraveledColor, view.Lit.Count > 0 ? 0.3f : 0.85f);
 
-            foreach (Step step in nodes.Steps.Where(step => !walked.Contains(step) && !view.Lit.Contains(step)))
+            foreach (Step step in nodes.Map.Steps.Where(step => !walked.Contains(step) && !view.Lit.Contains(step)))
                 Line(step, plain, 5, 8);
 
             foreach (Step step in walked)
@@ -166,7 +172,8 @@ internal sealed class RouteLines
 
         // The game swells the rooms you can step to next.
         float width = act.WidthOf(point) * (point.IsEnabled ? 1.55f : 1.22f);
-        Color color = planner!.Map.KindOf(spot) == RoomKind.Elite ? Style.EliteHalo : Style.Cream;
+        bool warn = view!.WarnsOfElites && planner!.Map.KindOf(spot) == RoomKind.Elite;
+        Color color = warn ? Style.EliteHalo : Style.Cream;
         layer.DrawSetTransform(act.CentreOf(point), point.GetNode<Control>("%IconContainer").Rotation);
         layer.DrawTextureRect(outline, new Rect2(-width / 2, -width / 2, width, width), false, color);
         layer.DrawSetTransform(Vector2.Zero);

@@ -84,6 +84,10 @@ public sealed class RoomMap
 
     public bool TooManyRoutes { get; }
 
+    /// <summary>Every line of the act, walked or not.</summary>
+    public IEnumerable<Step> Steps =>
+        rooms.Values.SelectMany(room => room.Next.Select(next => new Step(room.Spot, next)));
+
     public RoomMap(
         IReadOnlyDictionary<Spot, Room> rooms,
         Spot here,

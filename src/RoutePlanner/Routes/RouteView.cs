@@ -39,8 +39,14 @@ public sealed class RouteView
     /// </summary>
     public IReadOnlySet<Step> Locked { get; } = new HashSet<Step>();
 
+    /// <summary>
+    ///     Whether elites come as a surprise. Once the player asks for a number of them, nothing warns.
+    /// </summary>
+    public bool WarnsOfElites { get; }
+
     internal RouteView(RoomMap map, Picks picks, Spot? hoveredRoom = null)
     {
+        WarnsOfElites = picks.CountOf(RoomKind.Elite) is null;
         List<Route> pool = Pinned(map, picks).ToList();
 
         foreach (RoomKind kind in Enum.GetValues<RoomKind>())
@@ -64,7 +70,7 @@ public sealed class RouteView
         Exits = FindExits(map, lit, fitting.Min(route => route[RoomKind.Elite]));
 
         // With free travel, a player can leave any stretch.
-        if (map.FreeTravel)
+        if (map.FreeTravel || !WarnsOfElites)
             return;
 
         HashSet<Step> locked = [];

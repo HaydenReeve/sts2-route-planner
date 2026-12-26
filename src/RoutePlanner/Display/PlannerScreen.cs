@@ -18,7 +18,7 @@ internal sealed class PlannerScreen
     /// <summary>
     ///     A click that moves further than this was a drag of the map. The game uses the same distance.
     /// </summary>
-    private const float DRAG_DISTANCE = 20f;
+    public const float DRAG_DISTANCE = 20f;
 
     private readonly WholeActView act;
     private readonly LegendPanel legend;
@@ -37,15 +37,13 @@ internal sealed class PlannerScreen
     private int visited;
 
     /// <summary>
-    ///     What the player chose with the button. Otherwise the whole act shows while anything is picked.
+    ///     Only the player's own press of the button changes this.
     /// </summary>
-    private bool? wholeActChosen;
+    private bool wantsWholeAct;
 
     public bool ShowsWholeAct => act.Shown;
 
     private bool IsDrawing => screen.Drawings.GetLocalDrawingMode() != DrawingMode.None;
-
-    private bool WantsWholeAct => wholeActChosen ?? planner?.Picks.Any ?? false;
 
     public PlannerScreen(NMapScreen screen)
     {
@@ -57,14 +55,10 @@ internal sealed class PlannerScreen
             ask => Change(() => planner!.Toggle(ask)),
             Hover,
             () => Change(() => planner!.Undo()),
+            () => Change(() => planner!.Clear()),
             () =>
             {
-                wholeActChosen = null;
-                Change(() => planner!.Clear());
-            },
-            () =>
-            {
-                wholeActChosen = !WantsWholeAct;
+                wantsWholeAct = !wantsWholeAct;
                 Show();
             }
         );
@@ -94,7 +88,7 @@ internal sealed class PlannerScreen
         if (its != screen)
             return;
 
-        (planner, wholeActChosen, hoveredAsk, hoveredRoom) = (null, null, null, null);
+        (planner, wantsWholeAct, hoveredAsk, hoveredRoom) = (null, false, null, null);
         Refresh();
 
         if (nodes is null)
@@ -150,7 +144,7 @@ internal sealed class PlannerScreen
             Show();
         }
 
-        if (!act.Tick(delta, WantsWholeAct && !steppedAside && !MapNodes.IsOpening(screen)))
+        if (!act.Tick(delta, wantsWholeAct && !steppedAside && !MapNodes.IsOpening(screen)))
             return;
 
         lines.Redraw();
@@ -236,6 +230,7 @@ internal sealed class PlannerScreen
         if (room is
                 { } spot
             && (!act.Shown
+                || IsDrawing
                 || planner?.Map.IsAhead(spot) != true
                 || NControllerManager.Instance?.IsUsingDirectionalNavigation == true))
             room = null;
@@ -268,7 +263,7 @@ internal sealed class PlannerScreen
 
         lines.Show(nodes, planner, view);
         tags.Show(nodes, view, !preview);
-        legend.Show(planner, view, preview, WantsWholeAct);
+        legend.Show(planner, view, preview, wantsWholeAct);
     }
 
     /// <summary>

@@ -36,8 +36,6 @@ internal sealed class MapNodes
 
     public IReadOnlyList<Spot> Visited { get; }
 
-    public IReadOnlyList<Step> Steps { get; }
-
     public ActModel Act { get; }
 
     public RoomMap Map { get; }
@@ -54,7 +52,6 @@ internal sealed class MapNodes
                 point => At(point.coord),
                 point => new Room(At(point.coord), Style.KindOf(point.PointType), Next(point.Children))
             );
-        Steps = rooms.Values.SelectMany(room => room.Next.Select(to => new Step(room.Spot, to))).ToList();
 
         MapPoint here = run.CurrentMapPoint is
                 { } current

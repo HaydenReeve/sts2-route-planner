@@ -25,7 +25,7 @@ public sealed class PageTests
     [Fact]
     public void AnswersEveryPickAsThePageDoes()
     {
-        using JsonDocument page = JsonDocument.Parse(File.ReadAllText(recording));
+        using JsonDocument page = OpenRecording();
         int checkedSteps = 0;
 
         foreach (JsonElement map in page.RootElement.EnumerateArray())
@@ -51,8 +51,10 @@ public sealed class PageTests
                 Join(view.Lit.Select(Name)).ShouldBe(Text(step, "lit"), at);
                 Join(view.Exits.Select(exit => $"{Name(exit.Key)}={Tag(exit.Value)}"))
                     .ShouldBe(Text(step, "exits"), at);
+
+                // The page warns of elites even when the player asked for them, and the game doesn't.
                 Join(view.Locks.Select(found => $"{Name(found.Step)}>{found.Elites}"))
-                    .ShouldBe(Text(step, "locks"), at);
+                    .ShouldBe(planner.Picks.CountOf(RoomKind.Elite) is null ? Text(step, "locks") : "", at);
                 checkedSteps++;
             }
         }
@@ -60,7 +62,12 @@ public sealed class PageTests
         checkedSteps.ShouldBeGreaterThan(100);
     }
 
-    private static void Act(Planner planner, JsonElement step)
+    internal static JsonDocument OpenRecording()
+    {
+        return JsonDocument.Parse(File.ReadAllText(recording));
+    }
+
+    internal static void Act(Planner planner, JsonElement step)
     {
         switch (step.GetProperty("act").GetString())
         {
@@ -85,7 +92,7 @@ public sealed class PageTests
         }
     }
 
-    private static RoomMap Read(JsonElement nodes)
+    internal static RoomMap Read(JsonElement nodes)
     {
         Dictionary<Spot, Room> rooms = [];
         Spot start = default;

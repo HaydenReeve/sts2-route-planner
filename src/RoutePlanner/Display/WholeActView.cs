@@ -117,6 +117,23 @@ internal sealed class WholeActView(NMapScreen screen)
     }
 
     /// <summary>
+    ///     Corrects a place on the map that the game worked out from the mouse. It uses
+    ///     <see cref="Transform2D.Inverse"/>, which is only right for a map at its own height.
+    /// </summary>
+    public static Vector2 CorrectPlace(Transform2D map, Vector2 place)
+    {
+        return map.AffineInverse() * (map.Inverse().AffineInverse() * place);
+    }
+
+    /// <summary>
+    ///     Shifts a place on the screen, so that the game's own sum finds the right place on the map.
+    /// </summary>
+    public static Vector2 PrepareForGame(Transform2D map, Vector2 onScreen)
+    {
+        return map.Inverse().AffineInverse() * (map.AffineInverse() * onScreen);
+    }
+
+    /// <summary>
     ///     The middle of a room, on a layer that isn't pressed flat.
     /// </summary>
     public Vector2 CentreOf(NMapPoint point)

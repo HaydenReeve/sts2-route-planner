@@ -51,9 +51,9 @@ internal static class Style
         return null;
     }
 
-    public static Color CountColor(RoomKind kind, int most)
+    public static Color CountColor(RoomKind kind, int count, bool warn)
     {
-        return kind == RoomKind.Elite && most >= DANGEROUS_ELITES ? Danger : Ink;
+        return warn && kind == RoomKind.Elite && count >= DANGEROUS_ELITES ? Danger : Ink;
     }
 
     public static TextureRect Icon(RoomKind kind, Rect2 place)

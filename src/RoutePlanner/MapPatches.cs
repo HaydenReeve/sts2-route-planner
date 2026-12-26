@@ -3,6 +3,10 @@
 // ReSharper disable InconsistentNaming
 
 using System;
+using System.Collections.Generic;
+using System.Reflection;
+
+using Godot;
 
 using HarmonyLib;
 
@@ -111,6 +115,54 @@ internal static class MapScrollPatch
         // The game does this here too, so other players' cursors stay on the map.
         NGame.Instance?.RemoteCursorContainer.ForceUpdateAllCursors();
         return false;
+    }
+}
+
+/// <summary>
+///     Every pen starts and moves its line through these two, and the game then sends the same place
+///     to the other players. In the whole-act view that place is wrong until it is corrected here.
+/// </summary>
+[HarmonyPatch]
+internal static class PenPatch
+{
+    public static IEnumerable<MethodBase> TargetMethods()
+    {
+        yield return AccessTools.Method(typeof(NMapDrawings), nameof(NMapDrawings.BeginLineLocal));
+        yield return AccessTools.Method(typeof(NMapDrawings), nameof(NMapDrawings.UpdateCurrentLinePositionLocal));
+    }
+
+    public static void Prefix(NMapDrawings __instance, ref Vector2 position)
+    {
+        if (Guard.Planner is
+            {
+                ShowsWholeAct: true,
+            })
+            position = WholeActView.CorrectPlace(__instance.GetGlobalTransform(), position);
+    }
+}
+
+/// <summary>
+///     The game sends the player's cursor to the others as a place on the map, which needs the same
+///     correction.
+/// </summary>
+[HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen.GetNetPositionFromScreenPosition))]
+internal static class CursorPatch
+{
+    private static readonly AccessTools.FieldRef<NMapScreen, NMapBg> background
+        = AccessTools.FieldRefAccess<NMapScreen, NMapBg>("_mapBgContainer");
+
+    public static void Prefix(NMapScreen __instance, ref Vector2 screenPosition)
+    {
+        if (Guard.Planner is
+            {
+                ShowsWholeAct: true,
+            })
+        {
+            screenPosition = WholeActView.PrepareForGame(
+                background(__instance).GetGlobalTransformWithCanvas(),
+                screenPosition
+            );
+        }
     }
 }
 

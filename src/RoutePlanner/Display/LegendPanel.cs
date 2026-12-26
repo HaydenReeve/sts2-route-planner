@@ -16,9 +16,24 @@ namespace RoutePlanner.Display;
 /// </summary>
 internal sealed class LegendPanel
 {
-    private const float ROW_HEIGHT = 84f;
-    private const float NUMBERS_LEFT = 14f;
-    private const float NUMBERS_WIDTH = 272f;
+    /// <summary>
+    ///     The texture's own width, so its torn edges keep their shape.
+    /// </summary>
+    private const float PAPER_WIDTH = 368f;
+
+    private const float PAPER_HEIGHT = 746f;
+    private const int TORN_EDGE = 84;
+
+    /// <summary>
+    ///     Everything under the title starts at this distance from the left, and ends inside the paper.
+    /// </summary>
+    private const float LEFT = 54f;
+
+    private const float WIDTH = 270f;
+    private const float ROWS_TOP = 126f;
+    private const float ROW_HEIGHT = 80f;
+    private const float PLAIN_ROW_HEIGHT = 44f;
+    private const float NAME_LEFT = 48f;
     private const float GAP = 3f;
 
     private static readonly (string Name, RoomKind? Kind)[] order =
@@ -27,6 +42,8 @@ internal sealed class LegendPanel
         ("MerchantLegendItem", RoomKind.Shop), ("UnknownLegendItem", RoomKind.Unknown),
         ("EnemyLegendItem", RoomKind.Monster), ("TreasureLegendItem", null),
     ];
+
+    private static readonly int rowsWithNumbers = order.Count(row => row.Kind is not null);
 
     private readonly Button clear;
     private readonly Label hint;
@@ -66,18 +83,20 @@ internal sealed class LegendPanel
             {
                 Control row = items.GetNode<Control>(name);
 
+                Line(row, counted is null ? PLAIN_ROW_HEIGHT : ROW_HEIGHT);
+
                 if (counted is
                     { } kind)
                     rows[kind] = (row, AddCount(row));
             }
 
-            status = Add(legend, Style.Text("", 20, Style.Blue, new Rect2(40, 92, 292, 28)));
+            status = Add(legend, Style.Text("", 20, Style.Blue, new Rect2(LEFT, 92, WIDTH, 28)));
             status.HorizontalAlignment = HorizontalAlignment.Center;
-            this.wholeAct = AddButton(legend, "Whole act", new Rect2(48, 602, 116, 34), wholeAct);
-            this.undo = AddButton(legend, "Undo", new Rect2(172, 602, 72, 34), undo);
-            this.clear = AddButton(legend, "Clear", new Rect2(252, 602, 72, 34), clear);
-            // Map Guide puts its settings button in the corner to the right of this.
-            hint = Add(legend, Style.Text("", 16, Style.Blue, new Rect2(48, 640, 224, 74)));
+            this.wholeAct = AddButton(legend, "Whole act", new Rect2(LEFT, 578, 112, 32), wholeAct);
+            this.undo = AddButton(legend, "Undo", new Rect2(LEFT + 120, 578, 71, 32), undo);
+            this.clear = AddButton(legend, "Clear", new Rect2(LEFT + 199, 578, 71, 32), clear);
+            // Map Guide puts its settings button in the bottom right corner, under the second line of this.
+            hint = Add(legend, Style.Text("", 16, Style.Blue, new Rect2(LEFT, 614, WIDTH, 66)));
             hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             hint.VerticalAlignment = VerticalAlignment.Top;
         }
@@ -97,8 +116,9 @@ internal sealed class LegendPanel
         foreach ((RoomKind kind, (Control _, Label count)) in rows)
         {
             (int least, int most) = view.Range(kind);
-            count.Text = planner.Map.TooManyRoutes ? "" : least == most ? $"{least}" : $"{least}–{most}";
-            count.AddThemeColorOverride("font_color", Style.CountColor(kind, least));
+            bool pressed = !preview && planner.Picks.CountOf(kind) is not null;
+            count.Text = planner.Map.TooManyRoutes || pressed ? "" : least == most ? $"{least}" : $"{least}–{most}";
+            count.AddThemeColorOverride("font_color", Style.CountColor(kind, least, view.WarnsOfElites));
 
             foreach ((int number, Button button) in numbers[kind])
             {
@@ -145,15 +165,15 @@ internal sealed class LegendPanel
     {
         List<string> lines = [];
 
-        if (planner.Dropped.Count > 0)
-            lines.Add($"No route ahead has {string.Join(" or ", planner.Dropped.Select(Name))}, so that pick is gone.");
-
         if (planner.Map.FreeTravel)
             lines.Add("You can fly. Counts cover any next room, then follow the lines.");
         else if (view.Locks.Count > 0)
-            lines.Add("Red: you can’t avoid the elites ahead.");
+            lines.Add("Red: you can’t avoid these elites.");
 
-        if (lines.Count == 0)
+        if (planner.Dropped.Count > 0)
+            lines.Add($"No route ahead has {string.Join(" or ", planner.Dropped.Select(Name))} any more.");
+
+        if (lines.Count == 0 && !planner.Picks.Any)
             lines.Add("Press a number, or click a later room to keep it.");
 
         return string.Join("\n", lines);
@@ -185,17 +205,13 @@ internal sealed class LegendPanel
                 old.QueueFree();
 
             List<int> counts = map.Routes.Select(route => route[kind]).Distinct().Order().ToList();
-            float width = Math.Min(32f, ((NUMBERS_WIDTH + GAP) / Math.Max(counts.Count, 1)) - GAP);
+            float width = Math.Min(32f, ((WIDTH + GAP) / Math.Max(counts.Count, 1)) - GAP);
             numbers[kind] = [];
 
             for (int i = 0; i < counts.Count; i++)
             {
                 Ask ask = new(kind, counts[i]);
-                Button button = Style.Button(
-                    $"{ask.Count}",
-                    18,
-                    new Rect2(NUMBERS_LEFT + (i * (width + GAP)), 51, width, 30)
-                );
+                Button button = Style.Button($"{ask.Count}", 18, new Rect2(i * (width + GAP), 43, width, 30));
                 button.Pressed += () => Guard.Run(() => pick(ask));
                 button.MouseEntered += () => Guard.Run(() => hover(button.Disabled ? null : ask));
                 button.MouseExited += () => Guard.Run(() => hover(null));
@@ -205,48 +221,94 @@ internal sealed class LegendPanel
         }
     }
 
+    /// <summary>
+    ///     Makes the paper taller. Its middle stretches and its torn edges don't.
+    /// </summary>
     private void MakeRoom(TextureRect legend, Control items)
     {
+        Color shown = legend.SelfModulate;
+        TextureRect.ExpandModeEnum expand = legend.ExpandMode;
         (float top, float bottom, float right) = (legend.OffsetTop, legend.OffsetBottom, legend.OffsetRight);
-        (float itemsTop, float itemsBottom) = (items.OffsetTop, items.OffsetBottom);
-        (TextureRect.ExpandModeEnum expand, TextureRect.StretchModeEnum stretch)
-            = (legend.ExpandMode, legend.StretchMode);
+        Rect2 itemsPlace = new(items.OffsetLeft, items.OffsetTop, items.OffsetRight, items.OffsetBottom);
+
+        legend.SelfModulate = Colors.Transparent;
         legend.ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize;
-        legend.StretchMode = TextureRect.StretchModeEnum.Scale;
-        (legend.OffsetTop, legend.OffsetBottom, legend.OffsetRight) = (-383, 363, right + 32);
-        (items.OffsetTop, items.OffsetBottom) = (124, 124 + (5 * ROW_HEIGHT) + 48);
+        legend.OffsetTop = -383;
+        legend.OffsetBottom = legend.OffsetTop + PAPER_HEIGHT;
+        legend.OffsetRight = legend.OffsetLeft + PAPER_WIDTH;
+        items.OffsetLeft = LEFT - (PAPER_WIDTH / 2);
+        items.OffsetRight = items.OffsetLeft + WIDTH;
+        items.OffsetTop = ROWS_TOP;
+        items.OffsetBottom = ROWS_TOP + (rowsWithNumbers * ROW_HEIGHT) + PLAIN_ROW_HEIGHT;
+
         putBack.Add(() =>
             {
-                (legend.ExpandMode, legend.StretchMode) = (expand, stretch);
+                (legend.SelfModulate, legend.ExpandMode) = (shown, expand);
                 (legend.OffsetTop, legend.OffsetBottom, legend.OffsetRight) = (top, bottom, right);
-                (items.OffsetTop, items.OffsetBottom) = (itemsTop, itemsBottom);
+                (items.OffsetLeft, items.OffsetTop) = (itemsPlace.Position.X, itemsPlace.Position.Y);
+                (items.OffsetRight, items.OffsetBottom) = (itemsPlace.Size.X, itemsPlace.Size.Y);
             }
         );
+
+        NinePatchRect paper = Add(
+            legend,
+            new NinePatchRect
+            {
+                Texture = legend.Texture,
+                PatchMarginLeft = TORN_EDGE,
+                PatchMarginTop = TORN_EDGE,
+                PatchMarginRight = TORN_EDGE,
+                PatchMarginBottom = TORN_EDGE,
+                Size = new Vector2(PAPER_WIDTH, PAPER_HEIGHT),
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+            }
+        );
+        legend.MoveChild(paper, 0);
     }
 
-    private Label AddCount(Control row)
+    /// <summary>
+    ///     Lines a row's icon and name up on the left edge, at the top of the row.
+    /// </summary>
+    private void Line(Control row, float height)
     {
         Vector2 size = row.CustomMinimumSize;
-        row.CustomMinimumSize = new Vector2(size.X, ROW_HEIGHT);
+        row.CustomMinimumSize = new Vector2(WIDTH, height);
         putBack.Add(() => row.CustomMinimumSize = size);
 
-        // The game centres the icon and the name in the row, and the numbers need the space below them.
-        foreach (string name in new[] { "Icon", "MegaLabel" })
+        // The icon's picture sits in the middle third of its 64 px box.
+        Move(row.GetNode<Control>("Icon"), -12);
+        Move(row.GetNode<Control>("MegaLabel"), NAME_LEFT);
+
+        // The game measures both from the middle of the row.
+        void Move(Control part, float left)
         {
-            Control part = row.GetNode<Control>(name);
-            part.OffsetTop -= 18;
-            part.OffsetBottom -= 18;
-            putBack.Add(() =>
-                {
-                    part.OffsetTop += 18;
-                    part.OffsetBottom += 18;
-                }
-            );
+            float x = left - (WIDTH / 2) - part.OffsetLeft;
+            float y = (PLAIN_ROW_HEIGHT - height) / 2;
+            Shift(part, x, y);
+            putBack.Add(() => Shift(part, -x, -y));
         }
 
-        Label count = Add(row, Style.Text("", 28, Style.Ink, new Rect2(176, 4, 104, 40)));
-        count.HorizontalAlignment = HorizontalAlignment.Right;
-        return count;
+        static void Shift(Control part, float x, float y)
+        {
+            part.OffsetLeft += x;
+            part.OffsetRight += x;
+            part.OffsetTop += y;
+            part.OffsetBottom += y;
+        }
+    }
+
+    /// <summary>
+    ///     Adds the total, right after the row's name.
+    /// </summary>
+    private Label AddCount(Control row)
+    {
+        Label name = row.GetNode<Label>("MegaLabel");
+        float width = name
+            .GetThemeFont("font")
+            .GetStringSize(name.Text, HorizontalAlignment.Left, -1, name.GetThemeFontSize("font_size"))
+            .X;
+        float left = Math.Min(NAME_LEFT + width + 14, WIDTH - 50);
+        return Add(row, Style.Text("", 26, Style.Ink, new Rect2(left, 2, WIDTH - left, 40)));
     }
 
     private Button AddButton(Control parent, string text, Rect2 place, Action pressed)
