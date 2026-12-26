@@ -148,21 +148,13 @@ internal static class PenPatch
 [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen.GetNetPositionFromScreenPosition))]
 internal static class CursorPatch
 {
-    private static readonly AccessTools.FieldRef<NMapScreen, NMapBg> background
-        = AccessTools.FieldRefAccess<NMapScreen, NMapBg>("_mapBgContainer");
-
-    public static void Prefix(NMapScreen __instance, ref Vector2 screenPosition)
+    public static void Prefix(ref Vector2 screenPosition)
     {
         if (Guard.Planner is
             {
                 ShowsWholeAct: true,
-            })
-        {
-            screenPosition = WholeActView.PrepareForGame(
-                background(__instance).GetGlobalTransformWithCanvas(),
-                screenPosition
-            );
-        }
+            } planner)
+            screenPosition = WholeActView.PrepareForGame(planner.Parchment, screenPosition);
     }
 }
 

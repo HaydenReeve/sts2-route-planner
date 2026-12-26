@@ -36,7 +36,15 @@ internal sealed class Tags
     private readonly NMapScreen screen;
     private readonly Action<Step, Route> take;
 
+    /// <summary>The tag under a held mouse button.</summary>
+    private Button? held;
+
     private MapNodes? nodes;
+
+    /// <summary>
+    ///     A held tag that no longer stands for a turn-off.
+    /// </summary>
+    private Button? stale;
 
     public Tags(NMapScreen screen, WholeActView act, Action<Step, Route> take)
     {
@@ -58,6 +66,15 @@ internal sealed class Tags
 
         foreach (Node old in layer.GetChildren())
         {
+            // The map only hears the mouse button come up through the tag it went down on. Without that,
+            // the map keeps following the mouse.
+            if (old is Button tag && tag == held && Input.IsMouseButtonPressed(MouseButton.Left))
+            {
+                stale = tag;
+                tag.Modulate = Colors.Transparent;
+                continue;
+            }
+
             layer.RemoveChild(old);
             old.QueueFree();
         }
@@ -78,10 +95,10 @@ internal sealed class Tags
         {
             float cap = lastExits.Contains(step.From) ? CAP_HEIGHT : 0;
             Rect2 place = Place(placer, step, WIDTH, HEIGHT + cap);
-            Button tag = Tag(step, route, place.GrowSide(Side.Top, -cap), cap, view.WarnsOfElites);
+            Button added = Tag(step, route, place.GrowSide(Side.Top, -cap), cap, view.WarnsOfElites);
             // A drag, the wheel, and every pen reach the map through a tag.
-            tag.MouseFilter = clickable ? Control.MouseFilterEnum.Pass : Control.MouseFilterEnum.Ignore;
-            layer.AddChild(tag);
+            added.MouseFilter = clickable ? Control.MouseFilterEnum.Pass : Control.MouseFilterEnum.Ignore;
+            layer.AddChild(added);
         }
     }
 
@@ -113,10 +130,20 @@ internal sealed class Tags
             tag.AddChild(Style.Sign(new Rect2(0, -cap, WIDTH, cap + 1), "Last way off"));
 
         Godot.Vector2 pressedAt = default;
-        tag.ButtonDown += () => pressedAt = tag.GetGlobalMousePosition();
+        tag.ButtonDown += () => (held, pressedAt) = (tag, tag.GetGlobalMousePosition());
+        tag.ButtonUp += () =>
+        {
+            held = null;
+
+            if (stale != tag)
+                return;
+
+            stale = null;
+            tag.QueueFree();
+        };
         tag.Pressed += () =>
         {
-            if (tag.GetGlobalMousePosition().DistanceTo(pressedAt) > PlannerScreen.DRAG_DISTANCE)
+            if (stale == tag || tag.GetGlobalMousePosition().DistanceTo(pressedAt) > PlannerScreen.DRAG_DISTANCE)
                 return;
 
             // Taking the tag removes it, and the map must first see the mouse button come up.

@@ -43,6 +43,8 @@ internal sealed class PlannerScreen
 
     public bool ShowsWholeAct => act.Shown;
 
+    public Transform2D Parchment => act.Parchment;
+
     private bool IsDrawing => screen.Drawings.GetLocalDrawingMode() != DrawingMode.None;
 
     public PlannerScreen(NMapScreen screen)

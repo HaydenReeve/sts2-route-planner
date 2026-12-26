@@ -116,8 +116,8 @@ internal sealed class LegendPanel
         foreach ((RoomKind kind, (Control _, Label count)) in rows)
         {
             (int least, int most) = view.Range(kind);
-            bool pressed = !preview && planner.Picks.CountOf(kind) is not null;
-            count.Text = planner.Map.TooManyRoutes || pressed ? "" : least == most ? $"{least}" : $"{least}–{most}";
+            bool said = least == most && planner.Picks.CountOf(kind) == least;
+            count.Text = planner.Map.TooManyRoutes || said ? "" : least == most ? $"{least}" : $"{least}–{most}";
             count.AddThemeColorOverride("font_color", Style.CountColor(kind, least, view.WarnsOfElites));
 
             foreach ((int number, Button button) in numbers[kind])
