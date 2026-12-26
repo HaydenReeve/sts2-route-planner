@@ -30,17 +30,12 @@ public sealed record Stroke(bool Erases, IReadOnlyList<Vector2> Points)
     private readonly Vector2 most = Points.Aggregate(Vector2.Max);
 
     /// <summary>
-    ///     The game starts every stroke with a dot, which adds a point.
-    /// </summary>
-    private bool IsScribble => !Erases && Points.Count is Scribble.POINTS or Scribble.POINTS + 1;
-
-    /// <summary>
     ///     Whether this is a curve between two shapes. The rooms before and after them bend the curve, so
     ///     only its ends count.
     /// </summary>
     public bool Joins(IShape from, IShape to)
     {
-        return IsScribble && from.Touches(Points[0]) && to.Touches(Points[^1]);
+        return HasPoints(Scribble.POINTS) && from.Touches(Points[0]) && to.Touches(Points[^1]);
     }
 
     /// <summary>
@@ -48,7 +43,7 @@ public sealed record Stroke(bool Erases, IReadOnlyList<Vector2> Points)
     /// </summary>
     public bool Follows(IReadOnlyList<Vector2> points)
     {
-        return IsScribble
+        return HasPoints(points.Count)
             && Points
                 .TakeLast(points.Count)
                 .Zip(points)
@@ -116,6 +111,15 @@ public sealed record Stroke(bool Erases, IReadOnlyList<Vector2> Points)
         }
 
         return null;
+    }
+
+    /// <summary>
+    ///     Whether the pen went through this many places. The game starts every stroke with a dot, which
+    ///     adds one.
+    /// </summary>
+    private bool HasPoints(int count)
+    {
+        return !Erases && (Points.Count == count || Points.Count == count + 1);
     }
 
     private static bool IsGone(Vector2 place, IReadOnlyList<Stroke> erasers)

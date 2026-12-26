@@ -44,12 +44,16 @@ internal sealed class MapNodes
     /// <summary>Whether anyone else plays this run.</summary>
     public bool InParty { get; }
 
+    /// <summary>The colour of the player's own map pen.</summary>
+    public Color PenColor { get; }
+
     private MapNodes(RunState run, Dictionary<MapCoord, NMapPoint> points)
     {
         Points = points.ToDictionary(point => At(point.Key), point => point.Value);
         Visited = run.VisitedMapCoords.Select(At).ToList();
         Act = run.Act;
         InParty = run.Players.Count > 1;
+        PenColor = LocalContext.GetMe(run)?.Character.MapDrawingColor ?? Style.Danger;
 
         Dictionary<Spot, Room> rooms = points
             .Values.Select(node => node.Point)

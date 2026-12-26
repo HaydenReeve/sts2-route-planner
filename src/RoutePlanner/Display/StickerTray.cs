@@ -1,0 +1,203 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+using Godot;
+
+using MegaCrit.Sts2.Core.Nodes.Screens.Map;
+
+namespace RoutePlanner.Display;
+
+/// <summary>
+///     The button beside the game's own pen buttons, and the tray of stickers that it opens. They sit
+///     on the game's sheet of pen buttons, so they come and go with it.
+/// </summary>
+internal sealed class StickerTray
+{
+    private const float BUTTON = 60;
+    private const float TILE = 100;
+    private const int GAP = 10;
+
+    /// <summary>
+    ///     The place of the tray on the sheet, which keeps it right of the game's back button and below
+    ///     the list of a full party.
+    /// </summary>
+    private const float TRAY_LEFT = 180;
+
+    /// <summary>
+    ///     Just right of the sheet, once it has room for the button.
+    /// </summary>
+    private const float UNDO_LEFT = 280;
+
+    /// <summary>
+    ///     The size that the pictures are drawn at before they shrink to their tile.
+    /// </summary>
+    private const int DRAWN_AT = 170;
+
+    private const float SHOWN_AT = 84;
+
+    private const string ICON
+        = "<svg xmlns='http://www.w3.org/2000/svg' width='46' height='46' fill='none' stroke='#fff' "
+        + "stroke-width='3.4' stroke-linejoin='round' stroke-linecap='round'>"
+        + "<path d='M10 5 H36 Q41 5 41 10 V27 L27 41 H10 Q5 41 5 36 V10 Q5 5 10 5 Z M27 41 V32 Q27 27 32 27 H41'/>"
+        + "<path d='M15 17 v2 M29 17 v2 M14 26 q6 6 12 1'/></svg>";
+
+    private readonly Button button;
+    private readonly Control hotkey;
+    private readonly Action openFolder;
+    private readonly Action<Sticker> pick;
+    private readonly GridContainer tiles = new() { Columns = 3 };
+    private readonly Control tools;
+    private readonly PanelContainer tray = Style.Sheet(14);
+    private readonly Button undo;
+
+    /// <summary>The tiles whose strokes aren't ready.</summary>
+    private readonly List<(Button Tile, Sticker Sticker)> waiting = [];
+
+    private bool isLit;
+
+    public bool IsOpen => tray.Visible;
+
+    /// <param name="screen">The map screen.</param>
+    /// <param name="toggle">Opens or closes the tray.</param>
+    /// <param name="pick">Takes a sticker from the tray.</param>
+    /// <param name="openFolder">
+    ///     Shows the folder that the pictures come from.
+    /// </param>
+    /// <param name="undo">Rubs out the last sticker.</param>
+    public StickerTray(NMapScreen screen, Action toggle, Action<Sticker> pick, Action openFolder, Action undo)
+    {
+        (this.pick, this.openFolder) = (pick, openFolder);
+        tools = screen.GetNode<Control>("%DrawingTools");
+        hotkey = screen.GetNode<Control>("%DrawingToolsHotkey");
+
+        button = Style.Button("", 18, new Rect2(0, 0, BUTTON, BUTTON));
+        Image icon = new();
+        icon.LoadSvgFromString(ICON);
+        button.Icon = ImageTexture.CreateFromImage(icon);
+        button.IconAlignment = HorizontalAlignment.Center;
+        button.TooltipText = "Stickers";
+        button.Pressed += () => Guard.Run(toggle);
+        Style.PaintTool(button, false);
+        screen.GetNode<Control>("%DrawButton").GetParent().AddChild(button);
+        Widen(BUTTON);
+
+        VBoxContainer column = new();
+        column.AddChild(Style.Text("Stickers", 22, Style.Cream, new Rect2()));
+        // The bar that scrolls the tray needs a gap of its own.
+        ScrollContainer scroll = new()
+        {
+            CustomMinimumSize = new Vector2((TILE * 3) + (GAP * 4), (TILE * 2) + GAP),
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+        };
+        tiles.AddThemeConstantOverride("h_separation", GAP);
+        tiles.AddThemeConstantOverride("v_separation", GAP);
+        scroll.AddChild(tiles);
+        column.AddChild(scroll);
+        tray.AddChild(column);
+        // The wheel scrolls the tray and leaves the map where it is.
+        tray.MouseForcePassScrollEvents = false;
+        (tray.OffsetLeft, tray.OffsetRight, tray.OffsetTop, tray.OffsetBottom) = (TRAY_LEFT, TRAY_LEFT, -12, -12);
+        tray.GrowVertical = Control.GrowDirection.Begin;
+        tray.Visible = false;
+        tools.AddChild(tray);
+
+        this.undo = Style.Button("Rub out last sticker", 19, new Rect2(UNDO_LEFT, 16, 190, 36));
+        this.undo.Pressed += () => Guard.Run(undo);
+        tools.AddChild(this.undo);
+    }
+
+    /// <summary>Shows these stickers, newest first.</summary>
+    public void Open(IEnumerable<Sticker> stickers, Color pen)
+    {
+        Close();
+        tray.Visible = true;
+
+        foreach (Sticker sticker in stickers)
+        {
+            Button tile = AddTile("", () => pick(sticker));
+            waiting.Add((tile, sticker));
+            Control picture = new()
+            {
+                Position = new Vector2(TILE, TILE) / 2, MouseFilter = Control.MouseFilterEnum.Ignore,
+            };
+            tile.AddChild(picture);
+            picture.Draw += () => Guard.Run(() => Style.DrawPen(
+                    picture,
+                    sticker.At(DRAWN_AT) ?? [],
+                    pen,
+                    SHOWN_AT / DRAWN_AT
+                )
+            );
+        }
+
+        AddTile("Paste or\nopen folder", openFolder);
+    }
+
+    public void Close()
+    {
+        tray.Visible = false;
+        waiting.Clear();
+
+        foreach (Node tile in tiles.GetChildren())
+        {
+            tiles.RemoveChild(tile);
+            tile.QueueFree();
+        }
+    }
+
+    /// <summary>
+    ///     Draws the tiles that became ready, and takes away the ones whose picture can't be read.
+    /// </summary>
+    /// <param name="isPlacing">Whether a sticker follows the mouse.</param>
+    /// <param name="canUndo">Whether there is a sticker to rub out.</param>
+    public void Tick(bool isPlacing, bool canUndo)
+    {
+        undo.Visible = canUndo;
+
+        if (isLit != (IsOpen || isPlacing))
+        {
+            isLit = !isLit;
+            Style.PaintTool(button, isLit);
+        }
+
+        foreach ((Button tile, Sticker sticker) in waiting.ToList())
+        {
+            if (sticker.At(DRAWN_AT) is not
+                { } strokes)
+                continue;
+
+            waiting.Remove((tile, sticker));
+            tile.Visible = strokes.Count > 0;
+            tile.GetChild<Control>(0).QueueRedraw();
+        }
+    }
+
+    public void Remove()
+    {
+        Widen(-BUTTON);
+        button.QueueFree();
+        tray.QueueFree();
+        undo.QueueFree();
+    }
+
+    private Button AddTile(string text, Action press)
+    {
+        Button tile = Style.Button(text, 17, new Rect2(0, 0, TILE, TILE));
+        Style.PaintTile(tile);
+        tile.Pressed += () => Guard.Run(press);
+        tiles.AddChild(tile);
+        return tile;
+    }
+
+    /// <summary>
+    ///     Makes room for the button. The game puts its own buttons in the middle of the sheet, and the
+    ///     controller's hint left of them.
+    /// </summary>
+    private void Widen(float by)
+    {
+        tools.OffsetRight += by;
+        hotkey.OffsetLeft -= by / 2;
+        hotkey.OffsetRight -= by / 2;
+    }
+}

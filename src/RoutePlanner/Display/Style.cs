@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 using Godot;
 
@@ -6,6 +7,8 @@ using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 
 using RoutePlanner.Routes;
+
+using Numerics = System.Numerics;
 
 namespace RoutePlanner.Display;
 
@@ -26,6 +29,8 @@ internal static class Style
     public static readonly Color EliteHalo = new("c41814");
     public static readonly Color Pinned = new("185caa");
     private static readonly Color paper = new("d5e8ea");
+    private static readonly Color parchment = new("b69a72");
+    private static readonly Color night = new("070a10ee");
 
     private static readonly Dictionary<RoomKind, MapPointType> types = new()
     {
@@ -106,6 +111,28 @@ internal static class Style
         return panel;
     }
 
+    /// <summary>A dark sheet for light text.</summary>
+    public static PanelContainer Sheet(int margin)
+    {
+        PanelContainer sheet = new();
+        StyleBoxFlat box = Box(night);
+        box.SetContentMarginAll(margin);
+        sheet.AddThemeStyleboxOverride("panel", box);
+        return sheet;
+    }
+
+    /// <summary>
+    ///     Light text on a dark sheet that grows with it.
+    /// </summary>
+    public static (PanelContainer Sheet, Label Text) Note(int size)
+    {
+        PanelContainer sheet = Sheet(8);
+        sheet.MouseFilter = Control.MouseFilterEnum.Ignore;
+        Label label = Text("", size, Cream, new Rect2());
+        sheet.AddChild(label);
+        return (sheet, label);
+    }
+
     public static Button Button(string text, int size, Rect2 place)
     {
         Button button = new()
@@ -147,6 +174,46 @@ internal static class Style
         tag.AddThemeStyleboxOverride("normal", Box(paper, border));
         tag.AddThemeStyleboxOverride("hover", Box(Colors.White, border));
         tag.AddThemeStyleboxOverride("pressed", Box(Colors.White, border));
+    }
+
+    /// <summary>
+    ///     Dresses a button like the game's own pen buttons beside it.
+    /// </summary>
+    public static void PaintTool(Button button, bool on)
+    {
+        button.AddThemeStyleboxOverride("normal", on ? Box(Cream) : new StyleBoxEmpty());
+        button.AddThemeStyleboxOverride("hover", on ? Box(Cream) : new StyleBoxEmpty());
+        button.AddThemeStyleboxOverride("pressed", on ? Box(Cream) : new StyleBoxEmpty());
+        button.AddThemeColorOverride("icon_normal_color", on ? Ink : new Color(Colors.White, 0.5f));
+        button.AddThemeColorOverride("icon_hover_color", on ? Ink : Colors.White);
+        button.AddThemeColorOverride("icon_pressed_color", on ? Ink : Colors.White);
+    }
+
+    /// <summary>
+    ///     Dresses a button as a piece of the map, so a sticker looks there as it will when drawn.
+    /// </summary>
+    public static void PaintTile(Button tile)
+    {
+        tile.AddThemeStyleboxOverride("normal", Box(parchment));
+        tile.AddThemeStyleboxOverride("hover", Box(parchment, Cream));
+        tile.AddThemeStyleboxOverride("pressed", Box(parchment, Cream));
+    }
+
+    /// <summary>
+    ///     Draws strokes the way that the game's pen would.
+    /// </summary>
+    public static void DrawPen(
+        CanvasItem canvas,
+        IEnumerable<IReadOnlyList<Numerics.Vector2>> strokes,
+        Color color,
+        float scale
+    )
+    {
+        // The pen's texture fades towards its sides, so its full width of 8 looks thinner.
+        const float WIDTH = 5.4f;
+
+        foreach (IReadOnlyList<Numerics.Vector2> stroke in strokes)
+            canvas.DrawPolyline(stroke.Select(place => place.ToGodot() * scale).ToArray(), color, WIDTH * scale, true);
     }
 
     private static StyleBoxFlat Box(Color fill, Color? border = null)

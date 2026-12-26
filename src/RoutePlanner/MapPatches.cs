@@ -122,6 +122,13 @@ internal static class MapInputPatch
                 Pressed: true,
             })
             Guard.Run(() => Guard.Planner?.OnPressed(click?.ButtonIndex == MouseButton.Left));
+
+        if (inputEvent is InputEventKey
+            {
+                Pressed: true, Echo: false, Keycode: Key.V,
+            } key
+            && key.IsCommandOrControlPressed())
+            Guard.Run(() => Guard.Planner?.OnPaste());
     }
 }
 
@@ -177,7 +184,7 @@ internal static class PenPatch
     {
         if (Guard.Planner is
             {
-                ShowsWholeAct: true, DrawsRoute: false,
+                ShowsWholeAct: true, HoldsPen: false,
             })
             position = WholeActView.CorrectPlace(__instance.GetGlobalTransform(), position);
     }

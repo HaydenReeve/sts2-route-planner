@@ -29,6 +29,7 @@ internal sealed class PlannerScreen
     private readonly RoutePen pen;
     private readonly NMapScreen screen;
     private readonly NMapShareButton share;
+    private readonly StickerDesk stickers;
     private readonly Tags tags;
 
     /// <summary>
@@ -56,7 +57,10 @@ internal sealed class PlannerScreen
 
     public Transform2D Parchment => act.Parchment;
 
-    public bool DrawsRoute => pen.IsDown;
+    /// <summary>
+    ///     Whether the planner holds the pen, and already gives the right places.
+    /// </summary>
+    public bool HoldsPen => pen.IsDown || stickers.IsDrawing;
 
     private bool IsDrawing => screen.Drawings.GetLocalDrawingMode() != DrawingMode.None;
 
@@ -87,6 +91,7 @@ internal sealed class PlannerScreen
         lines = new RouteLines(screen, act);
         tags = new Tags(screen, act, Take);
         autoMove = new AutoMove(screen, act);
+        stickers = new StickerDesk(screen);
     }
 
     /// <summary>
@@ -100,6 +105,8 @@ internal sealed class PlannerScreen
 
         nodes = null;
         pen.Forget();
+        stickers.Forget();
+        stickers.Close();
         autoMove.Forget();
         act.Forget();
         lines.Forget();
@@ -120,6 +127,7 @@ internal sealed class PlannerScreen
             return;
 
         act.Take(nodes.Points.Values);
+        stickers.OnMapSet(nodes);
 
         foreach ((Spot spot, NMapPoint point) in nodes.Points)
         {
@@ -168,7 +176,7 @@ internal sealed class PlannerScreen
     /// </summary>
     public void OnDrawingsChanged()
     {
-        if (!pen.IsDown)
+        if (!HoldsPen)
             drawingsWait = 2;
     }
 
@@ -178,6 +186,7 @@ internal sealed class PlannerScreen
     public void OnDrawingsCleared()
     {
         pen.Stop();
+        stickers.Forget();
         drawingsWait = 2;
     }
 
@@ -194,6 +203,15 @@ internal sealed class PlannerScreen
             autoMove.OnPressed(Place(nodes), leftClick && legend.HasMouse());
     }
 
+    /// <summary>
+    ///     Takes a picture that the player copied.
+    /// </summary>
+    public void OnPaste()
+    {
+        if (nodes is not null)
+            stickers.Paste();
+    }
+
     public void Tick(double delta)
     {
         if (nodes is null)
@@ -201,6 +219,10 @@ internal sealed class PlannerScreen
 
         if (pen.Tick(delta))
             ShowDrawing();
+
+        // The eraser can cut the route too, and the game removes nothing before the next frame.
+        if (stickers.Tick(delta, !pen.HasMore))
+            drawingsWait = 2;
 
         if (drawingsWait > 0 && --drawingsWait == 0)
             Show();
@@ -220,6 +242,7 @@ internal sealed class PlannerScreen
         NMapPoint? next = onlyNext is
                 { } spot
             && !pen.HasMore
+            && !stickers.IsBusy
             && !steppedAside
                 ? nodes.Points.GetValueOrDefault(spot)
                 : null;
@@ -240,6 +263,7 @@ internal sealed class PlannerScreen
     public void StepAside()
     {
         steppedAside = true;
+        stickers.Close();
         act.Leave();
         lines.SetVisible(false);
         tags.SetVisible(false);
@@ -262,6 +286,7 @@ internal sealed class PlannerScreen
         autoMove.Remove();
         tags.Remove();
         legend.Remove();
+        stickers.Remove();
     }
 
     /// <summary>
