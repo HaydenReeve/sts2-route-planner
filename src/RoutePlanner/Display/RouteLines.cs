@@ -10,7 +10,9 @@ using RoutePlanner.Routes;
 
 namespace RoutePlanner.Display;
 
-/// <summary>Draws the lines between the rooms, under them, and lights the ones that fit.</summary>
+/// <summary>
+///     Draws the lines between the rooms, under them, and lights the ones that fit.
+/// </summary>
 internal sealed class RouteLines
 {
     private const float DIMMED_ROOM = 0.36f;
@@ -41,7 +43,10 @@ internal sealed class RouteLines
 
         foreach ((Spot spot, NMapPoint point) in nodes.Points)
         {
-            bool dim = lit && point is NNormalMapPoint && !point.IsEnabled && !view.LitRooms.Contains(spot)
+            bool dim = lit
+                && point is NNormalMapPoint
+                && !point.IsEnabled
+                && !view.LitRooms.Contains(spot)
                 && !nodes.Visited.Contains(spot);
             point.Modulate = new Color(Colors.White, dim ? DIMMED_ROOM : 1f);
         }
@@ -55,7 +60,10 @@ internal sealed class RouteLines
         layer.QueueRedraw();
     }
 
-    public void SetVisible(bool visible) => layer.Visible = visible;
+    public void SetVisible(bool visible)
+    {
+        layer.Visible = visible;
+    }
 
     public void Remove()
     {
@@ -108,7 +116,8 @@ internal sealed class RouteLines
 
     private void Line(Step step, Color color, float width, float dash = 0)
     {
-        if (!nodes!.Points.TryGetValue(step.From, out NMapPoint? from) || !nodes.Points.TryGetValue(step.To, out NMapPoint? to))
+        if (!nodes!.Points.TryGetValue(step.From, out NMapPoint? from)
+            || !nodes.Points.TryGetValue(step.To, out NMapPoint? to))
             return;
 
         Vector2 start = act.CentreOf(from);
@@ -121,7 +130,7 @@ internal sealed class RouteLines
         // Two rooms can sit closer than their pictures are wide.
         if (leave + arrive > room * 0.8f)
         {
-            float fit = room * 0.8f / (leave + arrive);
+            float fit = (room * 0.8f) / (leave + arrive);
             leave *= fit;
             arrive *= fit;
         }
@@ -137,7 +146,9 @@ internal sealed class RouteLines
 
     private void Halo(Spot spot)
     {
-        if (!nodes!.Points.TryGetValue(spot, out NMapPoint? point) || point is not NNormalMapPoint || nodes.Visited.Contains(spot))
+        if (!nodes!.Points.TryGetValue(spot, out NMapPoint? point)
+            || point is not NNormalMapPoint
+            || nodes.Visited.Contains(spot))
             return;
 
         Texture2D? outline = point.GetNode<TextureRect>("%Outline").Texture;

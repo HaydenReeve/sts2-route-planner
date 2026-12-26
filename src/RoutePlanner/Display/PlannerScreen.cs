@@ -1,6 +1,7 @@
+using System;
+
 using Godot;
 
-using MegaCrit.Sts2.Core.Entities.Multiplayer;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 
@@ -8,10 +9,15 @@ using RoutePlanner.Routes;
 
 namespace RoutePlanner.Display;
 
-/// <summary>Joins the planner to one map screen: what is clicked and hovered goes in, and the drawing comes out.</summary>
+/// <summary>
+///     Joins the planner to one map screen: what is clicked and hovered goes in, and the drawing comes
+///     out.
+/// </summary>
 internal sealed class PlannerScreen
 {
-    /// <summary>A click that moves further than this was a drag of the map. The game uses the same distance.</summary>
+    /// <summary>
+    ///     A click that moves further than this was a drag of the map. The game uses the same distance.
+    /// </summary>
     private const float DRAG_DISTANCE = 20f;
 
     private readonly WholeActView act;
@@ -30,7 +36,9 @@ internal sealed class PlannerScreen
     private RouteView? view;
     private int visited;
 
-    /// <summary>What the player chose with the button. Otherwise the whole act shows while anything is picked.</summary>
+    /// <summary>
+    ///     What the player chose with the button. Otherwise the whole act shows while anything is picked.
+    /// </summary>
     private bool? wholeActChosen;
 
     public bool ShowsWholeAct => act.Shown;
@@ -63,8 +71,8 @@ internal sealed class PlannerScreen
     }
 
     /// <summary>
-    ///     Forgets the old map before the game frees its rooms. A room under the mouse still says that the mouse
-    ///     left it.
+    ///     Forgets the old map before the game frees its rooms. A room under the mouse still says that the
+    ///     mouse left it.
     /// </summary>
     public void BeforeMapSet(NMapScreen its)
     {
@@ -72,7 +80,9 @@ internal sealed class PlannerScreen
             nodes = null;
     }
 
-    /// <summary>Starts over on a new map, with nothing picked.</summary>
+    /// <summary>
+    ///     Starts over on a new map, with nothing picked.
+    /// </summary>
     public void OnMapSet(NMapScreen its)
     {
         if (its != screen)
@@ -97,7 +107,9 @@ internal sealed class PlannerScreen
         }
     }
 
-    /// <summary>Reads the run again, because a relic can change where the player may step.</summary>
+    /// <summary>
+    ///     Reads the run again, because a relic can change where the player may step.
+    /// </summary>
     public void OnOpened(NMapScreen its)
     {
         if (its == screen)
@@ -127,7 +139,9 @@ internal sealed class PlannerScreen
         tags.Show(nodes, view!, true);
     }
 
-    /// <summary>Shows the game's own map until it has taken its picture.</summary>
+    /// <summary>
+    ///     Shows the game's own map until it has taken its picture.
+    /// </summary>
     public void StepAside()
     {
         steppedAside = true;
@@ -140,7 +154,9 @@ internal sealed class PlannerScreen
             lines.Show(nodes, planner, new Planner(planner.Map).Look());
     }
 
-    /// <summary>Takes everything the planner added off the screen.</summary>
+    /// <summary>
+    ///     Takes everything the planner added off the screen.
+    /// </summary>
     public void Remove()
     {
         if (!GodotObject.IsInstanceValid(screen))
@@ -168,7 +184,7 @@ internal sealed class PlannerScreen
         Show();
     }
 
-    private void Change(System.Action change)
+    private void Change(Action change)
     {
         if (planner is null)
             return;
@@ -190,8 +206,11 @@ internal sealed class PlannerScreen
     private void Hover(Spot? room)
     {
         // A controller always has a room in focus, and a hover on the scrolling map would light it on every drag.
-        if (room is { } spot && (!act.Shown || planner?.Map.IsAhead(spot) != true
-            || NControllerManager.Instance?.IsUsingDirectionalNavigation == true))
+        if (room is
+                { } spot
+            && (!act.Shown
+                || planner?.Map.IsAhead(spot) != true
+                || NControllerManager.Instance?.IsUsingDirectionalNavigation == true))
             room = null;
 
         if (hoveredRoom == room)
@@ -209,9 +228,13 @@ internal sealed class PlannerScreen
 
         bool preview = true;
 
-        if (hoveredAsk is { } ask && planner.Picks.CountOf(ask.Kind) != ask.Count)
+        if (hoveredAsk is
+                { } ask
+            && planner.Picks.CountOf(ask.Kind) != ask.Count)
             view = planner.LookAt(ask);
-        else if (hoveredRoom is { } room && !planner.Picks.Pins.Contains(new Pin(room)))
+        else if (hoveredRoom is
+                     { } room
+                 && !planner.Picks.Pins.Contains(new Pin(room)))
             view = planner.LookAt(room);
         else
             (view, preview) = (planner.Look(), false);
@@ -222,12 +245,15 @@ internal sealed class PlannerScreen
     }
 
     /// <summary>
-    ///     Keeps a room the player clicks. The game acts only on rooms they can step to now, and it still gets
-    ///     those clicks, so this can never vote, travel, or ping.
+    ///     Keeps a room the player clicks. The game acts only on rooms they can step to now, and it still
+    ///     gets those clicks, so this can never vote, travel, or ping.
     /// </summary>
     private void OnRoomInput(Spot spot, NMapPoint point, InputEvent input)
     {
-        if (input is not InputEventMouseButton { ButtonIndex: MouseButton.Left } click)
+        if (input is not InputEventMouseButton
+            {
+                ButtonIndex: MouseButton.Left,
+            } click)
             return;
 
         if (click.Pressed)
@@ -236,7 +262,9 @@ internal sealed class PlannerScreen
             return;
         }
 
-        if (point.IsEnabled || screen.IsTraveling || screen.Drawings.GetLocalDrawingMode() != DrawingMode.None
+        if (point.IsEnabled
+            || screen.IsTraveling
+            || screen.Drawings.GetLocalDrawingMode() != DrawingMode.None
             || click.GlobalPosition.DistanceTo(pressedAt) > DRAG_DISTANCE)
             return;
 

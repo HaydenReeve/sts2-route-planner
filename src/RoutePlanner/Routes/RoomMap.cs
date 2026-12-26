@@ -3,7 +3,9 @@ using System.Linq;
 
 namespace RoutePlanner.Routes;
 
-/// <summary>The room types a player plans for. Every other room is left uncounted.</summary>
+/// <summary>
+///     The room types a player plans for. Every other room is left uncounted.
+/// </summary>
 public enum RoomKind
 {
     RestSite,
@@ -19,15 +21,21 @@ public readonly record struct Spot(int Col, int Row);
 /// <summary>One line between two rooms.</summary>
 public readonly record struct Step(Spot From, Spot To);
 
-/// <summary>One room, and the rooms its lines lead to.</summary>
+/// <summary>
+///     One room, and the rooms its lines lead to.
+/// </summary>
 public sealed record Room(Spot Spot, RoomKind? Kind, IReadOnlyList<Spot> Next);
 
-/// <summary>One way from the player's room to the end of the act.</summary>
+/// <summary>
+///     One way from the player's room to the end of the act.
+/// </summary>
 public sealed class Route
 {
     private readonly int[] counts = new int[5];
 
-    /// <summary>The player's room first. It isn't counted, because it is already behind them.</summary>
+    /// <summary>
+    ///     The player's room first. It isn't counted, because it is already behind them.
+    /// </summary>
     public IReadOnlyList<Spot> Rooms { get; }
 
     public int this[RoomKind kind] => counts[(int)kind];
@@ -47,24 +55,31 @@ public sealed class Route
     }
 }
 
-/// <summary>The rooms of one act and where the player stands on them.</summary>
+/// <summary>
+///     The rooms of one act and where the player stands on them.
+/// </summary>
 public sealed class RoomMap
 {
-    /// <summary>The act maps measured so far start with 1,153 routes at most.</summary>
+    /// <summary>
+    ///     The act maps measured so far start with 1,153 routes at most.
+    /// </summary>
     private const int MOST_ROUTES = 5000;
 
-    private readonly IReadOnlyDictionary<Spot, Room> rooms;
     private readonly IReadOnlyList<Spot> reachable;
+
+    private readonly IReadOnlyDictionary<Spot, Room> rooms;
 
     public Spot Here { get; }
 
     /// <summary>
-    ///     The player can step to a room that no line leads to. Routes then cover each room they can step to
-    ///     next, and follow the lines from there.
+    ///     The player can step to a room that no line leads to. Routes then cover each room they can step
+    ///     to next, and follow the lines from there.
     /// </summary>
     public bool FreeTravel { get; }
 
-    /// <summary>Every route ahead, or nothing when the map has too many to list.</summary>
+    /// <summary>
+    ///     Every route ahead, or nothing when the map has too many to list.
+    /// </summary>
     public IReadOnlyList<Route> Routes { get; }
 
     public bool TooManyRoutes { get; }
@@ -90,19 +105,35 @@ public sealed class RoomMap
         Routes = found;
     }
 
-    public RoomKind? KindOf(Spot spot) => rooms[spot].Kind;
+    public RoomKind? KindOf(Spot spot)
+    {
+        return rooms[spot].Kind;
+    }
 
-    /// <summary>Whether a route ahead passes this room. The room the player stands in is behind them.</summary>
-    public bool IsAhead(Spot spot) => spot != Here && Routes.Any(route => route.Rooms.Contains(spot));
+    /// <summary>
+    ///     Whether a route ahead passes this room. The room the player stands in is behind them.
+    /// </summary>
+    public bool IsAhead(Spot spot)
+    {
+        return spot != Here && Routes.Any(route => route.Rooms.Contains(spot));
+    }
 
-    public IReadOnlyList<Spot> NextFrom(Spot spot) => spot == Here ? reachable : rooms[spot].Next;
+    public IReadOnlyList<Spot> NextFrom(Spot spot)
+    {
+        return spot == Here ? reachable : rooms[spot].Next;
+    }
 
-    /// <summary>The rooms from this one to the end of the act, or null while a fork is still ahead.</summary>
+    /// <summary>
+    ///     The rooms from this one to the end of the act, or null while a fork is still ahead.
+    /// </summary>
     internal IReadOnlyList<Spot>? OnlyWayFrom(Spot spot)
     {
         List<Spot> way = [spot];
 
-        while (NextFrom(spot) is { Count: > 0 } next)
+        while (NextFrom(spot) is
+               {
+                   Count: > 0,
+               } next)
         {
             if (next.Count > 1)
                 return null;

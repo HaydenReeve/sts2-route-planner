@@ -9,10 +9,14 @@ using RoutePlanner.Routes;
 
 namespace RoutePlanner.Display;
 
-/// <summary>The colours, icons, and small controls the planner adds to the map.</summary>
+/// <summary>
+///     The colours, icons, and small controls the planner adds to the map.
+/// </summary>
 internal static class Style
 {
-    /// <summary>A count of this many elites or more is red.</summary>
+    /// <summary>
+    ///     A count of this many elites or more is red.
+    /// </summary>
     public const int DANGEROUS_ELITES = 3;
 
     public static readonly Color Ink = new("15293e");
@@ -47,26 +51,29 @@ internal static class Style
         return null;
     }
 
-    public static Color CountColor(RoomKind kind, int most) =>
-        kind == RoomKind.Elite && most >= DANGEROUS_ELITES ? Danger : Ink;
-
-    public static TextureRect Icon(RoomKind kind, Rect2 place) => new()
+    public static Color CountColor(RoomKind kind, int most)
     {
-        Texture = GD.Load<Texture2D>(NNormalMapPoint.IconPath(NNormalMapPoint.IconName(types[kind]))),
-        ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-        StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-        MouseFilter = Control.MouseFilterEnum.Ignore,
-        Position = place.Position,
-        Size = place.Size,
-    };
+        return kind == RoomKind.Elite && most >= DANGEROUS_ELITES ? Danger : Ink;
+    }
+
+    public static TextureRect Icon(RoomKind kind, Rect2 place)
+    {
+        return new TextureRect
+        {
+            Texture = GD.Load<Texture2D>(NNormalMapPoint.IconPath(NNormalMapPoint.IconName(types[kind]))),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            Position = place.Position,
+            Size = place.Size,
+        };
+    }
 
     public static Label Text(string text, int size, Color color, Rect2 place)
     {
         Label label = new()
         {
-            Text = text,
-            VerticalAlignment = VerticalAlignment.Center,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
+            Text = text, VerticalAlignment = VerticalAlignment.Center, MouseFilter = Control.MouseFilterEnum.Ignore,
         };
         label.AddThemeFontOverride("font", Font);
         label.AddThemeFontSizeOverride("font_size", size);
@@ -77,10 +84,15 @@ internal static class Style
         return label;
     }
 
-    /// <summary>A red sign with one line of text for each entry.</summary>
+    /// <summary>
+    ///     A red sign with one line of text for each entry.
+    /// </summary>
     public static Panel Sign(Rect2 place, params string[] lines)
     {
-        Panel panel = new() { Position = place.Position, Size = place.Size, MouseFilter = Control.MouseFilterEnum.Ignore };
+        Panel panel = new()
+        {
+            Position = place.Position, Size = place.Size, MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
         panel.AddThemeStyleboxOverride("panel", Box(Danger));
         float height = place.Size.Y / lines.Length;
 
@@ -118,7 +130,10 @@ internal static class Style
     {
         Color text = picked ? Colors.White : Ink;
 
-        foreach (string name in new[] { "font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color" })
+        foreach (string name in new[]
+                 {
+                     "font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color",
+                 })
             button.AddThemeColorOverride(name, text);
 
         button.AddThemeStyleboxOverride("normal", Box(picked ? Ink : new Color(Colors.White, 0.4f)));

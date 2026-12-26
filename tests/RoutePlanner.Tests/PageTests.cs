@@ -13,13 +13,14 @@ using Xunit;
 namespace RoutePlanner.Tests;
 
 /// <summary>
-///     Plays the picks recorded on the approved design page, and expects its answers. <c>page.json</c> holds
-///     three real act maps. <c>ROUTE_PLANNER_PAGE</c> names another recording to use in its place.
+///     Plays the picks recorded on the approved design page, and expects its answers. <c>page.json</c>
+///     holds three real act maps. <c>ROUTE_PLANNER_PAGE</c> names another recording to use in its
+///     place.
 /// </summary>
 public sealed class PageTests
 {
-    private static readonly string recording
-        = Environment.GetEnvironmentVariable("ROUTE_PLANNER_PAGE") ?? Path.Combine(AppContext.BaseDirectory, "page.json");
+    private static readonly string recording = Environment.GetEnvironmentVariable("ROUTE_PLANNER_PAGE")
+        ?? Path.Combine(AppContext.BaseDirectory, "page.json");
 
     [Fact]
     public void AnswersEveryPickAsThePageDoes()
@@ -48,8 +49,10 @@ public sealed class PageTests
                     string.Join(' ', view.Open(kind).Order()).ShouldBe(Text(step.GetProperty("free"), $"{kind}"), at);
 
                 Join(view.Lit.Select(Name)).ShouldBe(Text(step, "lit"), at);
-                Join(view.Exits.Select(exit => $"{Name(exit.Key)}={Tag(exit.Value)}")).ShouldBe(Text(step, "exits"), at);
-                Join(view.Locks.Select(found => $"{Name(found.Step)}>{found.Elites}")).ShouldBe(Text(step, "locks"), at);
+                Join(view.Exits.Select(exit => $"{Name(exit.Key)}={Tag(exit.Value)}"))
+                    .ShouldBe(Text(step, "exits"), at);
+                Join(view.Locks.Select(found => $"{Name(found.Step)}>{found.Elites}"))
+                    .ShouldBe(Text(step, "locks"), at);
                 checkedSteps++;
             }
         }
@@ -64,13 +67,16 @@ public sealed class PageTests
             case "clear":
                 planner.Clear();
                 break;
+
             case "number":
                 RoomKind kind = Enum.Parse<RoomKind>(Text(step, "kind"));
                 planner.Toggle(new Ask(kind, step.GetProperty("count").GetInt32()));
                 break;
+
             case "room":
                 planner.Toggle(Place(Text(step, "room")));
                 break;
+
             case "exit":
                 string[] ends = Text(step, "step").Split('>');
                 Step exit = new(Place(ends[0]), Place(ends[1]));
@@ -88,7 +94,8 @@ public sealed class PageTests
         {
             Spot spot = new(node[0].GetInt32(), node[1].GetInt32());
             string type = node[2].GetString()!;
-            List<Spot> next = node[3].EnumerateArray().Select(to => new Spot(to[0].GetInt32(), to[1].GetInt32())).ToList();
+            List<Spot> next
+                = node[3].EnumerateArray().Select(to => new Spot(to[0].GetInt32(), to[1].GetInt32())).ToList();
 
             // The page ends a route at the first of two bosses.
             if (type == "Boss")
@@ -109,12 +116,23 @@ public sealed class PageTests
         return new Spot(int.Parse(parts[0]), int.Parse(parts[1]));
     }
 
-    private static string Name(Step step) => $"{step.From.Col},{step.From.Row}>{step.To.Col},{step.To.Row}";
+    private static string Name(Step step)
+    {
+        return $"{step.From.Col},{step.From.Row}>{step.To.Col},{step.To.Row}";
+    }
 
-    private static string Tag(Route route) =>
-        $"{route[RoomKind.RestSite]}/{route[RoomKind.Elite]}/{route[RoomKind.Shop]}";
+    private static string Tag(Route route)
+    {
+        return $"{route[RoomKind.RestSite]}/{route[RoomKind.Elite]}/{route[RoomKind.Shop]}";
+    }
 
-    private static string Text(JsonElement step, string name) => step.GetProperty(name).GetString()!;
+    private static string Text(JsonElement step, string name)
+    {
+        return step.GetProperty(name).GetString()!;
+    }
 
-    private static string Join(IEnumerable<string> parts) => string.Join(' ', parts.Order(StringComparer.Ordinal));
+    private static string Join(IEnumerable<string> parts)
+    {
+        return string.Join(' ', parts.Order(StringComparer.Ordinal));
+    }
 }

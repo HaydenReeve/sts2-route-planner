@@ -10,8 +10,8 @@ using Xunit;
 namespace RoutePlanner.Tests;
 
 /// <summary>
-///     What the design page has no answer for: walking the route, free travel, and maps with too many routes.
-///     The small map forks once, into a campfire then an elite, or a shop then an enemy.
+///     What the design page has no answer for: walking the route, free travel, and maps with too many
+///     routes. The small map forks once, into a campfire then an elite, or a shop then an enemy.
 /// </summary>
 public sealed class PlannerTests
 {
@@ -24,12 +24,9 @@ public sealed class PlannerTests
 
     private static readonly Dictionary<Spot, Room> rooms = new[]
     {
-        new Room(start, null, [fire, shop]),
-        new Room(fire, RoomKind.RestSite, [elite]),
-        new Room(shop, RoomKind.Shop, [enemy]),
-        new Room(elite, RoomKind.Elite, [boss]),
-        new Room(enemy, RoomKind.Monster, [boss]),
-        new Room(boss, null, []),
+        new Room(start, null, [fire, shop]), new Room(fire, RoomKind.RestSite, [elite]),
+        new Room(shop, RoomKind.Shop, [enemy]), new Room(elite, RoomKind.Elite, [boss]),
+        new Room(enemy, RoomKind.Monster, [boss]), new Room(boss, null, []),
     }.ToDictionary(room => room.Spot);
 
     [Fact]

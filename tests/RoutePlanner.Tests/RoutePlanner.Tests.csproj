@@ -12,8 +12,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The route counting uses nothing from the game, so its files compile here on their own. -->
-    <Compile Include="..\..\src\RoutePlanner\Routes\*.cs" LinkBase="Routes" />
+    <!-- The tests only touch the route counting, which needs nothing from the game to run. -->
+    <ProjectReference Include="..\..\src\RoutePlanner\RoutePlanner.csproj" />
     <None Include="page.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

@@ -15,7 +15,9 @@ using RoutePlanner.Routes;
 
 namespace RoutePlanner.Display;
 
-/// <summary>Reads the act map from the run and the rooms from the map screen. It only ever reads.</summary>
+/// <summary>
+///     Reads the act map from the run and the rooms from the map screen. It only ever reads.
+/// </summary>
 internal sealed class MapNodes
 {
     private static readonly AccessTools.FieldRef<NMapScreen, RunState?> runOf
@@ -26,6 +28,9 @@ internal sealed class MapNodes
 
     private static readonly AccessTools.FieldRef<NMapScreen, Tween?> openingOf
         = AccessTools.FieldRefAccess<NMapScreen, Tween?>("_actAnimTween");
+
+    private static readonly IComparer<Spot> byPlace
+        = Comparer<Spot>.Create((one, other) => (one.Row, one.Col).CompareTo((other.Row, other.Col)));
 
     public IReadOnlyDictionary<Spot, NMapPoint> Points { get; }
 
@@ -43,38 +48,68 @@ internal sealed class MapNodes
         Visited = run.VisitedMapCoords.Select(At).ToList();
         Act = run.Act;
 
-        Dictionary<Spot, Room> rooms = points.Values.Select(node => node.Point).ToDictionary(
-            point => At(point.coord),
-            point => new Room(At(point.coord), Style.KindOf(point.PointType), Next(point.Children))
-        );
+        Dictionary<Spot, Room> rooms = points
+            .Values.Select(node => node.Point)
+            .ToDictionary(
+                point => At(point.coord),
+                point => new Room(At(point.coord), Style.KindOf(point.PointType), Next(point.Children))
+            );
         Steps = rooms.Values.SelectMany(room => room.Next.Select(to => new Step(room.Spot, to))).ToList();
 
-        MapPoint here = run.CurrentMapPoint is { } current && rooms.ContainsKey(At(current.coord))
-            ? current
-            : run.Map.StartingMapPoint;
+        MapPoint here = run.CurrentMapPoint is
+                { } current
+            && rooms.ContainsKey(At(current.coord))
+                ? current
+                : run.Map.StartingMapPoint;
         bool free = Hook.ShouldAllowFreeTravel(run);
         List<Spot> reachable = free ? Next(MapTravel.GetTravelablePointsFrom(run, here)) : [];
         // The last row has no row after it, only the line to the boss.
         Map = new RoomMap(rooms, At(here.coord), reachable.Count > 0 ? reachable : null, reachable.Count > 0);
 
-        List<Spot> Next(IEnumerable<MapPoint> next) =>
-            next.Select(point => At(point.coord)).Where(spot => Points.ContainsKey(spot)).Order(byPlace).ToList();
+        List<Spot> Next(IEnumerable<MapPoint> next)
+        {
+            return next
+                .Select(point => At(point.coord))
+                .Where(spot => Points.ContainsKey(spot))
+                .Order(byPlace)
+                .ToList();
+        }
     }
 
-    private static readonly IComparer<Spot> byPlace
-        = Comparer<Spot>.Create((one, other) => (one.Row, one.Col).CompareTo((other.Row, other.Col)));
+    /// <summary>
+    ///     Returns nothing until the screen has a run and a map.
+    /// </summary>
+    public static MapNodes? Read(NMapScreen screen)
+    {
+        return runOf(screen) is
+                { } run
+            && pointsOf(screen) is
+            {
+                Count: > 1,
+            } points
+            && points.ContainsKey(run.Map.StartingMapPoint.coord)
+                ? new MapNodes(run, points)
+                : null;
+    }
 
-    /// <summary>Returns nothing until the screen has a run and a map.</summary>
-    public static MapNodes? Read(NMapScreen screen) =>
-        runOf(screen) is { } run && pointsOf(screen) is { Count: > 1 } points && points.ContainsKey(run.Map.StartingMapPoint.coord)
-            ? new MapNodes(run, points)
-            : null;
+    /// <summary>
+    ///     How many rooms the player has entered in this act, which is cheap to ask each frame.
+    /// </summary>
+    public static int VisitedCount(NMapScreen screen)
+    {
+        return runOf(screen)?.VisitedMapCoords.Count ?? 0;
+    }
 
-    /// <summary>How many rooms the player has entered in this act, which is cheap to ask each frame.</summary>
-    public static int VisitedCount(NMapScreen screen) => runOf(screen)?.VisitedMapCoords.Count ?? 0;
+    /// <summary>
+    ///     Whether the map is still sliding past at the start of an act.
+    /// </summary>
+    public static bool IsOpening(NMapScreen screen)
+    {
+        return openingOf(screen)?.IsRunning() ?? false;
+    }
 
-    /// <summary>Whether the map is still sliding past at the start of an act.</summary>
-    public static bool IsOpening(NMapScreen screen) => openingOf(screen)?.IsRunning() ?? false;
-
-    private static Spot At(MapCoord coord) => new(coord.col, coord.row);
+    private static Spot At(MapCoord coord)
+    {
+        return new Spot(coord.col, coord.row);
+    }
 }

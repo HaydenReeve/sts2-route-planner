@@ -5,8 +5,8 @@ using System.Linq;
 namespace RoutePlanner.Routes;
 
 /// <summary>
-///     Holds the player's picks and answers what they leave open. It reads the map it is given and changes
-///     nothing else.
+///     Holds the player's picks and answers what they leave open. It reads the map it is given and
+///     changes nothing else.
 /// </summary>
 public sealed class Planner(RoomMap map)
 {
@@ -16,23 +16,39 @@ public sealed class Planner(RoomMap map)
 
     public Picks Picks { get; private set; } = Picks.None;
 
-    /// <summary>The numbers the last pick let go of, because no route has them any more.</summary>
+    /// <summary>
+    ///     The numbers the last pick let go of, because no route has them any more.
+    /// </summary>
     public IReadOnlyList<Ask> Dropped { get; private set; } = [];
 
     public bool CanUndo => undo.Count > 0;
 
-    public RouteView Look() => new(Map, Picks);
+    public RouteView Look()
+    {
+        return new RouteView(Map, Picks);
+    }
 
-    public RouteView LookAt(Ask hovered) => new(Map, Picks.With(hovered));
+    public RouteView LookAt(Ask hovered)
+    {
+        return new RouteView(Map, Picks.With(hovered));
+    }
 
-    public RouteView LookAt(Spot hovered) => new(Map, Picks, hovered);
+    public RouteView LookAt(Spot hovered)
+    {
+        return new RouteView(Map, Picks, hovered);
+    }
 
-    /// <summary>Asks for a number, or lets go of it when it is already asked for.</summary>
-    public void Toggle(Ask ask) => Change(
-        Picks.CountOf(ask.Kind) == ask.Count ? Picks with { Asks = Picks.Asks.Remove(ask) } : Picks.With(ask)
-    );
+    /// <summary>
+    ///     Asks for a number, or lets go of it when it is already asked for.
+    /// </summary>
+    public void Toggle(Ask ask)
+    {
+        Change(Picks.CountOf(ask.Kind) == ask.Count ? Picks with { Asks = Picks.Asks.Remove(ask) } : Picks.With(ask));
+    }
 
-    /// <summary>Keeps a room, or lets go of it. Older pins that can't share a route with it go.</summary>
+    /// <summary>
+    ///     Keeps a room, or lets go of it. Older pins that can't share a route with it go.
+    /// </summary>
     public void Toggle(Spot room)
     {
         Pin pin = new(room);
@@ -43,11 +59,18 @@ public sealed class Planner(RoomMap map)
             Change(Picks with { Pins = Keep(pin) });
     }
 
-    /// <summary>Takes a turn-off, and asks for the campfires and elites its tag promised.</summary>
-    public void Take(Step exit, Route route) => Change(new Picks(
-        [new Ask(RoomKind.RestSite, route[RoomKind.RestSite]), new Ask(RoomKind.Elite, route[RoomKind.Elite])],
-        Picks.Pins.RemoveAll(pin => !pin.Holds(route)).Add(new Pin(exit.To, exit.From))
-    ));
+    /// <summary>
+    ///     Takes a turn-off, and asks for the campfires and elites its tag promised.
+    /// </summary>
+    public void Take(Step exit, Route route)
+    {
+        Change(
+            new Picks(
+                [new Ask(RoomKind.RestSite, route[RoomKind.RestSite]), new Ask(RoomKind.Elite, route[RoomKind.Elite])],
+                Picks.Pins.RemoveAll(pin => !pin.Holds(route)).Add(new Pin(exit.To, exit.From))
+            )
+        );
+    }
 
     public void Undo()
     {
@@ -62,8 +85,8 @@ public sealed class Planner(RoomMap map)
     }
 
     /// <summary>
-    ///     Follows the player into another room. A number asked for counts the rooms ahead, so the room they
-    ///     enter comes off it.
+    ///     Follows the player into another room. A number asked for counts the rooms ahead, so the room
+    ///     they enter comes off it.
     /// </summary>
     public void Move(RoomMap map)
     {
@@ -74,7 +97,10 @@ public sealed class Planner(RoomMap map)
         {
             undo.Clear();
 
-            if (map.KindOf(map.Here) is { } kind && Picks.CountOf(kind) is > 0 and { } count)
+            if (map.KindOf(map.Here) is
+                    { } kind
+                && Picks.CountOf(kind) is > 0 and
+                    { } count)
                 Picks = Picks.With(new Ask(kind, count - 1));
         }
 

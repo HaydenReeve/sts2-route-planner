@@ -15,8 +15,8 @@ using RoutePlanner.Display;
 namespace RoutePlanner;
 
 /// <summary>
-///     Runs the mod's code so that no exception reaches the game. The first one takes the planner off the map
-///     for the rest of the session.
+///     Runs the mod's code so that no exception reaches the game. The first one takes the planner off
+///     the map for the rest of the session.
 /// </summary>
 internal static class Guard
 {
@@ -55,37 +55,57 @@ internal static class Guard
 [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen._Ready))]
 internal static class MapReadyPatch
 {
-    public static void Postfix(NMapScreen __instance) =>
+    public static void Postfix(NMapScreen __instance)
+    {
         Guard.Run(() => Guard.Planner = new PlannerScreen(__instance));
+    }
 }
 
 [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen.SetMap))]
 internal static class SetMapPatch
 {
-    public static void Prefix(NMapScreen __instance) => Guard.Run(() => Guard.Planner?.BeforeMapSet(__instance));
+    public static void Prefix(NMapScreen __instance)
+    {
+        Guard.Run(() => Guard.Planner?.BeforeMapSet(__instance));
+    }
 
-    public static void Postfix(NMapScreen __instance) => Guard.Run(() => Guard.Planner?.OnMapSet(__instance));
+    public static void Postfix(NMapScreen __instance)
+    {
+        Guard.Run(() => Guard.Planner?.OnMapSet(__instance));
+    }
 }
 
 [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen.Open))]
 internal static class MapOpenPatch
 {
-    public static void Postfix(NMapScreen __instance) => Guard.Run(() => Guard.Planner?.OnOpened(__instance));
+    public static void Postfix(NMapScreen __instance)
+    {
+        Guard.Run(() => Guard.Planner?.OnOpened(__instance));
+    }
 }
 
 [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen._Process))]
 internal static class MapProcessPatch
 {
-    public static void Postfix(double delta) => Guard.Run(() => Guard.Planner?.Tick(delta));
+    public static void Postfix(double delta)
+    {
+        Guard.Run(() => Guard.Planner?.Tick(delta));
+    }
 }
 
-/// <summary>The game moves the map to its scroll position each frame, so it waits while the whole act shows.</summary>
+/// <summary>
+///     The game moves the map to its scroll position each frame, so it waits while the whole act
+///     shows.
+/// </summary>
 [HarmonyPatch(typeof(NMapScreen), "UpdateScrollPosition")]
 internal static class MapScrollPatch
 {
     public static bool Prefix()
     {
-        if (Guard.Planner is not { ShowsWholeAct: true })
+        if (Guard.Planner is not
+            {
+                ShowsWholeAct: true,
+            })
             return true;
 
         // The game does this here too, so other players' cursors stay on the map.
@@ -94,9 +114,14 @@ internal static class MapScrollPatch
     }
 }
 
-/// <summary>The game photographs the map at its full height, so the planner steps aside first.</summary>
+/// <summary>
+///     The game photographs the map at its full height, so the planner steps aside first.
+/// </summary>
 [HarmonyPatch(typeof(NMapShareButton), "OnRelease")]
 internal static class SharePatch
 {
-    public static void Prefix() => Guard.Run(() => Guard.Planner?.StepAside());
+    public static void Prefix()
+    {
+        Guard.Run(() => Guard.Planner?.StepAside());
+    }
 }

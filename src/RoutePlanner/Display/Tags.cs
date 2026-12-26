@@ -10,7 +10,9 @@ using RoutePlanner.Routes;
 
 namespace RoutePlanner.Display;
 
-/// <summary>The tags on turn-offs, and the red signs where a stretch has none left.</summary>
+/// <summary>
+///     The tags on turn-offs, and the red signs where a stretch has none left.
+/// </summary>
 internal sealed class Tags
 {
     private const float WIDTH = 118f;
@@ -36,8 +38,8 @@ internal sealed class Tags
     }
 
     /// <summary>
-    ///     Rebuilds every tag. They wait while the map is moving. A preview's tags let the mouse through, because
-    ///     one could land on the room being hovered and end its own preview.
+    ///     Rebuilds every tag. They wait while the map is moving. A preview's tags let the mouse through,
+    ///     because one could land on the room being hovered and end its own preview.
     /// </summary>
     public void Show(MapNodes nodes, RouteView view, bool clickable)
     {
@@ -57,7 +59,9 @@ internal sealed class Tags
         HashSet<Spot> lastExits = view.Locks.Select(found => found.Step.From).ToHashSet();
         List<(Rect2 Place, float Cost)> taken = Obstacles(nodes, view);
 
-        foreach ((Step step, Route route) in view.Exits.OrderBy(exit => exit.Key.From.Row).ThenBy(exit => exit.Key.To.Col))
+        foreach ((Step step, Route route) in view
+                     .Exits.OrderBy(exit => exit.Key.From.Row)
+                     .ThenBy(exit => exit.Key.To.Col))
         {
             Rect2 place = FindPlace(nodes, step, taken);
             taken.Add((place, 14));
@@ -70,9 +74,15 @@ internal sealed class Tags
             layer.AddChild(LockSign(nodes, found));
     }
 
-    public void SetVisible(bool visible) => layer.Visible = visible;
+    public void SetVisible(bool visible)
+    {
+        layer.Visible = visible;
+    }
 
-    public void Remove() => layer.QueueFree();
+    public void Remove()
+    {
+        layer.QueueFree();
+    }
 
     private Button Tag(Step step, Route route, Rect2 place, bool last)
     {
@@ -101,21 +111,26 @@ internal sealed class Tags
         bool right = room.X > screen.Size.X / 2;
         float straight = found.Step.From.Col == found.Step.To.Col ? 25 : 2;
         float x = right ? room.X + 38 : room.X - 38 - 150;
-        x = Math.Clamp(x, screen.Size.X / 2 - HALF_MAP - 10, screen.Size.X / 2 + HALF_MAP - 140);
+        x = Math.Clamp(x, (screen.Size.X / 2) - HALF_MAP - 10, ((screen.Size.X / 2) + HALF_MAP) - 140);
         string elites = found.Elites == 1 ? "1 elite ahead" : $"{found.Elites} elites ahead";
         return Style.Sign(new Rect2(x, room.Y - straight, 150, 50), "No way off now:", elites);
     }
 
-    /// <summary>What a tag should stay clear of, and how much each thing matters.</summary>
+    /// <summary>
+    ///     What a tag should stay clear of, and how much each thing matters.
+    /// </summary>
     private List<(Rect2 Place, float Cost)> Obstacles(MapNodes nodes, RouteView view)
     {
-        List<(Rect2 Place, float Cost)> obstacles = nodes.Points
-            .Select(point => (Around(act.CentreOf(point.Value), 50, 46), view.LitRooms.Contains(point.Key) || point.Value.IsEnabled ? 3f : 1f))
+        List<(Rect2 Place, float Cost)> obstacles = nodes
+            .Points.Select(point => (Around(act.CentreOf(point.Value), 50, 46),
+                view.LitRooms.Contains(point.Key) || point.Value.IsEnabled ? 3f : 1f)
+            )
             .ToList();
 
         foreach (Step step in view.Lit)
         {
-            if (!nodes.Points.TryGetValue(step.From, out NMapPoint? from) || !nodes.Points.TryGetValue(step.To, out NMapPoint? to))
+            if (!nodes.Points.TryGetValue(step.From, out NMapPoint? from)
+                || !nodes.Points.TryGetValue(step.To, out NMapPoint? to))
                 continue;
 
             foreach (float along in new[] { 0.2f, 0.35f, 0.5f, 0.65f, 0.8f })
@@ -132,7 +147,7 @@ internal sealed class Tags
 
         // The first step fans out wide, so its tags sit under the rooms it leads to.
         if (nodes.Points[step.From] is NAncientMapPoint)
-            return Around(to + Vector2.Down * 50, WIDTH, HEIGHT);
+            return Around(to + (Vector2.Down * 50), WIDTH, HEIGHT);
 
         Rect2 best = default;
         float lowest = float.MaxValue;
@@ -141,11 +156,12 @@ internal sealed class Tags
         {
             foreach (int side in new[] { 1, -1, 0 })
             {
-                Vector2 middle = from.Lerp(to, along) + new Vector2(side * (WIDTH / 2 + 14), 0);
+                Vector2 middle = from.Lerp(to, along) + new Vector2(side * ((WIDTH / 2) + 14), 0);
                 Rect2 place = Around(middle, WIDTH, HEIGHT);
                 float cost = taken.Sum(other => place.Intersection(other.Place).Area * other.Cost)
-                    + Math.Abs(along - 0.5f) * 60 + (side == 0 ? 20 : 0)
-                    + (Math.Abs(middle.X - screen.Size.X / 2) > HALF_MAP - WIDTH / 2 ? 1e6f : 0);
+                    + (Math.Abs(along - 0.5f) * 60)
+                    + (side == 0 ? 20 : 0)
+                    + (Math.Abs(middle.X - (screen.Size.X / 2)) > HALF_MAP - (WIDTH / 2) ? 1e6f : 0);
 
                 if (cost < lowest)
                     (lowest, best) = (cost, place);
@@ -155,7 +171,9 @@ internal sealed class Tags
         return best;
     }
 
-    /// <summary>The game's marker would look pressed flat, so this draws it at its own shape.</summary>
+    /// <summary>
+    ///     The game's marker would look pressed flat, so this draws it at its own shape.
+    /// </summary>
     private void DrawMarker()
     {
         if (!act.Shown || nodes is null || !marker.Visible || marker.Texture is null || nodes.Visited.Count == 0)
@@ -169,6 +187,8 @@ internal sealed class Tags
         layer.DrawTextureRect(marker.Texture, new Rect2(tip - new Vector2(size.X / 2, size.Y), size), false);
     }
 
-    private static Rect2 Around(Vector2 middle, float width, float height) =>
-        new(middle.X - width / 2, middle.Y - height / 2, width, height);
+    private static Rect2 Around(Vector2 middle, float width, float height)
+    {
+        return new Rect2(middle.X - (width / 2), middle.Y - (height / 2), width, height);
+    }
 }

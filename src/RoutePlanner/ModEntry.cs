@@ -7,11 +7,15 @@ using MegaCrit.Sts2.Core.Modding;
 
 namespace RoutePlanner;
 
-/// <summary>Entry point the game calls when it loads the mod.</summary>
+/// <summary>
+///     Entry point the game calls when it loads the mod.
+/// </summary>
 [ModInitializer(nameof(Initialize))]
 public static class ModEntry
 {
-    /// <summary>Runs once during Slay the Spire 2 mod initialization.</summary>
+    /// <summary>
+    ///     Runs once during Slay the Spire 2 mod initialization.
+    /// </summary>
     public static void Initialize()
     {
         Harmony harmony = new("RoutePlanner");
