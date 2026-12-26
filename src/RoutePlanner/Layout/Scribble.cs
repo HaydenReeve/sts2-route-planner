@@ -6,8 +6,9 @@ using System.Numerics;
 namespace RoutePlanner.Layout;
 
 /// <summary>
-///     Works out the pen strokes that look drawn by hand: a wobbly curve between two rooms, and two
-///     loose loops round a room. The same seed always gives the same stroke.
+///     Works out the pen strokes that look drawn by hand: a wobbly curve between two rooms, two loose
+///     circles round a room, and one loose loop round several. The same seed always gives the same
+///     stroke.
 /// </summary>
 public static class Scribble
 {
@@ -27,19 +28,24 @@ public static class Scribble
     private const float WIDEST_SMALL_RING = 100;
 
     /// <summary>
-    ///     A curve from the edge of one ring to the edge of the next. It has no points when the rings
+    ///     How far apart the places on a loop are, at most.
+    /// </summary>
+    private const float LOOP_SPACING = 32;
+
+    /// <summary>
+    ///     A curve from the edge of one shape to the edge of the next. It has no points when the shapes
     ///     leave no space between them.
     /// </summary>
     /// <param name="before">
-    ///     The room before the first one, which bends the curve.
+    ///     The place before the first shape, which bends the curve.
     /// </param>
-    /// <param name="from">The first room.</param>
-    /// <param name="to">The second room.</param>
+    /// <param name="from">The first shape.</param>
+    /// <param name="to">The second shape.</param>
     /// <param name="after">
-    ///     The room after the second one, which bends the curve.
+    ///     The place after the second shape, which bends the curve.
     /// </param>
-    /// <param name="seed">Belongs to these two rooms.</param>
-    public static IReadOnlyList<Vector2> Line(Vector2 before, Ring from, Ring to, Vector2 after, int seed)
+    /// <param name="seed">Belongs to these two shapes.</param>
+    public static IReadOnlyList<Vector2> Line(Vector2 before, IShape from, IShape to, Vector2 after, int seed)
     {
         const int CHECKS = 200;
         List<float> clear = Enumerable
@@ -59,7 +65,7 @@ public static class Scribble
 
         Vector2 Curve(float along)
         {
-            // A Catmull-Rom curve, which passes through the middle of both rooms.
+            // A Catmull-Rom curve, which passes through the middle of both shapes.
             Vector2 way = (to.Middle - before) / 2;
             Vector2 next = (after - from.Middle) / 2;
             Vector2 gap = to.Middle - from.Middle;
@@ -71,7 +77,7 @@ public static class Scribble
         {
             float along = float.Lerp(start, end, share);
             Vector2 way = Vector2.Normalize(Curve(along + 0.01f) - Curve(along - 0.01f));
-            // Both ends stay on their rings.
+            // Both ends stay on their shapes.
             float room = Math.Min(1, 2.2f * MathF.Sin(MathF.PI * share));
             float shift = (0.75f * MathF.Sin((MathF.Tau * 1.5f * share) + slow))
                 + (0.35f * MathF.Sin((MathF.Tau * 2.2f * share) + quick));
@@ -80,7 +86,7 @@ public static class Scribble
     }
 
     /// <summary>
-    ///     Two loose loops round a room, as strokes that each start where the last one ends.
+    ///     Two loose circles round a room, as strokes that each start where the last one ends.
     /// </summary>
     public static IReadOnlyList<IReadOnlyList<Vector2>> Circle(Ring ring, int seed)
     {
@@ -97,9 +103,7 @@ public static class Scribble
         float spread = Between(0.1f, 0.15f) * Side();
         Vector2 drift = new(Between(3, 5) * Side(), Between(3, 5) * Side());
 
-        int last = strokes * (POINTS - 1);
-        List<Vector2> loops = Enumerable.Range(0, last + 1).Select(point => Place(point / (float)last)).ToList();
-        return Enumerable.Range(0, strokes).Select(stroke => loops.GetRange(stroke * (POINTS - 1), POINTS)).ToList();
+        return Strokes(strokes, Place);
 
         Vector2 Place(float share)
         {
@@ -123,6 +127,39 @@ public static class Scribble
         {
             return random.NextSingle() < chance ? 1 : -1;
         }
+    }
+
+    /// <summary>
+    ///     One loose loop along an outline, as strokes that each start where the last one ends. It ends a
+    ///     little past its start.
+    /// </summary>
+    public static IReadOnlyList<IReadOnlyList<Vector2>> Round(Loop loop, int seed)
+    {
+        const float OVERLAP = 70;
+        const float SPREAD = 10;
+        const float WOBBLE = 3;
+        const float WAVES = 5;
+
+        Random random = new(seed);
+        float turns = 1 + (OVERLAP / loop.Length);
+        float first = random.NextSingle();
+        float slow = Turn(random);
+        float side = random.NextSingle() < 0.5f ? 1 : -1;
+        return Strokes((int)MathF.Ceiling((loop.Length + OVERLAP) / (LOOP_SPACING * (POINTS - 1))), Place);
+
+        Vector2 Place(float share)
+        {
+            (Vector2 place, Vector2 way) = loop.At(first + (turns * share));
+            return place
+                + (way * ((SPREAD * side * (share - 0.5f)) + (WOBBLE * MathF.Sin((MathF.Tau * WAVES * share) + slow))));
+        }
+    }
+
+    private static List<List<Vector2>> Strokes(int count, Func<float, Vector2> place)
+    {
+        int last = count * (POINTS - 1);
+        List<Vector2> places = Enumerable.Range(0, last + 1).Select(point => place(point / (float)last)).ToList();
+        return Enumerable.Range(0, count).Select(stroke => places.GetRange(stroke * (POINTS - 1), POINTS)).ToList();
     }
 
     private static float Turn(Random random)

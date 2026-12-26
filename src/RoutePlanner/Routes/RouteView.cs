@@ -33,6 +33,11 @@ public sealed class RouteView
     public IReadOnlySet<Spot> LitRooms { get; } = new HashSet<Spot>();
 
     /// <summary>
+    ///     What the pen can draw of the lit routes. There is none while they split too often.
+    /// </summary>
+    public Plan? Plan { get; }
+
+    /// <summary>
     ///     The turn-offs to a route with fewer elites than any that fits, and the route each one leads to.
     /// </summary>
     public IReadOnlyDictionary<Step, Route> Exits { get; } = new Dictionary<Step, Route>();
@@ -72,6 +77,7 @@ public sealed class RouteView
         HashSet<Step> lit = fitting.SelectMany(route => route.Steps).ToHashSet();
         Lit = lit;
         LitRooms = lit.SelectMany(step => new[] { step.From, step.To }).ToHashSet();
+        Plan = Plan.Of(fitting, lit);
         Exits = FindExits(map, lit, fitting.Min(route => route[RoomKind.Elite]));
 
         // With free travel, a player can leave any stretch.
