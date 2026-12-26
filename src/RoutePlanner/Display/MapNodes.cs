@@ -40,11 +40,15 @@ internal sealed class MapNodes
 
     public RoomMap Map { get; }
 
+    /// <summary>Whether anyone else plays this run.</summary>
+    public bool InParty { get; }
+
     private MapNodes(RunState run, Dictionary<MapCoord, NMapPoint> points)
     {
         Points = points.ToDictionary(point => At(point.Key), point => point.Value);
         Visited = run.VisitedMapCoords.Select(At).ToList();
         Act = run.Act;
+        InParty = run.Players.Count > 1;
 
         Dictionary<Spot, Room> rooms = points
             .Values.Select(node => node.Point)

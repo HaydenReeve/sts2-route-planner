@@ -135,9 +135,27 @@ internal static class PenPatch
     {
         if (Guard.Planner is
             {
-                ShowsWholeAct: true,
+                ShowsWholeAct: true, DrawsRoute: false,
             })
             position = WholeActView.CorrectPlace(__instance.GetGlobalTransform(), position);
+    }
+}
+
+/// <summary>
+///     Tells the planner when a stroke ends, and when the player clears their strokes.
+/// </summary>
+[HarmonyPatch]
+internal static class DrawingsPatch
+{
+    public static IEnumerable<MethodBase> TargetMethods()
+    {
+        yield return AccessTools.Method(typeof(NMapDrawings), nameof(NMapDrawings.StopLineLocal));
+        yield return AccessTools.Method(typeof(NMapDrawings), nameof(NMapDrawings.ClearDrawnLinesLocal));
+    }
+
+    public static void Postfix()
+    {
+        Guard.Run(() => Guard.Planner?.OnDrawingsChanged());
     }
 }
 

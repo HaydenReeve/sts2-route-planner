@@ -144,7 +144,15 @@ internal sealed class WholeActView(NMapScreen screen)
     /// </summary>
     public Vector2 CentreOf(NMapPoint point)
     {
-        return (point.Position + point.PivotOffset) * new Vector2(1, Squash);
+        return PlaceOf(point) * new Vector2(1, Squash);
+    }
+
+    /// <summary>
+    ///     The middle of a room on the game's own map.
+    /// </summary>
+    public static Vector2 PlaceOf(NMapPoint point)
+    {
+        return point.Position + point.PivotOffset;
     }
 
     /// <summary>
@@ -152,13 +160,21 @@ internal sealed class WholeActView(NMapScreen screen)
     /// </summary>
     public float WidthOf(NMapPoint point)
     {
+        return FullWidthOf(point) * ShrinkNow(point);
+    }
+
+    /// <summary>
+    ///     How wide the game's picture of a room is on its own map.
+    /// </summary>
+    public float FullWidthOf(NMapPoint point)
+    {
         float full = point switch
         {
             NNormalMapPoint => 96f,
             NBossMapPoint => 374f,
             _ => 208f,
         };
-        return full * scales.GetValueOrDefault(point, Vector2.One).X * ShrinkNow(point);
+        return full * scales.GetValueOrDefault(point, Vector2.One).X;
     }
 
     /// <summary>Gives a room its size in this view.</summary>

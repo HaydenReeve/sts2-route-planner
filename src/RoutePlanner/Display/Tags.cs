@@ -187,8 +187,7 @@ internal sealed class Tags
 
     private Vector2 Middle(Spot spot)
     {
-        Godot.Vector2 middle = act.CentreOf(nodes!.Points[spot]);
-        return new Vector2(middle.X, middle.Y);
+        return act.CentreOf(nodes!.Points[spot]).ToLayout();
     }
 
     /// <summary>

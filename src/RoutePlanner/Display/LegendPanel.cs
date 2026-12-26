@@ -21,7 +21,7 @@ internal sealed class LegendPanel
     /// </summary>
     private const float PAPER_WIDTH = 368f;
 
-    private const float PAPER_HEIGHT = 746f;
+    private const float PAPER_HEIGHT = 780f;
     private const int TORN_EDGE = 84;
 
     /// <summary>
@@ -46,6 +46,7 @@ internal sealed class LegendPanel
     private static readonly int rowsWithNumbers = order.Count(row => row.Kind is not null);
 
     private readonly Button clear;
+    private readonly Button draw;
     private readonly Label hint;
     private readonly Action<Ask?> hover;
     private readonly Dictionary<RoomKind, Dictionary<int, Button>> numbers = [];
@@ -64,7 +65,8 @@ internal sealed class LegendPanel
         Action<Ask?> hover,
         Action undo,
         Action clear,
-        Action wholeAct
+        Action wholeAct,
+        Action draw
     )
     {
         (this.pick, this.hover) = (pick, hover);
@@ -95,8 +97,9 @@ internal sealed class LegendPanel
             this.wholeAct = AddButton(legend, "Whole act", new Rect2(LEFT, 578, 112, 32), wholeAct);
             this.undo = AddButton(legend, "Undo", new Rect2(LEFT + 120, 578, 71, 32), undo);
             this.clear = AddButton(legend, "Clear", new Rect2(LEFT + 199, 578, 71, 32), clear);
+            this.draw = AddButton(legend, "", new Rect2(LEFT, 614, 153, 32), draw);
             // Map Guide puts its settings button in the bottom right corner, under the second line of this.
-            hint = Add(legend, Style.Text("", 16, Style.Blue, new Rect2(LEFT, 614, WIDTH, 66)));
+            hint = Add(legend, Style.Text("", 16, Style.Blue, new Rect2(LEFT, 650, WIDTH, 66)));
             hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             hint.VerticalAlignment = VerticalAlignment.Top;
         }
@@ -108,7 +111,19 @@ internal sealed class LegendPanel
         }
     }
 
-    public void Show(Planner planner, RouteView view, bool preview, bool wholeActShown)
+    /// <param name="planner">What the player has picked.</param>
+    /// <param name="view">The routes to count.</param>
+    /// <param name="preview">Whether the view is only hovered.</param>
+    /// <param name="wholeActShown">
+    ///     Whether the player asked for the whole act.
+    /// </param>
+    /// <param name="canDraw">
+    ///     Whether there is one route, and some of it isn't drawn yet.
+    /// </param>
+    /// <param name="inParty">
+    ///     Whether other players would see the drawing.
+    /// </param>
+    public void Show(Planner planner, RouteView view, bool preview, bool wholeActShown, bool canDraw, bool inParty)
     {
         if (!ReferenceEquals(numbered, planner.Map))
             Number(planner.Map);
@@ -134,6 +149,8 @@ internal sealed class LegendPanel
             planner.Picks.Any ? $"{view.Fitting.Count} of {all} routes fit" :
             all == 1 ? "1 route ahead" : $"{all} routes ahead";
         wholeAct.Text = wholeActShown ? "Scroll map" : "Whole act";
+        draw.Text = inParty ? "Draw for party" : "Draw route";
+        draw.Disabled = !canDraw;
         undo.Disabled = !planner.CanUndo;
         clear.Disabled = !planner.Picks.Any;
         hint.Text = Hint(planner, view);

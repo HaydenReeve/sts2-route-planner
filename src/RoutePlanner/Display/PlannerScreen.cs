@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 using Godot;
 
@@ -23,12 +25,19 @@ internal sealed class PlannerScreen
     private readonly WholeActView act;
     private readonly LegendPanel legend;
     private readonly RouteLines lines;
+    private readonly RoutePen pen;
     private readonly NMapScreen screen;
     private readonly NMapShareButton share;
     private readonly Tags tags;
 
+    /// <summary>
+    ///     Frames until the strokes are read again. The game removes cleared strokes a frame later.
+    /// </summary>
+    private int drawingsWait;
+
     private Ask? hoveredAsk;
     private Spot? hoveredRoom;
+
     private MapNodes? nodes;
     private Planner? planner;
     private Vector2 pressedAt;
@@ -44,6 +53,8 @@ internal sealed class PlannerScreen
     public bool ShowsWholeAct => act.Shown;
 
     public Transform2D Parchment => act.Parchment;
+
+    public bool DrawsRoute => pen.IsDrawing;
 
     private bool IsDrawing => screen.Drawings.GetLocalDrawingMode() != DrawingMode.None;
 
@@ -62,8 +73,10 @@ internal sealed class PlannerScreen
             {
                 wantsWholeAct = !wantsWholeAct;
                 Show();
-            }
+            },
+            DrawRoute
         );
+        pen = new RoutePen(screen, act);
         lines = new RouteLines(screen, act);
         tags = new Tags(screen, act, Take);
     }
@@ -130,10 +143,22 @@ internal sealed class PlannerScreen
             act.Resize(point);
     }
 
+    /// <summary>
+    ///     Brings the planner's own line back where a pen stroke is gone.
+    /// </summary>
+    public void OnDrawingsChanged()
+    {
+        if (!pen.IsDrawing)
+            drawingsWait = 2;
+    }
+
     public void Tick(double delta)
     {
         if (nodes is null)
             return;
+
+        if (drawingsWait > 0 && --drawingsWait == 0 && view is not null && HasOneRoute(view))
+            Show();
 
         if (MapNodes.VisitedCount(screen) != visited)
             Refresh();
@@ -165,7 +190,7 @@ internal sealed class PlannerScreen
 
         // The dimmed rooms would show in the picture too.
         if (nodes is not null && planner is not null)
-            lines.Show(nodes, planner, new Planner(planner.Map).Look());
+            lines.Show(nodes, planner, new Planner(planner.Map).Look(), new HashSet<Step>());
     }
 
     /// <summary>
@@ -180,6 +205,14 @@ internal sealed class PlannerScreen
         lines.Remove();
         tags.Remove();
         legend.Remove();
+    }
+
+    private static bool HasOneRoute(RouteView view)
+    {
+        return view is
+        {
+            Lit.Count: > 0, Fitting.Count: 1,
+        };
     }
 
     private void Refresh()
@@ -215,6 +248,23 @@ internal sealed class PlannerScreen
     {
         if (!IsDrawing)
             Change(() => planner!.Take(step, route));
+    }
+
+    /// <summary>
+    ///     Draws the one route that is left with the player's pen.
+    /// </summary>
+    private void DrawRoute()
+    {
+        if (nodes is null || planner is null || screen.Drawings.IsLocalDrawing())
+            return;
+
+        RouteView picked = planner.Look();
+
+        if (!HasOneRoute(picked))
+            return;
+
+        pen.Draw(nodes, picked.Fitting[0].Steps.ToList());
+        Show();
     }
 
     private void Hover(Ask? ask)
@@ -263,9 +313,11 @@ internal sealed class PlannerScreen
         else
             (view, preview) = (planner.Look(), false);
 
-        lines.Show(nodes, planner, view);
+        IReadOnlySet<Step> drawn = HasOneRoute(view) ? pen.Drawn(nodes, view.Lit) : new HashSet<Step>();
+        bool canDraw = !preview && HasOneRoute(view) && drawn.Count < view.Lit.Count;
+        lines.Show(nodes, planner, view, drawn);
         tags.Show(nodes, view, !preview);
-        legend.Show(planner, view, preview, wantsWholeAct);
+        legend.Show(planner, view, preview, wantsWholeAct, canDraw, nodes.InParty);
     }
 
     /// <summary>

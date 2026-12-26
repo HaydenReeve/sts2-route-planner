@@ -6,6 +6,7 @@ using Godot;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 
+using RoutePlanner.Layout;
 using RoutePlanner.Routes;
 
 namespace RoutePlanner.Display;
@@ -27,6 +28,7 @@ internal sealed class RouteLines
 
     private readonly Control paths;
 
+    private IReadOnlySet<Step> drawn = new HashSet<Step>();
     private MapNodes? nodes;
     private Planner? planner;
     private RouteView? view;
@@ -41,9 +43,13 @@ internal sealed class RouteLines
         layer.Draw += () => Guard.Run(Draw);
     }
 
-    public void Show(MapNodes nodes, Planner planner, RouteView view)
+    /// <summary>
+    ///     Draws a view of the map. The steps in <paramref name="drawn"/> already have a pen stroke, so
+    ///     they get no line of their own.
+    /// </summary>
+    public void Show(MapNodes nodes, Planner planner, RouteView view, IReadOnlySet<Step> drawn)
     {
-        (this.nodes, this.planner, this.view) = (nodes, planner, view);
+        (this.nodes, this.planner, this.view, this.drawn) = (nodes, planner, view, drawn);
         bool lit = view.Lit.Count > 0;
         paths.Modulate = new Color(Colors.White, lit ? 0.35f : 1f);
 
@@ -107,10 +113,10 @@ internal sealed class RouteLines
                 Line(step, colours.MapTraveledColor, 8);
         }
 
-        foreach (Step step in view.Lit)
+        foreach (Step step in view.Lit.Except(drawn))
             Line(step, Style.Cream, 15);
 
-        foreach (Step step in view.Lit)
+        foreach (Step step in view.Lit.Except(drawn))
         {
             if (view.Locked.Contains(step))
                 Line(step, Style.Danger, 8);
@@ -134,23 +140,13 @@ internal sealed class RouteLines
             || !nodes.Points.TryGetValue(step.To, out NMapPoint? to))
             return;
 
-        Vector2 start = act.CentreOf(from);
-        Vector2 end = act.CentreOf(to);
-        Vector2 way = start.DirectionTo(end);
-        float room = start.DistanceTo(end);
-        float leave = act.WidthOf(from) * 0.5f;
-        float arrive = act.WidthOf(to) * 0.5f;
-
-        // Two rooms can sit closer than their pictures are wide.
-        if (leave + arrive > room * 0.8f)
-        {
-            float fit = (room * 0.8f) / (leave + arrive);
-            leave *= fit;
-            arrive *= fit;
-        }
-
-        start += way * leave;
-        end -= way * arrive;
+        PenLine line = PenLine.Between(
+            act.CentreOf(from).ToLayout(),
+            act.CentreOf(to).ToLayout(),
+            act.WidthOf(from) * 0.5f,
+            act.WidthOf(to) * 0.5f
+        );
+        (Vector2 start, Vector2 end) = (line.Start.ToGodot(), line.End.ToGodot());
 
         if (dash > 0)
             layer.DrawDashedLine(start, end, color, width, dash, true, true);
