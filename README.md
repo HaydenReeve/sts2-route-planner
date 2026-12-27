@@ -68,8 +68,9 @@ The button beside the map's pen buttons opens a tray of your own pictures. The m
 <img src="assets/readme/stickers.webp" width="800" alt="The sticker tray with a cat, a ghost, a knight, a sword, and a mug as line drawings. Four of them are stamped on the map in red pen.">
 
 - **Add a picture:** copy it, open the map, and press **Ctrl+V**. The tray keeps it for next time. The last tile opens the sticker folder. The mod reads PNG, JPG, WebP, and BMP files from it.
-- **Place it:** a click stamps the picture, and a right-click cancels. Drag to scroll the map, and turn the wheel to change the size.
-- **Place it with a controller:** move it with the left stick or the D-pad, change its size with the right stick, and press **A** to stamp it.
+- **Place it:** a click stamps the picture, and a right-click cancels. Drag to scroll the map, and turn the wheel to change the size. **Shift** and the wheel turns it, and **A** flips it.
+- **Place it with a controller:** move it with the left stick or the D-pad, change its size with the right stick, and press **A** to stamp it. The right stick's left and right turn it, and the left trigger flips it.
+- **Turn or flip it with only a keyboard:** **D** turns it, and **A** flips it. These are the game's discard pile and draw pile keys, so they follow your settings. The hint on the map shows the current ones.
 - **Rub it out:** **Rub out last sticker** removes the last one. The pen then redraws any other mark of yours that the eraser cut.
 - **Remove a picture:** press **Remove** in the tray, then pick the picture. It goes to the recycle bin.
 
@@ -91,11 +92,14 @@ The mod is built to work when you are the only player in the party who has it.
 
 Its manifest sets `affects_gameplay` to `false`. The mod sends only what you could send yourself: pen lines, and your vote for a room. A sticker goes out as pen lines too, and the picture itself stays on your PC.
 
+## Languages
+
+The mod's own text follows the game's language, in every language the game offers. AI wrote the translations. Corrections to the files in `src/RoutePlanner/Localization/` are welcome.
+
 ## Limits
 
 The planner works from the map alone, so it can't know what happens inside a room.
 
-- The mod's own text is only in English.
 - An **Unknown** room counts only as Unknown, whatever it turns into.
 - A controller can't pick a tag.
 - The ring needs a controller, because the game's keyboard-only mode has no keys for the right stick.
@@ -131,7 +135,7 @@ You also need the .NET 9 SDK or later.
 
 The route counting sits apart from the code that touches the game, so tests can run without it.
 
-- `src/` holds the mod: route counting in `Routes/`; line placement, tag placement, and focus order in `Layout/`; turning a picture into pen lines in `Stickers/`; and the map screen in `Display/`.
+- `src/` holds the mod: route counting in `Routes/`; line placement, tag placement, and focus order in `Layout/`; turning a picture into pen lines in `Stickers/`; the map screen in `Display/`; and the mod's text in each language in `Localization/`.
 - `tests/` holds the unit tests.
 - `assets/readme/` holds the README art.
 - `assets/workshop/` holds the Steam Workshop text, image, and gallery.
