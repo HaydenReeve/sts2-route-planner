@@ -107,7 +107,7 @@ public sealed class SketchTests
     public void DrawsAPlanOnce()
     {
         Draw().ShouldNotBeEmpty();
-        Missing().Strokes.ShouldBeEmpty();
+        All(Missing()).ShouldBeEmpty();
         Missing().Drawn.Count.ShouldBe(3);
     }
 
@@ -127,7 +127,7 @@ public sealed class SketchTests
         strokes.Skip(erasers.Count).ShouldAllBe(stroke => !stroke.Erases);
 
         loop.ShouldAllBe(old => IsRubbedOut(old));
-        Missing().Strokes.ShouldBeEmpty();
+        All(Missing()).ShouldBeEmpty();
     }
 
     [Fact]
@@ -154,11 +154,12 @@ public sealed class SketchTests
     public void RubsOutTheOldPlanWhenThereIsNoNewOne()
     {
         Draw();
-        IReadOnlyList<PenStroke> strokes = Redraw.For([], map, made, start.Row).Strokes;
-        strokes.Count.ShouldBe(made.Count);
-        strokes.ShouldAllBe(stroke => stroke.Erases);
-        map.AddRange(strokes.Select(stroke => new Stroke(true, stroke.Points)));
-        Redraw.For([], map, made, start.Row).Strokes.ShouldBeEmpty();
+        IReadOnlyList<PenStroke> strokes = All(Redraw.For([], map, made, start.Row));
+        strokes.Count(stroke => stroke.Erases).ShouldBe(made.Count);
+        // The line that the player drew by hand crosses the plan, and comes back.
+        strokes.Where(stroke => !stroke.Erases).ShouldHaveSingleItem().Points.ShouldBe(byHand.Points);
+        map.AddRange(strokes.Select(OnMap));
+        All(Redraw.For([], map, made, start.Row)).ShouldBeEmpty();
     }
 
     [Fact]
@@ -173,7 +174,29 @@ public sealed class SketchTests
         IReadOnlyList<PenStroke> strokes = Draw();
 
         strokes.ShouldContain(stroke => !stroke.Erases && stroke.Points.SequenceEqual(circle.Points));
-        Missing().Strokes.ShouldBeEmpty();
+        All(Missing()).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void RepairsThePlayersOwnMarkInTheSameRubout()
+    {
+        _ = Draw();
+        Vector2 on = Loose(OpenPiece())[1].Points[5];
+        Vector2[] own = [on - new Vector2(80, 60), on, on + new Vector2(80, 60)];
+        map.Add(OnMap(new PenStroke(0, own)));
+        planner.Toggle(shop);
+        Redraw redraw = Missing();
+        redraw.Rubout.ShouldContain(stroke => !stroke.Erases && stroke.Points.SequenceEqual(own));
+        redraw.Missing.ShouldNotContain(stroke => stroke.Points.SequenceEqual(own));
+
+        _ = Draw();
+        Stroke.Holds(map, stroke => stroke.Follows(own)).ShouldBeTrue();
+
+        // The mark stays the player's own. No later plan rubs it out.
+        planner.Toggle(shop);
+        _ = Draw();
+        Stroke.Holds(map, stroke => stroke.Follows(own)).ShouldBeTrue();
+        Missing().Rubout.ShouldBeEmpty();
     }
 
     [Fact]
@@ -190,7 +213,7 @@ public sealed class SketchTests
         made
             .Where(stroke => stroke.Row < enemy.Row)
             .ShouldAllBe(stroke => Stroke.Holds(map, on => on.Follows(stroke.Points)));
-        Missing().Strokes.ShouldBeEmpty();
+        All(Missing()).ShouldBeEmpty();
     }
 
     [Fact]
@@ -233,7 +256,7 @@ public sealed class SketchTests
         loop.ShouldAllBe(old => IsRubbedOut(old));
         // The circle round the first room stays, and so does the one round the room after the loop.
         made.Except(loop).ShouldAllBe(stroke => Stroke.Holds(map, on => on.Follows(stroke.Points)));
-        Missing().Strokes.ShouldBeEmpty();
+        All(Missing()).ShouldBeEmpty();
     }
 
     /// <summary>
@@ -279,9 +302,25 @@ public sealed class SketchTests
     /// </summary>
     private IReadOnlyList<PenStroke> Draw()
     {
-        IReadOnlyList<PenStroke> strokes = Missing().Strokes;
-        map.AddRange(strokes.Select(stroke => new Stroke(stroke.Erases, stroke.Points)));
-        made.AddRange(strokes.Where(stroke => !stroke.Erases));
-        return strokes;
+        Redraw redraw = Missing();
+        map.AddRange(All(redraw).Select(OnMap));
+        made.AddRange(redraw.Missing);
+        return All(redraw);
+    }
+
+    /// <summary>
+    ///     A stroke as the game keeps it, with the dot that it starts every stroke with.
+    /// </summary>
+    private static Stroke OnMap(PenStroke stroke)
+    {
+        return new Stroke(
+            stroke.Erases,
+            [stroke.Points[0], stroke.Points[0] + Vector2.UnitY, .. stroke.Points.Skip(1)]
+        );
+    }
+
+    private static IReadOnlyList<PenStroke> All(Redraw redraw)
+    {
+        return [.. redraw.Rubout, .. redraw.Missing];
     }
 }

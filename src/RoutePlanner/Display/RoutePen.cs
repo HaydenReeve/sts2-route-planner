@@ -49,7 +49,7 @@ internal sealed class RoutePen
     }
 
     /// <summary>
-    ///     Starts to draw what isn't on the map yet.
+    ///     Rubs out the older plans, and starts to draw what isn't on the map yet.
     /// </summary>
     /// <param name="nodes">The rooms of the map.</param>
     /// <param name="plan">What the map should show.</param>
@@ -59,7 +59,9 @@ internal sealed class RoutePen
     public void Start(MapNodes nodes, Plan? plan, IReadOnlySet<Spot> onTheWay)
     {
         rooms = onTheWay;
-        pen.Take(Missing(nodes, plan).Strokes);
+        Redraw redraw = Missing(nodes, plan);
+        pen.DrawNow(redraw.Rubout);
+        pen.Take(redraw.Missing);
     }
 
     /// <summary>

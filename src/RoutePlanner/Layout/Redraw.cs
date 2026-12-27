@@ -17,11 +17,17 @@ public sealed record PenStroke(int Row, IReadOnlyList<Vector2> Points, bool Eras
 /// <summary>
 ///     What has to change on the map before it shows a plan and no older one.
 /// </summary>
-/// <param name="Strokes">The eraser's strokes, then the pen's.</param>
+/// <param name="Rubout">
+///     The eraser's strokes for the older plans. The pen's strokes after them repair the marks that
+///     they cut, in the same frame.
+/// </param>
+/// <param name="Missing">
+///     The pen's strokes for the parts of the plan that aren't there yet.
+/// </param>
 /// <param name="Drawn">
 ///     The steps of the plan that are on the map in full.
 /// </param>
-public sealed record Redraw(IReadOnlyList<PenStroke> Strokes, IReadOnlySet<Step> Drawn)
+public sealed record Redraw(IReadOnlyList<PenStroke> Rubout, IReadOnlyList<PenStroke> Missing, IReadOnlySet<Step> Drawn)
 {
     /// <param name="plan">
     ///     The pieces that the map should show. Without any, the older plans still have to go.
@@ -50,7 +56,7 @@ public sealed record Redraw(IReadOnlyList<PenStroke> Strokes, IReadOnlySet<Step>
             .Where(old => old.Row >= here && !wanted.Any(mark => mark.Is(new Stroke(false, old.Points))))
             .SelectMany(old => Stroke.Left(onMap, old.Points).Select(part => new PenStroke(old.Row, part, true)))
             .ToList();
-        // The eraser also cuts a stroke that stays where it crosses one that goes. The pen repairs that cut.
+        // The eraser also cuts a mark that stays where it crosses a stroke that goes. The pen repairs that cut.
         List<Stroke> after = [.. onMap, .. erasers.Select(eraser => new Stroke(true, eraser.Points))];
         IEnumerable<PenStroke> cut = made.Where(old =>
             old.Row < here
@@ -65,8 +71,14 @@ public sealed record Redraw(IReadOnlyList<PenStroke> Strokes, IReadOnlySet<Step>
                     .ToList())
             )
             .ToList();
+        IEnumerable<PenStroke> others = Repair.For(
+            onMap,
+            erasers,
+            stroke => made.Any(old => stroke.Follows(old.Points)) || wanted.Any(mark => mark.Is(stroke))
+        );
         return new Redraw(
-            [.. erasers, .. cut, .. missing.SelectMany(piece => piece.Strokes)],
+            [.. erasers, .. cut, .. others],
+            missing.SelectMany(piece => piece.Strokes).ToList(),
             missing.Where(piece => piece.Strokes.Count == 0).Select(piece => piece.Piece.Step).ToHashSet()
         );
     }
