@@ -224,12 +224,15 @@ internal sealed class PlannerScreen
         if (press is InputEventAction sent && Controller.AllControllerInputs.Contains(sent.Action))
             return;
 
-        // Drawing by hand is planning too. The right and middle buttons draw and rub out on their own.
+        // Drawing by hand is planning too, and so is watching the route being drawn. The right and middle
+        // buttons draw and rub out on their own, but a right-click also puts a sticker away.
         if (IsDrawing
-            || press is InputEventMouseButton
-            {
-                ButtonIndex: MouseButton.Right or MouseButton.Middle,
-            })
+            || pen.HasMore
+            || (!stickers.IsBusy
+                && press is InputEventMouseButton
+                {
+                    ButtonIndex: MouseButton.Right or MouseButton.Middle,
+                }))
         {
             autoMove.OnPlanned(false);
             return;

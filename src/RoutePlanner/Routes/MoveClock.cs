@@ -3,13 +3,13 @@ using System;
 namespace RoutePlanner.Routes;
 
 /// <summary>
-///     Counts down to a move the player doesn't have to click. It moves or stops once in each place,
-///     and then leaves that place to the player.
+///     Counts down to a move the player doesn't have to click. It moves or stops once in each place.
+///     The place then stays with the player until their plan changes.
 /// </summary>
 public sealed class MoveClock
 {
     /// <summary>
-    ///     The wait when the plan is ready: it was when the player got here, or they have just drawn it.
+    ///     The wait when the plan is ready: the player arrived with it, or has had it drawn.
     /// </summary>
     private const double READY = 0.5;
 

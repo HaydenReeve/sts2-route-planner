@@ -90,7 +90,7 @@ internal sealed class AutoMove
 
     /// <summary>
     ///     A press that is still planning only starts the wait over. Any other press says that the player
-    ///     is busy with something else, even while the route is still being drawn.
+    ///     is busy with something else.
     /// </summary>
     public void OnPressed(object place, bool planning)
     {
