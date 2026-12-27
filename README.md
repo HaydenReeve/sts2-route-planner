@@ -4,13 +4,13 @@
   <img src="assets/readme/hero.webp" width="100%" alt="The map and its legend, with the numbers for rest sites and elites picked. Lit lines mark each route that fits.">
 </p>
 
-A Slay the Spire 2 mod that shows every route with the rooms you want, and draws the one you pick on the map.
+A Slay the Spire 2 mod that shows every route with the rooms you want. It draws your chosen route on the map, and stamps your own pictures there too.
 
 Ask the map's legend for three rest sites and no elites, and the routes that have them light up. The mod counts and shows routes. You choose which one to take.
 
-It's built to work when you are the only player in the party who has it. A co-op test has yet to confirm that.
+It's built to work when you are the only player in the party who has it.
 
-> **Beta.** Route Planner has no release yet. To try it, [install it from source](#install-from-source).
+> **Beta.** [Install the mod](#install) to try it. Reports of anything odd are welcome in the [issues](https://github.com/HaydenReeve/sts2-route-planner/issues).
 
 ## Pick your rooms
 
@@ -42,9 +42,12 @@ A controller reaches the numbers, the buttons, and the later rooms.
 
 - **Legend:** press the button beside the word **Legend**, which is **Y** on a Steam Deck. It also leads back to the map.
 - **Numbers and buttons:** move to a number to preview its routes, and press **A** to pick it. **A** also presses the buttons under the numbers.
+- **Stickers:** go right from the map's pen buttons to the sticker button, and press **A**.
 - **Later rooms:** push the right stick up on the map. A gold ring goes round a later room, and the map previews the routes through it that fit your picks. If none do, the lit routes stay as they are.
 - **Moving the ring:** up and down follow the lines, and try rooms that fit your picks first. Left and right move along the row. **A** keeps the room or lets it go.
 - **Putting the ring away:** use the left stick or the D-pad, or push down from the lowest later room. **A** then works as usual.
+
+<img src="assets/readme/ring.webp" width="640" alt="A gold ring around a later room on the map, with the select button's picture on it. The routes through that room are lit.">
 
 ## Draw the route
 
@@ -58,6 +61,22 @@ Change your picks and press the button again. The mod rubs out the old lines ahe
 
 The eraser follows only the lines that the mod drew. Where the eraser cuts across one of your own marks, the pen redraws that mark at once.
 
+## Stamp stickers
+
+The button beside the map's pen buttons opens a tray of your own pictures. The mod draws the one you pick with your map pen, in your colour.
+
+<img src="assets/readme/stickers.webp" width="800" alt="The sticker tray with a cat, a ghost, a knight, a sword, and a mug as line drawings. Four of them are stamped on the map in red pen.">
+
+- **Add a picture:** copy it, open the map, and press **Ctrl+V**. The tray keeps it for next time. The last tile opens the sticker folder. The mod reads PNG, JPG, WebP, and BMP files from it.
+- **Place it:** a click stamps the picture, and a right-click cancels. Drag to scroll the map, and turn the wheel to change the size.
+- **Place it with a controller:** move it with the left stick or the D-pad, change its size with the right stick, and press **A** to stamp it.
+- **Rub it out:** **Rub out last sticker** removes the last one. The pen then redraws any other mark of yours that the eraser cut.
+- **Remove a picture:** press **Remove** in the tray, then pick the picture. It goes to the recycle bin.
+
+The number beside the picture says how long the pen takes to draw it. Pictures with clear edges and few shades make better stickers than photos. Icons and cartoon characters are good examples.
+
+In a party, your friends should see a sticker as normal pen lines, without having the mod.
+
 ## Move on by itself
 
 **Auto move** moves you on two seconds after you finish a room, when there is only one way to go or your picks leave one route.
@@ -70,9 +89,7 @@ It also takes the last step into the boss.
 
 The mod is built to work when you are the only player in the party who has it.
 
-Its manifest sets `affects_gameplay` to `false`. The mod sends only what you could send yourself: pen lines, and your vote for a room.
-
-A co-op test must confirm that before the first release.
+Its manifest sets `affects_gameplay` to `false`. The mod sends only what you could send yourself: pen lines, and your vote for a room. A sticker goes out as pen lines too, and the picture itself stays on your PC.
 
 ## Limits
 
@@ -81,29 +98,39 @@ The planner works from the map alone, so it can't know what happens inside a roo
 - An **Unknown** room counts only as Unknown, whatever it turns into.
 - A controller can't pick a tag.
 - The ring needs a controller, because the game's keyboard-only mode has no keys for the right stick.
-- The controller support has only had a test with simulated button presses. It still needs one on a Steam Deck.
+- Controller support has only been tested with simulated button presses. It still needs a test on a real controller or a Steam Deck.
+- The game's keyboard-only mode can place a sticker, but it can't change its size.
 - With more than 5,000 routes ahead, the legend says "Too many routes to count".
-- A pen line can go missing on a friend's screen when the connection drops a message.
-- The mod forgets which lines it drew when you restart the game or reload the run, so it can't rub them out. The game's own button for clearing drawings still removes them.
-- With a controller in **Whole act**, friends see your cursor slightly off its place.
+- A pen line can go missing on a friend's screen, or an old one can stay there, when the connection drops a message. Rubbing out a long route or a detailed sticker sends many messages at once.
+- If you erase part of a sticker or a drawn route by hand, a short piece can stay when the mod rubs out the rest. The game's own eraser removes it.
+- The mod forgets which lines it drew when you restart the game or reload the run, so it can't rub them out. That includes stickers. The game's own button for clearing drawings still removes them.
+- With a controller in **Whole act**, friends see your cursor slightly out of place.
 - After an error, the planner switches itself off until you restart the game. The game's own map keeps working.
+
+## Install
+
+You need Slay the Spire 2, version 0.115.0 or later. If yours is older, switch the game to its public beta on Steam.
+
+1. Download `RoutePlanner-vX.Y.Z.zip` from the newest [release](https://github.com/HaydenReeve/sts2-route-planner/releases). The file that ends in `-workshop.zip` is for the Steam Workshop upload.
+2. Unzip it into the `mods` folder inside your game folder, so that `mods/RoutePlanner` holds `RoutePlanner.dll` and `RoutePlanner.json`. Make the `mods` folder if it isn't there.
+3. Turn mods on in the game.
+
+The game uses a separate `modded` save profile when a mod loads, so your usual progress doesn't show. [Cosmetic Vanilla Saves](https://github.com/HaydenReeve/sts2-cosmetic-vanilla-saves) keeps you on your vanilla profile while every loaded mod is cosmetic.
 
 ## Install from source
 
-You need Slay the Spire 2 (version 0.115.0 or later) on Windows and the .NET 9 SDK or later.
+You also need the .NET 9 SDK or later.
 
 1. Copy `Directory.Build.user.props.example` to `Directory.Build.user.props`.
 2. Set `Sts2GameDir` to your game folder.
-3. Run `dotnet build src/RoutePlanner`, which copies the mod into the game's `mods` folder. A wrong game folder skips the copy without an error.
+3. Run `dotnet build src/RoutePlanner`, which copies the mod into the game's `mods` folder. If the game folder is wrong, the build skips the copy without an error.
 4. Turn mods on in the game.
-
-The game uses a separate `modded` save profile when a mod loads, so your usual progress doesn't show. [Cosmetic Vanilla Saves](https://github.com/HaydenReeve/sts2-cosmetic-vanilla-saves) keeps you on your vanilla profile while every loaded mod is cosmetic.
 
 ## Layout
 
 The route counting sits apart from the code that touches the game, so tests can run without it.
 
-- `src/` holds the mod: route counting in `Routes/`; line placement, tag placement, and focus order in `Layout/`; and the map screen in `Display/`.
+- `src/` holds the mod: route counting in `Routes/`; line placement, tag placement, and focus order in `Layout/`; turning a picture into pen lines in `Stickers/`; and the map screen in `Display/`.
 - `tests/` holds the unit tests.
 - `assets/readme/` holds the README art.
 - `assets/workshop/` holds the Steam Workshop text, image, and gallery.
@@ -119,7 +146,7 @@ The build compiles against reference assemblies from NuGet, so it works without 
 
 - `dotnet build` puts the mod's files in `artifacts/mod/RoutePlanner/`.
 - `dotnet build -c Release` also assembles the Steam Workshop upload in `artifacts/workshop/`. It stops when an image there is 1 MB or larger, because Steam refuses those.
-- `dotnet test` runs the unit tests. They check the counting, the ring's moves, and the tag placement on real act maps. They also check the line drawing and the focus order in the legend. They don't need the game.
+- `dotnet test` runs the unit tests. They check the counting, the ring's moves, and the tag placement on real act maps. They also check the line drawing, the stickers, what the eraser touches, and the focus order. They don't need the game.
 
 ## Code quality
 
