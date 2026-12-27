@@ -95,6 +95,7 @@ Its manifest sets `affects_gameplay` to `false`. The mod sends only what you cou
 
 The planner works from the map alone, so it can't know what happens inside a room.
 
+- The mod's own text is only in English.
 - An **Unknown** room counts only as Unknown, whatever it turns into.
 - A controller can't pick a tag.
 - The ring needs a controller, because the game's keyboard-only mode has no keys for the right stick.
@@ -115,7 +116,7 @@ You need Slay the Spire 2, version 0.115.0 or later. If yours is older, switch t
 2. Unzip it into the `mods` folder inside your game folder, so that `mods/RoutePlanner` holds `RoutePlanner.dll` and `RoutePlanner.json`. Make the `mods` folder if it isn't there.
 3. Turn mods on in the game.
 
-The game uses a separate `modded` save profile when a mod loads, so your usual progress doesn't show. [Cosmetic Vanilla Saves](https://github.com/HaydenReeve/sts2-cosmetic-vanilla-saves) keeps you on your vanilla profile while every loaded mod is cosmetic.
+The game uses a separate `modded` save profile when a mod loads. The first time, it copies your progress there. After that, progress in one doesn't show in the other. [Cosmetic Vanilla Saves](https://github.com/HaydenReeve/sts2-cosmetic-vanilla-saves) keeps you on your vanilla profile while every loaded mod is cosmetic.
 
 ## Install from source
 
