@@ -155,7 +155,7 @@ internal sealed class StickerPlacer
         drawings = screen.Drawings;
         (time, timeText) = Style.Note(18);
         turn = () => Guard.Run(() => Turn(1));
-        flip = () => Guard.Run(Flip);
+        flip = () => Guard.Run(() => Lay(pose.Flip()));
 
         screen.AddChild(cover);
         // The sidebar and the pen buttons stay in reach.
@@ -186,7 +186,8 @@ internal sealed class StickerPlacer
 
     public void Start(Sticker its, Color color)
     {
-        (sticker, pen, picture, strokes, size, pose) = (its, color, [], [], FIRST_SIZE, default(Pose));
+        (sticker, pen, picture, strokes) = (its, color, [], []);
+        (size, pose, turnSide) = (FIRST_SIZE, default(Pose), 0);
         cover.Visible = true;
         cover.FocusMode = PlannerScreen.StepsByFocus ? Control.FocusModeEnum.All : Control.FocusModeEnum.None;
         middle = cover.Size / 2;
@@ -214,7 +215,6 @@ internal sealed class StickerPlacer
                 ? NInputManager.Instance?.GetHotkeyIcon(flipAction)
                 : null
         );
-        // The newest listener gets the press, so the piles of a fight under the map don't.
         NHotkeyManager.Instance?.PushHotkeyPressedBinding(turnAction, cover, turn);
         NHotkeyManager.Instance?.PushHotkeyPressedBinding(flipAction, cover, flip);
         Tick(0);
@@ -248,7 +248,9 @@ internal sealed class StickerPlacer
     /// </param>
     public void Say(string text, Texture2D? flipButton = null)
     {
-        (hintText.Text, hint.Visible, noticeLeft) = (text, true, SECONDS_PER_NOTICE);
+        // The spaces set the button apart, like the other parts of the message.
+        hintText.Text = flipButton is null ? text : text + "    ";
+        (hint.Visible, noticeLeft) = (true, SECONDS_PER_NOTICE);
         (flipIcon.Texture, flipText.Text) = (flipButton, Phrases.Current.Flip);
         flipIcon.Visible = flipText.Visible = flipButton is not null;
     }
@@ -275,7 +277,7 @@ internal sealed class StickerPlacer
 
         if (sticker.At(sizes[size], true) is
                 { } ready
-            && !ReferenceEquals(ready, picture))
+            && (ready.Count == 0 || !ReferenceEquals(ready, picture)))
             Take(ready);
 
         if (PlannerScreen.StepsByFocus)
@@ -352,11 +354,6 @@ internal sealed class StickerPlacer
         Lay(pose.Turn(by));
     }
 
-    private void Flip()
-    {
-        Lay(pose.Flip());
-    }
-
     private void Lay(Pose its)
     {
         pose = its;
@@ -406,17 +403,11 @@ internal sealed class StickerPlacer
         switch (click.ButtonIndex)
         {
             // On macOS, Shift makes the wheel scroll sideways.
-            case MouseButton.WheelUp or MouseButton.WheelLeft when click is
-            {
-                Pressed: true, ShiftPressed: true,
-            }:
+            case MouseButton.WheelUp or MouseButton.WheelLeft when click.Pressed && click.ShiftPressed:
                 Turn(-1);
                 break;
 
-            case MouseButton.WheelDown or MouseButton.WheelRight when click is
-            {
-                Pressed: true, ShiftPressed: true,
-            }:
+            case MouseButton.WheelDown or MouseButton.WheelRight when click.Pressed && click.ShiftPressed:
                 Turn(1);
                 break;
 
