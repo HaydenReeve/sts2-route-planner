@@ -1,6 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
-
 using RoutePlanner.Layout;
 
 using Shouldly;
@@ -16,15 +13,18 @@ public sealed class ButtonRowTests
     [Fact]
     public void KeepsTheUsualWidthsWhenTheTextsFit()
     {
-        ButtonRow.Widths(usual, [107, 56, 71]).ShouldBe(usual);
+        ButtonRow.Widths(usual, [107, 56, 71], 254).ShouldBe(usual);
     }
 
     [Fact]
     public void SharesOutTheRowWhenATextIsTooWide()
     {
-        IReadOnlyList<float> widths = ButtonRow.Widths(usual, [100, 92, 50]);
+        ButtonRow.Widths(usual, [100, 92, 50], 254).ShouldBe([104, 96, 54]);
+    }
 
-        widths.ShouldBe([104, 96, 54]);
-        widths.Sum().ShouldBe(usual.Sum());
+    [Fact]
+    public void GivesALoneButtonTheWholeRowWhenItsTextIsTooWide()
+    {
+        ButtonRow.Widths([153], [160], 270).ShouldBe([270]);
     }
 }

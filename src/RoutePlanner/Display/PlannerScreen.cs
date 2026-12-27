@@ -26,7 +26,6 @@ internal sealed class PlannerScreen
     public const float DRAG_DISTANCE = 20f;
 
     private readonly WholeActView act;
-    private readonly AutoMove autoMove;
     private readonly LegendPanel legend;
     private readonly RouteLines lines;
     private readonly RoutePen pen;
@@ -45,7 +44,6 @@ internal sealed class PlannerScreen
     private Spot? hoveredRoom;
 
     private MapNodes? nodes;
-    private Spot? onlyNext;
     private Planner? planner;
     private Vector2 pressedAt;
     private bool steppedAside;
@@ -92,18 +90,11 @@ internal sealed class PlannerScreen
                 wantsWholeAct = !wantsWholeAct;
                 Show();
             },
-            DrawRoute,
-            () =>
-            {
-                AutoMove.IsOn = !AutoMove.IsOn;
-                autoMove!.OnPlanned(false);
-                Show();
-            }
+            DrawRoute
         );
         pen = new RoutePen(screen, act);
         lines = new RouteLines(screen, act);
         tags = new Tags(screen, act, Take);
-        autoMove = new AutoMove(screen, act);
         stickers = new StickerDesk(screen, act);
         ring = new StickRing(screen, act);
     }
@@ -121,7 +112,6 @@ internal sealed class PlannerScreen
         pen.Forget();
         stickers.Forget();
         stickers.Close();
-        autoMove.Forget();
         act.Forget();
         lines.Forget();
         ring.Forget();
@@ -153,16 +143,6 @@ internal sealed class PlannerScreen
             point.Focused += _ => Guard.Run(() => Hover(spot));
             point.Unfocused += _ => Guard.Run(() => Hover((Spot?)null));
         }
-    }
-
-    /// <param name="its">The screen that opens.</param>
-    /// <param name="byGame">
-    ///     Whether the game opens it because the room is done.
-    /// </param>
-    public void BeforeOpen(NMapScreen its, bool byGame)
-    {
-        if (its == screen)
-            autoMove.OnOpening(byGame);
     }
 
     /// <summary>
@@ -215,40 +195,6 @@ internal sealed class PlannerScreen
     }
 
     /// <summary>
-    ///     Hears every press while the map is open. Before there is one way to go, a press on the map is
-    ///     how the player picks it.
-    /// </summary>
-    public void OnPressed(InputEvent press)
-    {
-        // The game turns each controller button into an action of its own, and the map hears both.
-        if (press is InputEventAction sent && Controller.AllControllerInputs.Contains(sent.Action))
-            return;
-
-        // Drawing by hand is planning too, and so is watching the route being drawn. The right and middle
-        // buttons draw and rub out on their own, but a right-click also puts a sticker away.
-        if (IsDrawing
-            || pen.HasMore
-            || (!stickers.IsBusy
-                && press is InputEventMouseButton
-                {
-                    ButtonIndex: MouseButton.Right or MouseButton.Middle,
-                }))
-        {
-            autoMove.OnPlanned(false);
-            return;
-        }
-
-        OnPressed(
-            press switch
-            {
-                InputEventMouseButton click => click.ButtonIndex == MouseButton.Left && legend.HasMouse(),
-                InputEventAction action => StepsByFocus && legend.Takes(action.Action),
-                _ => false,
-            }
-        );
-    }
-
-    /// <summary>
     ///     Moves the ring for the right stick, and puts it away for the left stick or the D-pad. While it
     ///     shows, the select button keeps the room inside it or lets it go. The game must not hear that
     ///     press or its release, because the game could enter the room in focus.
@@ -291,9 +237,6 @@ internal sealed class PlannerScreen
     /// </summary>
     public void OnControlModeChanged()
     {
-        if (StepsByFocus)
-            OnPressed(false);
-
         stickers.OnControlModeChanged();
         // A preview skips the update of which buttons accept the focus.
         hoveredAsk = null;
@@ -363,18 +306,6 @@ internal sealed class PlannerScreen
             Show();
         }
 
-        // The route's drawing ends before the player leaves for the next room.
-        NMapPoint? next = onlyNext is
-                { } spot
-            && !pen.HasMore
-            && !stickers.IsBusy
-            && !steppedAside
-                ? nodes.Points.GetValueOrDefault(spot)
-                : null;
-
-        if (autoMove.Tick(delta, Place(nodes), next))
-            Show();
-
         if (!act.Tick(delta, wantsWholeAct && !steppedAside && !MapNodes.IsOpening(screen)))
             return;
 
@@ -412,24 +343,9 @@ internal sealed class PlannerScreen
         _ = LeaveLegend();
         act.Leave();
         lines.Remove();
-        autoMove.Remove();
         ring.Remove();
         tags.Remove();
         legend.Remove();
-    }
-
-    /// <summary>
-    ///     Tells one stop on the way from another. Each act counts its rooms from the start.
-    /// </summary>
-    private object Place(MapNodes its)
-    {
-        return (its.Act, visited);
-    }
-
-    private void OnPressed(bool planning)
-    {
-        if (nodes is not null && onlyNext is not null)
-            autoMove.OnPressed(Place(nodes), planning);
     }
 
     private void Refresh()
@@ -449,7 +365,6 @@ internal sealed class PlannerScreen
         if (visited != before)
             pen.OnMoved(nodes.Map.Here);
 
-        onlyNext = planner.OnlyNext;
         // A new map replaces every number, and the hovered one with them.
         hoveredAsk = null;
         ring.Hide();
@@ -465,12 +380,8 @@ internal sealed class PlannerScreen
         change();
 
         if (planner.Picks != before)
-        {
             pen.Stop();
-            autoMove.OnPlanned(false);
-        }
 
-        onlyNext = planner.OnlyNext;
         (hoveredAsk, hoveredRoom) = (null, null);
         Show();
     }
@@ -494,7 +405,6 @@ internal sealed class PlannerScreen
 
         RouteView picked = planner.Look();
         pen.Start(nodes, picked.Plan, picked.LitRooms);
-        autoMove.OnPlanned(true);
         Show();
     }
 
@@ -594,7 +504,6 @@ internal sealed class PlannerScreen
                 preview,
                 wantsWholeAct,
                 !preview && !pen.HasMore && missing.Rubout.Count + missing.Missing.Count > 0,
-                autoMove.IsWaiting,
                 nodes.InParty,
                 StepsByFocus,
                 NControllerManager.Instance?.InputType == InputType.Controller,

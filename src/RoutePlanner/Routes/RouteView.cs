@@ -20,11 +20,6 @@ public sealed class RouteView
     public IReadOnlyList<Route> Fitting { get; }
 
     /// <summary>
-    ///     Whether the picks leave one route, and it is lit.
-    /// </summary>
-    public bool IsOneRoute => Lit.Count > 0 && Fitting.Count == 1;
-
-    /// <summary>
     ///     The lines of every fitting route. Empty until something is picked.
     /// </summary>
     public IReadOnlySet<Step> Lit { get; } = new HashSet<Step>();

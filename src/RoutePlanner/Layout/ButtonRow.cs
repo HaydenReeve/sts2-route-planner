@@ -12,12 +12,17 @@ public static class ButtonRow
     ///     Returns the usual widths while every text fits in them. Otherwise each button gets what its
     ///     text needs, and an equal share of what is left.
     /// </summary>
-    public static IReadOnlyList<float> Widths(IReadOnlyList<float> usual, IReadOnlyList<float> needed)
+    /// <param name="usual">The width of each button in English.</param>
+    /// <param name="needed">The width that each text needs.</param>
+    /// <param name="room">
+    ///     The width of the whole row, without the gaps.
+    /// </param>
+    public static IReadOnlyList<float> Widths(IReadOnlyList<float> usual, IReadOnlyList<float> needed, float room)
     {
         if (needed.Zip(usual).All(pair => pair.First <= pair.Second))
             return usual;
 
-        float spare = (usual.Sum() - needed.Sum()) / needed.Count;
+        float spare = (room - needed.Sum()) / needed.Count;
         return needed.Select(width => width + spare).ToList();
     }
 }
