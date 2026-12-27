@@ -55,8 +55,7 @@ public sealed record Stroke(bool Erases, IReadOnlyList<Vector2> Points)
     /// </summary>
     public static bool Holds(IReadOnlyList<Stroke> strokes, Func<Stroke, bool> wanted)
     {
-        return Find(strokes, wanted) is var (found, erasers)
-            && !Places(found.Points).Any(place => IsGone(place.Place, erasers));
+        return Find(strokes, wanted) is var (found, erasers) && !IsCut(found.Points, erasers);
     }
 
     /// <summary>
@@ -91,6 +90,14 @@ public sealed record Stroke(bool Erases, IReadOnlyList<Vector2> Points)
                 ]
             )
             .ToList();
+    }
+
+    /// <summary>
+    ///     Whether one of these erasers cuts the line through these points.
+    /// </summary>
+    public static bool IsCut(IReadOnlyList<Vector2> points, IReadOnlyList<Stroke> erasers)
+    {
+        return Places(points).Any(place => IsGone(place.Place, erasers));
     }
 
     /// <summary>
@@ -132,7 +139,7 @@ public sealed record Stroke(bool Erases, IReadOnlyList<Vector2> Points)
     /// <summary>
     ///     A quick look at whether the two could meet.
     /// </summary>
-    private bool Nears(Stroke other)
+    public bool Nears(Stroke other)
     {
         Vector2 nearest = Vector2.Max(least - new Vector2(ERASER_REACH), other.least);
         Vector2 furthest = Vector2.Min(most + new Vector2(ERASER_REACH), other.most);

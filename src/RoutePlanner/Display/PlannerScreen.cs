@@ -177,6 +177,15 @@ internal sealed class PlannerScreen
     }
 
     /// <summary>
+    ///     Puts the stickers away, so the map opens without them.
+    /// </summary>
+    public void BeforeClose(NMapScreen its)
+    {
+        if (its == screen)
+            stickers.Leave();
+    }
+
+    /// <summary>
     ///     Shrinks the start room again after it sets its own size.
     /// </summary>
     public void OnStartRoomSized(NAncientMapPoint point)
@@ -383,6 +392,8 @@ internal sealed class PlannerScreen
         if (!GodotObject.IsInstanceValid(screen))
             return;
 
+        // A sticker covers the map and holds the back button, so it goes first.
+        stickers.Remove();
         _ = LeaveLegend();
         act.Leave();
         lines.Remove();
@@ -390,7 +401,6 @@ internal sealed class PlannerScreen
         ring.Remove();
         tags.Remove();
         legend.Remove();
-        stickers.Remove();
     }
 
     /// <summary>

@@ -47,7 +47,7 @@ internal sealed class StickerShelf
 
         _ = Directory.CreateDirectory(folder);
         string path = Path.Combine(folder, $"pasted-{DateTime.Now:yyyyMMdd-HHmmss-fff}.png");
-        _ = Sticker.Later(() => image.SavePng(path));
+        Sticker.Save(image, path);
         return new Sticker(path, DateTime.MinValue);
     }
 

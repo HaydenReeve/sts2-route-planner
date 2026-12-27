@@ -190,13 +190,13 @@ internal sealed class StickerPlacer
             return;
         }
 
-        if (!screen.IsVisibleInTree() || drawings.GetLocalDrawingMode() != DrawingMode.None)
+        if (drawings.GetLocalDrawingMode() != DrawingMode.None)
         {
             Stop();
             return;
         }
 
-        if (sticker.At(sizes[size]) is
+        if (sticker.At(sizes[size], true) is
                 { } ready
             && !ReferenceEquals(ready, strokes))
             Take(ready);

@@ -103,7 +103,7 @@ public static class Inker
             .Concat(inner.OrderByDescending(Lines.Length))
             .Select(line => Lines.Simplify(line, STRAY))
             .Concat(hatching)
-            .SelectMany(Cut)
+            .SelectMany(Scribble.Cut)
             .Select(IReadOnlyList<Vector2> (line) => line.Select(place => place - middle).ToList())
             .ToList();
     }
@@ -115,17 +115,6 @@ public static class Inker
             .Where(line => Lines.Length(line) >= SHORTEST_LINE)
             .Select(line => Lines.Smooth(line, 2))
             .ToList();
-    }
-
-    /// <summary>
-    ///     A stroke starts where the last one ended, so a long line stays whole.
-    /// </summary>
-    private static IEnumerable<List<Vector2>> Cut(List<Vector2> line)
-    {
-        const int STEP = Scribble.POINTS - 1;
-
-        for (int at = 0; at < line.Count - 1; at += STEP)
-            yield return line.GetRange(at, Math.Min(Scribble.POINTS, line.Count - at));
     }
 
     /// <summary>

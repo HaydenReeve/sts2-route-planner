@@ -1,9 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 
 using Godot;
 
+using HarmonyLib;
+
 using MegaCrit.Sts2.Core.ControllerInput;
+using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
@@ -25,6 +29,9 @@ internal sealed class StickerDesk
     ///     Every action of the game's own back button. One press can send more than one of them.
     /// </summary>
     private static readonly StringName[] backs = [MegaInput.cancel, MegaInput.pauseAndBack, MegaInput.back];
+
+    private static readonly AccessTools.FieldRef<NMapScreen, NMapDrawingInput?> penInHandOf
+        = AccessTools.FieldRefAccess<NMapScreen, NMapDrawingInput?>("_drawingInput");
 
     private readonly Action goBack;
     private readonly MapPen pen;
@@ -66,7 +73,7 @@ internal sealed class StickerDesk
         goBack = () => wentBack = true;
         pen = new MapPen(screen.Drawings);
         placer = new StickerPlacer(screen, act, Put);
-        tray = new StickerTray(screen, Toggle, Pick, Discard, StickerShelf.OpenFolder, RubOutLast);
+        tray = new StickerTray(screen, Toggle, Pick, Discard, () => UseFolder(StickerShelf.OpenFolder), RubOutLast);
     }
 
     /// <summary>
@@ -95,11 +102,15 @@ internal sealed class StickerDesk
         if (!screen.IsVisibleInTree() || !ActiveScreenContext.Instance.IsCurrent(screen))
             return;
 
-        if (StickerShelf.Paste() is
-            { } sticker)
-            Pick(sticker);
-        else
-            placer.Say("Copy a picture first, then paste it here.");
+        UseFolder(() =>
+            {
+                if (StickerShelf.Paste() is
+                    { } sticker)
+                    Pick(sticker);
+                else
+                    placer.Say("Copy a picture first, then paste it here.");
+            }
+        );
     }
 
     /// <summary>
@@ -111,14 +122,14 @@ internal sealed class StickerDesk
     /// </param>
     public bool Tick(double delta, bool mayDraw)
     {
-        if (wentBack || (tray.IsOpen && !screen.IsVisibleInTree()))
+        if (wentBack)
             Close();
 
         bool placed = placer.IsOn;
         placer.Tick(delta);
 
         // A picture that can't be read takes the focus away with it.
-        if (placed && !placer.IsOn && screen.IsVisibleInTree() && screen.GetViewport().GuiGetFocusOwner() is null)
+        if (placed && !placer.IsOn && screen.GetViewport().GuiGetFocusOwner() is null)
             screen.DefaultFocusedControl.TryGrabFocus();
 
         tray.Tick(placer.IsOn, stamps.Count > 0);
@@ -150,10 +161,18 @@ internal sealed class StickerDesk
             screen.DefaultFocusedControl.TryGrabFocus();
     }
 
-    public void Remove()
+    /// <summary>
+    ///     Closes everything, and gives the back button to the game again.
+    /// </summary>
+    public void Leave()
     {
         Close();
         HoldBack(false);
+    }
+
+    public void Remove()
+    {
+        Leave();
         placer.Remove();
         tray.Remove();
     }
@@ -189,12 +208,38 @@ internal sealed class StickerDesk
         if (!open)
             return;
 
-        shelf.Refresh();
+        PutPenAway();
+        UseFolder(shelf.Refresh);
         tray.Open(shelf.Stickers, color);
+    }
+
+    /// <summary>
+    ///     Does something with the player's folder. A folder that can't be used costs only the stickers.
+    /// </summary>
+    private void UseFolder(Action work)
+    {
+        try
+        {
+            work();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Log.Warn($"[RoutePlanner] Can't use the sticker folder: {ex}");
+            placer.Say("The planner can’t open its sticker folder.");
+        }
+    }
+
+    /// <summary>
+    ///     Puts the game's own pen or eraser away, because it draws on every press.
+    /// </summary>
+    private void PutPenAway()
+    {
+        penInHandOf(screen)?.StopDrawing();
     }
 
     private void Pick(Sticker sticker)
     {
+        PutPenAway();
         // The placer takes the focus before the tray lets go of it.
         placer.Start(sticker, color);
         tray.Close();

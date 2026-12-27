@@ -62,7 +62,18 @@ internal static class MapReadyPatch
 {
     public static void Postfix(NMapScreen __instance)
     {
-        Guard.Run(() => Guard.Planner = new PlannerScreen(__instance));
+        Guard.Run(() =>
+            {
+                PlannerScreen planner = new(__instance);
+                Guard.Planner = planner;
+                // The game frees the map screen with the run, and still changes modes in its menus.
+                __instance.TreeExiting += () =>
+                {
+                    if (Guard.Planner == planner)
+                        Guard.Planner = null;
+                };
+            }
+        );
     }
 }
 
@@ -92,6 +103,19 @@ internal static class MapOpenPatch
     public static void Postfix(NMapScreen __instance)
     {
         Guard.Run(() => Guard.Planner?.OnOpened(__instance));
+    }
+}
+
+/// <summary>
+///     A closed map has no frames of its own, so the planner tidies up before the game closes it.
+/// </summary>
+[HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen.Close))]
+internal static class MapClosePatch
+{
+    public static void Prefix(NMapScreen __instance)
+    {
+        if (__instance.IsOpen)
+            Guard.Run(() => Guard.Planner?.BeforeClose(__instance));
     }
 }
 

@@ -66,18 +66,40 @@ public sealed class StampTests
     }
 
     [Fact]
-    public void CutsAHandDrawnLineOnlyWhereItCrossesTheSticker()
+    public void BringsBackAHandDrawnLineThatItCrosses()
     {
         // This line runs down through the sticker's inner line, and on far below it.
-        Stroke across = new(false, [new Vector2(500, 380), new Vector2(500, 420), new Vector2(500, 600)]);
+        PenStroke across = new(0, [new Vector2(500, 380), new Vector2(500, 420), new Vector2(500, 600)]);
         Draw(stamp.Strokes);
-        map.Add(across);
+        Draw([across]);
         Draw(stamp.RubOut(map));
 
-        IReadOnlyList<Vector2> below = Stroke.Left(map, across.Points)[^1];
-        below[0].Y.ShouldBeInRange(440, 460);
-        below[^1].ShouldBe(new Vector2(500, 600));
-        Stroke.Left(map, byHand.Points).ShouldBe([byHand.Points]);
+        Stroke.Holds(map, stroke => stroke.Follows(across.Points)).ShouldBeTrue();
+        stamp.RubOut(map).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void LeavesAGapThatThePlayerMadeInTheirOwnLine()
+    {
+        PenStroke across = new(0, [new Vector2(500, 380), new Vector2(500, 420), new Vector2(500, 600)]);
+        Draw([across]);
+        map.Add(new Stroke(true, [new Vector2(480, 550), new Vector2(520, 550)]));
+        Draw(stamp.Strokes);
+        IReadOnlyList<PenStroke> again = stamp.RubOut(map).Where(stroke => !stroke.Erases).ToList();
+        again.ShouldHaveSingleItem().Points[^1].Y.ShouldBeInRange(530, 540);
+    }
+
+    [Fact]
+    public void BringsBackAStickerUnderneathSoThatItCanStillGo()
+    {
+        Stamp under = new([[new Vector2(-60, 0), new Vector2(60, 0)]], new Vector2(500, 410));
+        Draw(under.Strokes);
+        Draw(stamp.Strokes);
+        Draw(stamp.RubOut(map));
+        Stroke.Holds(map, stroke => stroke.Follows(under.Strokes[0].Points)).ShouldBeTrue();
+
+        Draw(under.RubOut(map));
+        Stroke.Left(map, under.Strokes[0].Points).ShouldBeEmpty();
     }
 
     [Fact]
@@ -89,9 +111,9 @@ public sealed class StampTests
         Stroke inTheGap = new(false, [new Vector2(499, 400), new Vector2(501, 400)]);
         map.Add(inTheGap);
 
-        IReadOnlyList<PenStroke> erasers = stamp.RubOut(map);
-        erasers
-            .Where(stroke => stroke.Points.All(place => Math.Abs(place.Y - 400) < 1))
+        stamp
+            .RubOut(map)
+            .Where(stroke => stroke.Erases && stroke.Points.All(place => Math.Abs(place.Y - 400) < 1))
             .SelectMany(stroke => stroke.Points)
             .ShouldAllBe(place => Math.Abs(place.X - 500) >= 12);
     }

@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.ControllerInput;
 using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 
+using RoutePlanner.Layout;
 using RoutePlanner.Routes;
 
 using Numerics = System.Numerics;
@@ -153,6 +154,37 @@ internal static class Style
         button.AddThemeStyleboxOverride("disabled", new StyleBoxEmpty());
         Paint(button, false);
         return button;
+    }
+
+    /// <summary>
+    ///     Tells the controller's focus where each direction leads.
+    /// </summary>
+    /// <param name="stops">The controls, row by row.</param>
+    /// <param name="focus">The order of those same rows.</param>
+    /// <param name="atStart">
+    ///     Where left leads from the first open stop of a row.
+    /// </param>
+    public static void Connect(IReadOnlyList<Control[]> stops, FocusOrder focus, Func<Control, NodePath> atStart)
+    {
+        for (int row = 0; row < stops.Count; row++)
+        {
+            for (int at = 0; at < stops[row].Length; at++)
+            {
+                Control stop = stops[row][at];
+                stop.FocusNeighborTop = PathTo(focus.Up(row, at));
+                stop.FocusNeighborBottom = PathTo(focus.Down(row, at));
+                stop.FocusNeighborLeft = focus.Left(row, at) is
+                    { } before
+                    ? PathTo((row, before))
+                    : atStart(stop);
+                stop.FocusNeighborRight = PathTo((row, focus.Right(row, at)));
+            }
+        }
+
+        NodePath PathTo((int Row, int Stop) place)
+        {
+            return stops[place.Row][place.Stop].GetPath();
+        }
     }
 
     /// <summary>

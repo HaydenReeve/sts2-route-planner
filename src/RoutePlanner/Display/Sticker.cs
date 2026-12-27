@@ -20,9 +20,14 @@ internal sealed class Sticker(string path, DateTime changed)
     private static readonly IReadOnlyList<IReadOnlyList<Vector2>> nothing = [];
 
     /// <summary>
-    ///     The work that every sticker waits for. One picture at a time leaves the game its speed.
+    ///     The tray's work so far. One picture at a time leaves the game its speed.
     /// </summary>
     private static Task before = Task.CompletedTask;
+
+    /// <summary>
+    ///     The pasted pictures on their way to the folder.
+    /// </summary>
+    private static Task saving = Task.CompletedTask;
 
     private readonly Dictionary<int, Task<IReadOnlyList<IReadOnlyList<Vector2>>>> sizes = [];
 
@@ -37,22 +42,29 @@ internal sealed class Sticker(string path, DateTime changed)
     /// <param name="size">
     ///     The longer side, in the map's own units.
     /// </param>
-    public IReadOnlyList<IReadOnlyList<Vector2>>? At(int size)
+    /// <param name="isNext">
+    ///     Whether the player waits for this one, so it goes ahead of the tray's pictures.
+    /// </param>
+    public IReadOnlyList<IReadOnlyList<Vector2>>? At(int size, bool isNext = false)
     {
         if (!sizes.TryGetValue(size, out Task<IReadOnlyList<IReadOnlyList<Vector2>>>? work))
-            sizes[size] = work = Later(() => Ink(size));
+        {
+            work = (isNext ? saving : Task.WhenAll(before, saving)).ContinueWith(_ => Ink(size), TaskScheduler.Default);
+            sizes[size] = work;
+
+            if (!isNext)
+                before = work;
+        }
 
         return work.IsCompletedSuccessfully ? work.Result : null;
     }
 
     /// <summary>
-    ///     Does this work on another thread, after all the work that came before.
+    ///     Saves a picture on another thread. Every sticker that starts later waits for it.
     /// </summary>
-    public static Task<T> Later<T>(Func<T> work)
+    public static void Save(Image image, string path)
     {
-        Task<T> task = before.ContinueWith(_ => work(), TaskScheduler.Default);
-        before = task;
-        return task;
+        saving = saving.ContinueWith(_ => image.SavePng(path), TaskScheduler.Default);
     }
 
     private IReadOnlyList<IReadOnlyList<Vector2>> Ink(int size)

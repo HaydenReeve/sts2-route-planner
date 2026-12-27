@@ -314,7 +314,7 @@ internal sealed class StickerTray
     /// </summary>
     private void Connect()
     {
-        List<Button[]> stops = [.. tiles.GetChildren().OfType<Button>().Chunk(COLUMNS)];
+        List<Control[]> stops = [.. tiles.GetChildren().OfType<Button>().Chunk(COLUMNS)];
 
         // Without a picture, this button is away.
         if (Pictures.Any())
@@ -327,22 +327,7 @@ internal sealed class StickerTray
                 .ToList()
         );
 
-        for (int row = 0; row < stops.Count; row++)
-        {
-            for (int at = 0; at < stops[row].Length; at++)
-            {
-                Button stop = stops[row][at];
-                stop.FocusNeighborTop = PathTo(focus.Up(row, at));
-                stop.FocusNeighborBottom = PathTo(focus.Down(row, at));
-                stop.FocusNeighborLeft = PathTo((row, focus.Left(row, at) ?? at));
-                stop.FocusNeighborRight = PathTo((row, focus.Right(row, at)));
-            }
-        }
-
-        NodePath PathTo((int Row, int Stop) place)
-        {
-            return stops[place.Row][place.Stop].GetPath();
-        }
+        Style.Connect(stops, focus, stop => stop.GetPath());
     }
 
     private Button AddTile(string text, Action<Button> press)
