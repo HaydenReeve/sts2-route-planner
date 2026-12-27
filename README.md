@@ -82,7 +82,7 @@ In a party, your friends should see a sticker as normal pen lines, without havin
 
 The mod is built to work when you are the only player in the party who has it.
 
-Its manifest sets `affects_gameplay` to `false`. The mod sends only what you could send yourself: pen lines, and your vote for a room. A sticker goes out as pen lines too, and the picture itself stays on your PC.
+Its manifest sets `affects_gameplay` to `false`. The mod sends only pen lines, which you could draw yourself. A sticker goes out as pen lines too, and the picture itself stays on your PC.
 
 ## Languages
 
