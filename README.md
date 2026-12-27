@@ -146,7 +146,7 @@ The build compiles against reference assemblies from NuGet, so it works without 
 
 - `dotnet build` puts the mod's files in `artifacts/mod/RoutePlanner/`.
 - `dotnet build -c Release` also assembles the Steam Workshop upload in `artifacts/workshop/`. It stops when an image there is 1 MB or larger, because Steam refuses those.
-- `dotnet test` runs the unit tests. They check the counting, the ring's moves, and the tag placement on real act maps. They also check the line drawing, the stickers, what the eraser touches, and the focus order. They don't need the game.
+- `dotnet test` runs the unit tests. They check the counting, the ring's moves, and the tag placement on real act maps. They also check the line drawing, the stickers, what the eraser touches, and the focus order. They don't need the game. One test checks the mod against the first three of Mega Crit's [Workshop rules](https://megacrit.com/sts2-mod-rules/).
 
 ## Code quality
 
