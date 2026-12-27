@@ -5,6 +5,8 @@ using System.Linq;
 using Godot;
 
 using MegaCrit.Sts2.Core.ControllerInput;
+using MegaCrit.Sts2.Core.Localization;
+using MegaCrit.Sts2.Core.Localization.Fonts;
 using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 
@@ -24,6 +26,11 @@ internal static class Style
     ///     A count of this many elites or more is red.
     /// </summary>
     public const int DANGEROUS_ELITES = 3;
+
+    /// <summary>
+    ///     No text gets smaller than this to fit its place.
+    /// </summary>
+    public const int SMALLEST_TEXT = 14;
 
     public static readonly Color Ink = new("15293e");
     public static readonly Color Blue = new("294667");
@@ -47,7 +54,11 @@ internal static class Style
 
     private static Font? font;
 
-    private static Font Font => font ??= GD.Load<Font>("res://themes/kreon_bold_glyph_space_one.tres");
+    /// <summary>
+    ///     The game has another font for each language whose letters this one lacks.
+    /// </summary>
+    private static Font Font => FontManager.GetSubstituteFont(LocManager.Instance.Language, FontType.Bold)
+        ?? (font ??= GD.Load<Font>("res://themes/kreon_bold_glyph_space_one.tres"));
 
     public static RoomKind? KindOf(MapPointType type)
     {
@@ -109,6 +120,7 @@ internal static class Style
         {
             Label label = Text(lines[i], 18, Colors.White, new Rect2(0, i * height, place.Size.X, height));
             label.HorizontalAlignment = HorizontalAlignment.Center;
+            Shrink(label, 18, place.Size.X - 6);
             panel.AddChild(label);
         }
 
@@ -154,6 +166,22 @@ internal static class Style
         button.AddThemeStyleboxOverride("disabled", new StyleBoxEmpty());
         Paint(button, false);
         return button;
+    }
+
+    public static float WidthOf(string text, int size)
+    {
+        return Font.GetStringSize(text, HorizontalAlignment.Left, -1, size).X;
+    }
+
+    /// <summary>
+    ///     Gives a text the largest size that fits, up to <paramref name="size"/>.
+    /// </summary>
+    public static void Shrink(Control text, int size, float width, float height = float.PositiveInfinity)
+    {
+        text.AddThemeFontSizeOverride("font_size", size);
+
+        while (size > SMALLEST_TEXT && (text.GetMinimumSize().X > width || text.GetMinimumSize().Y > height))
+            text.AddThemeFontSizeOverride("font_size", --size);
     }
 
     /// <summary>

@@ -7,6 +7,7 @@ using Godot;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 
 using RoutePlanner.Layout;
+using RoutePlanner.Localization;
 using RoutePlanner.Routes;
 
 using Vector2 = System.Numerics.Vector2;
@@ -124,7 +125,7 @@ internal sealed class Tags
         }
 
         if (cap > 0)
-            tag.AddChild(Style.Sign(new Rect2(0, -cap, WIDTH, cap + 1), "Last way off"));
+            tag.AddChild(Style.Sign(new Rect2(0, -cap, WIDTH, cap + 1), Phrases.Current.LastWayOff));
 
         Godot.Vector2 pressedAt = default;
         tag.ButtonDown += () => (held, pressedAt) = (tag, tag.GetGlobalMousePosition());
@@ -151,8 +152,8 @@ internal sealed class Tags
 
     private static Panel LockSign(Lock found, Rect2 place)
     {
-        string elites = found.Elites == 1 ? "1 elite ahead" : $"{found.Elites} elites ahead";
-        return Style.Sign(place, "No way off now:", elites);
+        Phrases phrases = Phrases.Current;
+        return Style.Sign(place, phrases.NoWayOff, Phrases.Count(phrases.ElitesAhead, found.Elites));
     }
 
     /// <summary>Sets out what the tags keep clear of.</summary>
