@@ -363,7 +363,7 @@ internal sealed class LegendPanel
                 Button button = Style.Button(
                     $"{ask.Count}",
                     Math.Clamp((int)(width * 0.75f), 18, NUMBER_SIZE),
-                    new Rect2(i * (width + GAP), 43, width, 30)
+                    new Rect2(i * (width + GAP), 43, width, 31)
                 );
                 Style.Listen(button, () => pick(ask));
                 button.MouseEntered += Enter;
