@@ -4,7 +4,6 @@ using System.Linq;
 
 using Godot;
 
-using MegaCrit.Sts2.Core.ControllerInput;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 
 using RoutePlanner.Layout;
@@ -23,9 +22,6 @@ namespace RoutePlanner.Display;
 /// <param name="CanDraw">
 ///     Whether the pen has something to draw, and isn't already drawing.
 /// </param>
-/// <param name="Moving">
-///     Whether the countdown to the next room is on.
-/// </param>
 /// <param name="InParty">
 ///     Whether other players would see the drawing.
 /// </param>
@@ -39,7 +35,7 @@ namespace RoutePlanner.Display;
 ///     The room inside the right stick's ring, or nothing while the ring is away.
 /// </param>
 internal readonly record struct MapMode
-    (bool Preview, bool WholeAct, bool CanDraw, bool Moving, bool InParty, bool ByFocus, bool HasStick, Spot? Ring);
+    (bool Preview, bool WholeAct, bool CanDraw, bool InParty, bool ByFocus, bool HasStick, Spot? Ring);
 
 /// <summary>
 ///     Adds the numbers to the game's own legend. Its rows keep their names, tooltips, and
@@ -89,12 +85,6 @@ internal sealed class LegendPanel
 
     private static readonly int rowsWithNumbers = order.Count(row => row.Kind is not null);
 
-    private static readonly StringName[] steps =
-    [
-        MegaInput.up, MegaInput.down, MegaInput.left, MegaInput.right, MegaInput.select,
-    ];
-
-    private readonly Button autoMove;
     private readonly Button clear;
     private readonly Button draw;
     private readonly Label hint;
@@ -119,8 +109,7 @@ internal sealed class LegendPanel
         Action undo,
         Action clear,
         Action wholeAct,
-        Action draw,
-        Action autoMove
+        Action draw
     )
     {
         (this.pick, this.hover) = (pick, hover);
@@ -158,13 +147,11 @@ internal sealed class LegendPanel
                 (71, clear, [phrases.Clear])
             );
             (this.wholeAct, this.undo, this.clear) = (picking[0], picking[1], picking[2]);
-            Button[] moving = AddButtons(
+            this.draw = AddButtons(
                 legend,
                 614,
-                (153, draw, [phrases.DrawRoute, phrases.DrawForParty, phrases.RubOutRoute]),
-                (109, autoMove, [phrases.AutoMove])
-            );
-            (this.draw, this.autoMove) = (moving[0], moving[1]);
+                (153, draw, [phrases.DrawRoute, phrases.DrawForParty, phrases.RubOutRoute])
+            )[0];
             // Map Guide puts its settings button in the bottom right corner, under the third line of this.
             hint = Add(legend, Style.Text("", TEXT_SIZE, Style.Blue, new Rect2(LEFT, 650, WIDTH, HINT_HEIGHT)));
             hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -218,21 +205,12 @@ internal sealed class LegendPanel
         draw.Disabled = !mode.CanDraw;
         undo.Disabled = !planner.CanUndo;
         clear.Disabled = !planner.Picks.Any;
-        Style.Paint(autoMove, AutoMove.IsOn);
-        // The countdown ring on the next room already shows the wait, so a dropped number keeps its message.
-        hint.Text = !mode.Moving || planner.Dropped.Count > 0 ? Hint(planner, view, drawn, mode) :
-            mode.ByFocus ? phrases.MovingOnByFocus : phrases.MovingOn;
+        hint.Text = Hint(planner, view, drawn, mode);
         ShrinkHint();
 
         // A preview closes some numbers only while it lasts. The focus order waits for it to end.
         if (!mode.Preview)
             Connect(mode.ByFocus);
-    }
-
-    /// <summary>Whether the mouse is over the sidebar.</summary>
-    public bool HasMouse()
-    {
-        return sidebar.GetGlobalRect().HasPoint(sidebar.GetGlobalMousePosition());
     }
 
     /// <summary>
@@ -241,18 +219,6 @@ internal sealed class LegendPanel
     public bool HasFocusOnButton()
     {
         return Focused() is Button;
-    }
-
-    /// <summary>
-    ///     Whether a press of this action is still planning: it goes into or out of the legend, or it
-    ///     happens there.
-    /// </summary>
-    public bool Takes(StringName action)
-    {
-        // The legend's button also ends a turn. One press of it sends both actions.
-        return action == MegaInput.confirm
-            || action == MegaInput.endTurn
-            || (steps.Contains(action) && Focused() is not null);
     }
 
     public void Remove()
@@ -398,7 +364,7 @@ internal sealed class LegendPanel
                     : new[] { names[i] }
             )
             .Append([wholeAct, undo, clear])
-            .Append([draw, autoMove])
+            .Append([draw])
             .ToList();
 
         foreach (Button button in stops.SelectMany(row => row).OfType<Button>())
@@ -531,8 +497,9 @@ internal sealed class LegendPanel
         // The gap between two buttons, and the least room around a text.
         const float APART = 8, AROUND = 8;
         float[] usual = row.Select(its => its.Width).ToArray();
-        int size = Style.SizeFor(TEXT_SIZE, smaller => Needed(smaller).Sum() <= usual.Sum());
-        IReadOnlyList<float> widths = ButtonRow.Widths(usual, Needed(size));
+        float room = WIDTH - (APART * (row.Length - 1));
+        int size = Style.SizeFor(TEXT_SIZE, smaller => Needed(smaller).Sum() <= room);
+        IReadOnlyList<float> widths = ButtonRow.Widths(usual, Needed(size), room);
         Button[] buttons = new Button[row.Length];
         float left = LEFT;
 

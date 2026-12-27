@@ -94,12 +94,6 @@ internal static class SetMapPatch
 [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen.Open))]
 internal static class MapOpenPatch
 {
-    public static void Prefix(NMapScreen __instance, bool isOpenedFromTopBar)
-    {
-        if (!__instance.IsOpen)
-            Guard.Run(() => Guard.Planner?.BeforeOpen(__instance, !isOpenedFromTopBar));
-    }
-
     public static void Postfix(NMapScreen __instance)
     {
         Guard.Run(() => Guard.Planner?.OnOpened(__instance));
@@ -129,24 +123,14 @@ internal static class MapProcessPatch
 }
 
 /// <summary>
-///     Shows the planner every press while the map is open, before the game acts on it. The game turns
-///     its hotkeys and the controller into actions, so other keys don't count. The select button's
-///     press and release stop here when the planner's ring uses them.
+///     Shows the planner what the player presses while the map is open, before the game acts on it.
+///     The select button's press and release stop here when the planner's ring uses them.
 /// </summary>
 [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen._Input))]
 internal static class MapInputPatch
 {
     public static bool Prefix(NMapScreen __instance, InputEvent inputEvent)
     {
-        if (inputEvent is InputEventPanGesture or InputEventMouseButton
-            {
-                Pressed: true,
-            } or InputEventAction
-            {
-                Pressed: true,
-            })
-            Guard.Run(() => Guard.Planner?.OnPressed(inputEvent));
-
         if (inputEvent is InputEventKey
             {
                 Pressed: true, Echo: false, Keycode: Key.V,

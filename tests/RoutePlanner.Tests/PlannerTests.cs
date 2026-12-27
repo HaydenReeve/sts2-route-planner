@@ -127,66 +127,6 @@ public sealed class PlannerTests
     }
 
     [Fact]
-    public void KnowsTheNextRoomOnlyWhenThereIsNoChoice()
-    {
-        Planner planner = new(new RoomMap(rooms, start));
-        planner.OnlyNext.ShouldBeNull();
-
-        planner.Toggle(new Ask(RoomKind.Elite, 1));
-        planner.OnlyNext.ShouldBe(fire);
-
-        // One line leads on from here, whatever is picked.
-        planner.Move(new RoomMap(rooms, shop));
-        planner.Picks.Any.ShouldBeFalse();
-        planner.OnlyNext.ShouldBe(enemy);
-
-        planner.Move(new RoomMap(rooms, enemy));
-        planner.OnlyNext.ShouldBe(boss);
-        planner.Move(new RoomMap(rooms, boss));
-        planner.OnlyNext.ShouldBeNull();
-    }
-
-    [Fact]
-    public void KnowsTheNextRoomOnlyWhereALineLeads()
-    {
-        Planner planner = new(new RoomMap(rooms, fire, [elite, enemy], true));
-        planner.OnlyNext.ShouldBeNull();
-
-        planner.Toggle(elite);
-        planner.OnlyNext.ShouldBe(elite);
-
-        planner.Toggle(enemy);
-        planner.Look().IsOneRoute.ShouldBeTrue();
-        planner.OnlyNext.ShouldBeNull();
-    }
-
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void KnowsNoNextRoomAfterTheMoveBreaksThePlan(bool keepsRoom)
-    {
-        Dictionary<Spot, Room> twoForks = new(rooms) { [shop] = new Room(shop, RoomKind.Shop, [elite, enemy]) };
-        Planner planner = new(new RoomMap(twoForks, start));
-        planner.Toggle(new Ask(RoomKind.Monster, 0));
-
-        if (keepsRoom)
-            planner.Toggle(fire);
-        else
-            planner.Toggle(new Ask(RoomKind.RestSite, 1));
-
-        planner.OnlyNext.ShouldBe(fire);
-        planner.Move(new RoomMap(twoForks, shop));
-        planner.Look().IsOneRoute.ShouldBeTrue();
-        planner.OnlyNext.ShouldBeNull();
-
-        planner.Move(new RoomMap(twoForks, shop));
-        planner.OnlyNext.ShouldBeNull();
-
-        planner.Toggle(new Ask(RoomKind.Elite, 1));
-        planner.OnlyNext.ShouldBe(elite);
-    }
-
-    [Fact]
     public void UndoBringsBackWhatClearTookAway()
     {
         Planner planner = new(new RoomMap(rooms, start));

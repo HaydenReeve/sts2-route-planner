@@ -65,6 +65,21 @@ public sealed class FocusOrderTests
         Order.Up(REST, 0).ShouldBe((LAST, 1));
     }
 
+    /// <summary>
+    ///     The last row has only the button that draws the route, which is closed until there is one.
+    /// </summary>
+    [Fact]
+    public void PassesOverARowWithNothingToPress()
+    {
+        Close(LAST, 0);
+        Close(LAST, 1);
+
+        Order.Up(REST, 0).ShouldBe((BUTTONS, 0));
+        Order.Down(BUTTONS, 2).ShouldBe((REST, 3));
+        Order.Up(LAST, 0).ShouldBe((BUTTONS, 0));
+        Order.Down(LAST, 0).ShouldBe((REST, 3));
+    }
+
     [Fact]
     public void LeadsToTheMapOnlyFromTheStartOfARow()
     {
