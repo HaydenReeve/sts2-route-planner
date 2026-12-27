@@ -17,6 +17,9 @@ public readonly record struct Pose(int Turns, bool IsFlipped)
 {
     private const int FULL_TURN = 24;
 
+    /// <summary>
+    ///     Turns the sticker clockwise by this many steps, or back when the number is negative.
+    /// </summary>
     public Pose Turn(int by)
     {
         return this with { Turns = (Turns + by) % FULL_TURN };
