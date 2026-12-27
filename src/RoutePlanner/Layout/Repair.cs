@@ -16,20 +16,20 @@ public static class Repair
     /// </summary>
     /// <param name="onMap">The player's own strokes, oldest first.</param>
     /// <param name="erasers">The erasers on their way.</param>
-    /// <param name="isOwn">
-    ///     Whether a stroke is one that the mod drew and looks after by itself.
+    /// <param name="goes">
+    ///     Whether a stroke is one that the erasers are for.
     /// </param>
     public static IEnumerable<PenStroke> For(
         IReadOnlyList<Stroke> onMap,
         IEnumerable<PenStroke> erasers,
-        Func<Stroke, bool> isOwn
+        Func<Stroke, bool> goes
     )
     {
         List<Stroke> cuts = erasers.Select(eraser => new Stroke(true, eraser.Points)).ToList();
         return onMap
             .Where((stroke, at) => !stroke.Erases
                 && cuts.Any(cut => cut.Nears(stroke))
-                && !isOwn(stroke)
+                && !goes(stroke)
                 && !onMap.Skip(at + 1).Any(later => later.Follows(WithoutDot(stroke)))
             )
             .SelectMany(stroke => Stroke.Left(onMap, WithoutDot(stroke)))

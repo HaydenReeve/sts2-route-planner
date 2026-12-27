@@ -171,7 +171,8 @@ public sealed class SketchTests
         made.Add(new PenStroke(4, circle.Points.Select(place => place + new Vector2(6, 0)).ToList()));
         map.Add(new Stroke(false, made[^1].Points));
 
-        IReadOnlyList<PenStroke> strokes = Draw();
+        IReadOnlyList<PenStroke> strokes = Missing().Rubout;
+        _ = Draw();
 
         strokes.ShouldContain(stroke => !stroke.Erases && stroke.Points.SequenceEqual(circle.Points));
         All(Missing()).ShouldBeEmpty();
