@@ -7,6 +7,7 @@ using Godot;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 
 using RoutePlanner.Layout;
+using RoutePlanner.Localization;
 
 namespace RoutePlanner.Display;
 
@@ -110,7 +111,7 @@ internal sealed class StickerTray
         _ = icon.LoadSvgFromString(ICON);
         button.Icon = ImageTexture.CreateFromImage(icon);
         button.IconAlignment = HorizontalAlignment.Center;
-        button.TooltipText = "Stickers";
+        button.TooltipText = Phrases.Current.Stickers;
         Style.Listen(button, toggle);
         Style.PaintTool(button, false);
         clear.GetParent().AddChild(button);
@@ -133,7 +134,7 @@ internal sealed class StickerTray
         };
         tiles.AddThemeConstantOverride("h_separation", GAP);
         tiles.AddThemeConstantOverride("v_separation", GAP);
-        this.openFolder = AddTile("Paste or\nopen folder", _ => openFolder());
+        this.openFolder = AddTile(Phrases.Current.PasteOrOpenFolder, _ => openFolder());
         scroll.AddChild(tiles);
 
         VBoxContainer column = new();
@@ -147,7 +148,8 @@ internal sealed class StickerTray
         tray.Visible = false;
         tools.AddChild(tray);
 
-        this.undo = Style.Button("Rub out last sticker", 19, new Rect2(UNDO_LEFT, 16, 190, 36));
+        float undoWidth = Math.Max(190, Style.WidthOf(Phrases.Current.RubOutSticker, 19) + 12);
+        this.undo = Style.Button(Phrases.Current.RubOutSticker, 19, new Rect2(UNDO_LEFT, 16, undoWidth, 36));
         this.undo.Visible = false;
         Style.Listen(this.undo, undo);
         tools.AddChild(this.undo);
@@ -272,8 +274,8 @@ internal sealed class StickerTray
     private void SetRemoving(bool on)
     {
         isRemoving = on;
-        title.Text = on ? "Pick one to remove" : "Stickers";
-        removing.Text = on ? "Done" : "Remove";
+        title.Text = on ? Phrases.Current.PickToRemove : Phrases.Current.Stickers;
+        removing.Text = on ? Phrases.Current.Done : Phrases.Current.Remove;
         removing.Visible = Pictures.Any();
 
         foreach (Button tile in Pictures)
@@ -332,7 +334,7 @@ internal sealed class StickerTray
 
     private Button AddTile(string text, Action<Button> press)
     {
-        Button tile = Style.Button(text, 17, new Rect2(0, 0, TILE, TILE));
+        Button tile = Style.Button(text, Style.SizeFor(text, 17, TILE - 4), new Rect2(0, 0, TILE, TILE));
         tile.FocusMode = ModeFor(PlannerScreen.StepsByFocus);
         Style.PaintTile(tile);
         Style.Listen(tile, () => press(tile));

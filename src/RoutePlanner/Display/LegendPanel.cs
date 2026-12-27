@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.ControllerInput;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 
 using RoutePlanner.Layout;
+using RoutePlanner.Localization;
 using RoutePlanner.Routes;
 
 namespace RoutePlanner.Display;
@@ -67,6 +68,11 @@ internal sealed class LegendPanel
     private const float GAP = 3f;
 
     /// <summary>
+    ///     Room for four lines, which end above the paper's torn edge.
+    /// </summary>
+    private const float HINT_HEIGHT = 114f;
+
+    /// <summary>
     ///     These sizes are for a Steam Deck. It shows them at 67%, or at 74% with the aspect ratio on
     ///     Auto.
     /// </summary>
@@ -95,6 +101,7 @@ internal sealed class LegendPanel
     private readonly Action<Ask?> hover;
     private readonly List<Control> names = [];
     private readonly Dictionary<RoomKind, Dictionary<int, Button>> numbers = [];
+    private readonly Phrases phrases = Phrases.Current;
     private readonly Action<Ask> pick;
     private readonly List<Action> putBack = [];
     private readonly Dictionary<RoomKind, (Control Row, Label Count)> rows = [];
@@ -143,13 +150,23 @@ internal sealed class LegendPanel
 
             status = Add(legend, Style.Text("", NUMBER_SIZE, Style.Blue, new Rect2(LEFT - 12, 91, WIDTH + 24, 30)));
             status.HorizontalAlignment = HorizontalAlignment.Center;
-            this.wholeAct = AddButton(legend, "Whole act", new Rect2(LEFT, 578, 112, 32), wholeAct);
-            this.undo = AddButton(legend, "Undo", new Rect2(LEFT + 120, 578, 71, 32), undo);
-            this.clear = AddButton(legend, "Clear", new Rect2(LEFT + 199, 578, 71, 32), clear);
-            this.draw = AddButton(legend, "", new Rect2(LEFT, 614, 153, 32), draw);
-            this.autoMove = AddButton(legend, "Auto move", new Rect2(LEFT + 161, 614, 109, 32), autoMove);
+            Button[] picking = AddButtons(
+                legend,
+                578,
+                (112, wholeAct, [phrases.WholeAct, phrases.ScrollMap]),
+                (71, undo, [phrases.Undo]),
+                (71, clear, [phrases.Clear])
+            );
+            (this.wholeAct, this.undo, this.clear) = (picking[0], picking[1], picking[2]);
+            Button[] moving = AddButtons(
+                legend,
+                614,
+                (153, draw, [phrases.DrawRoute, phrases.DrawForParty, phrases.RubOutRoute]),
+                (109, autoMove, [phrases.AutoMove])
+            );
+            (this.draw, this.autoMove) = (moving[0], moving[1]);
             // Map Guide puts its settings button in the bottom right corner, under the third line of this.
-            hint = Add(legend, Style.Text("", TEXT_SIZE, Style.Blue, new Rect2(LEFT, 650, WIDTH, 106)));
+            hint = Add(legend, Style.Text("", TEXT_SIZE, Style.Blue, new Rect2(LEFT, 650, WIDTH, HINT_HEIGHT)));
             hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             hint.VerticalAlignment = VerticalAlignment.Top;
         }
@@ -176,7 +193,8 @@ internal sealed class LegendPanel
         {
             (int least, int most) = view.Range(kind);
             bool said = least == most && planner.Picks.CountOf(kind) == least;
-            count.Text = planner.Map.TooManyRoutes || said ? "" : least == most ? $"{least}" : $"{least}–{most}";
+            count.Text = planner.Map.TooManyRoutes || said ? "" :
+                least == most ? $"{least}" : string.Format(phrases.Range, least, most);
             count.AddThemeColorOverride("font_color", Style.CountColor(kind, least, view.WarnsOfElites));
 
             foreach ((int number, Button button) in numbers[kind])
@@ -188,21 +206,23 @@ internal sealed class LegendPanel
         }
 
         int all = planner.Map.Routes.Count;
-        status.Text = planner.Map.TooManyRoutes ? "Too many routes to count" :
-            mode.Preview ? $"Preview: {view.Fitting.Count} of {all} routes" :
-            planner.Picks.Any ? $"{view.Fitting.Count} of {all} routes fit" :
-            all == 1 ? "1 route ahead" : $"{all} routes ahead";
-        wholeAct.Text = mode.WholeAct ? "Scroll map" : "Whole act";
+        status.Text = planner.Map.TooManyRoutes ? phrases.TooManyRoutes :
+            mode.Preview ? string.Format(phrases.Preview, view.Fitting.Count, all) :
+            planner.Picks.Any ? string.Format(phrases.RoutesFit, view.Fitting.Count, all) :
+            Phrases.Count(phrases.RoutesAhead, all);
+        status.AddThemeFontSizeOverride("font_size", Style.SizeFor(status.Text, NUMBER_SIZE, WIDTH + 24));
+        wholeAct.Text = mode.WholeAct ? phrases.ScrollMap : phrases.WholeAct;
         // Without a plan, the pen can only have an older one to rub out.
-        draw.Text = mode.CanDraw && view.Plan is null ? "Rub out route" :
-            mode.InParty ? "Draw for party" : "Draw route";
+        draw.Text = mode.CanDraw && view.Plan is null ? phrases.RubOutRoute :
+            mode.InParty ? phrases.DrawForParty : phrases.DrawRoute;
         draw.Disabled = !mode.CanDraw;
         undo.Disabled = !planner.CanUndo;
         clear.Disabled = !planner.Picks.Any;
         Style.Paint(autoMove, AutoMove.IsOn);
         // The countdown ring on the next room already shows the wait, so a dropped number keeps its message.
         hint.Text = !mode.Moving || planner.Dropped.Count > 0 ? Hint(planner, view, drawn, mode) :
-            mode.ByFocus ? "Moving on. Press left or right on the map to stay." : "Moving on. Click the map to stay.";
+            mode.ByFocus ? phrases.MovingOnByFocus : phrases.MovingOn;
+        ShrinkHint();
 
         // A preview closes some numbers only while it lasts. The focus order waits for it to end.
         if (!mode.Preview)
@@ -258,51 +278,61 @@ internal sealed class LegendPanel
         }
     }
 
-    private static string Hint(Planner planner, RouteView view, IReadOnlySet<Step> drawn, MapMode mode)
+    /// <summary>
+    ///     Gives the hint a smaller size when it has too many lines.
+    /// </summary>
+    private void ShrinkHint()
+    {
+        int size = Style.SizeFor(TEXT_SIZE, Fits);
+        hint.AddThemeFontSizeOverride("font_size", size);
+
+        bool Fits(int smaller)
+        {
+            hint.AddThemeFontSizeOverride("font_size", smaller);
+            return hint.GetMinimumSize().Y <= HINT_HEIGHT;
+        }
+    }
+
+    private string Hint(Planner planner, RouteView view, IReadOnlySet<Step> drawn, MapMode mode)
     {
         List<string> lines = [];
 
         if (mode.Ring is
             { } room)
-        {
-            lines.Add(
-                planner.Picks.Pins.Contains(new Pin(room))
-                    ? "Press the button on the ring to let this room go."
-                    : "Press the button on the ring to keep this room."
-            );
-        }
+            lines.Add(planner.Picks.Pins.Contains(new Pin(room)) ? phrases.LetRoomGo : phrases.KeepRoom);
         else if (planner.Map.FreeTravel)
-            lines.Add("You can fly. Counts start at any next room.");
+            lines.Add(phrases.CanFly);
         else if (view.Locked.Except(drawn).Any())
-            lines.Add("Red: you can’t avoid these elites.");
+            lines.Add(phrases.LockedElites);
 
         if (planner.Dropped.Count > 0)
-            lines.Add($"No route ahead has {string.Join(" or ", planner.Dropped.Select(Name))} any more.");
+        {
+            string dropped
+                = planner.Dropped.Select(Name).Aggregate((all, next) => string.Format(phrases.Or, all, next));
+            lines.Add(string.Format(phrases.NoRouteHas, dropped));
+        }
 
         if (lines.Count == 0 && !planner.Picks.Any)
-        {
-            lines.Add(
-                mode.HasStick ? "Pick a number, or on the map push the right stick up for later rooms." :
-                mode.ByFocus ? "Pick a number to see its routes." : "Press a number, or click a later room to keep it."
-            );
-        }
+            lines.Add(mode.HasStick ? phrases.StartWithStick : mode.ByFocus ? phrases.StartWithFocus : phrases.Start);
         else if (lines.Count == 0 && view.Plan is null)
-            lines.Add($"You can draw a route with {Plan.MOST_SPLITS} splits or fewer left.");
+            lines.Add(string.Format(phrases.FewerSplits, Plan.MOST_SPLITS));
 
         return string.Join("\n", lines);
     }
 
-    private static string Name(Ask ask)
+    private string Name(Ask ask)
     {
-        return ask.Count
-            + ask.Kind switch
+        return Phrases.Count(
+            ask.Kind switch
             {
-                RoomKind.RestSite => ask.Count == 1 ? " rest site" : " rest sites",
-                RoomKind.Elite => ask.Count == 1 ? " elite" : " elites",
-                RoomKind.Shop => ask.Count == 1 ? " shop" : " shops",
-                RoomKind.Unknown => " unknown",
-                _ => ask.Count == 1 ? " enemy" : " enemies",
-            };
+                RoomKind.RestSite => phrases.RestSites,
+                RoomKind.Elite => phrases.Elites,
+                RoomKind.Shop => phrases.Shops,
+                RoomKind.Unknown => phrases.Unknowns,
+                _ => phrases.Enemies,
+            },
+            ask.Count
+        );
     }
 
     /// <summary>
@@ -332,7 +362,7 @@ internal sealed class LegendPanel
                 Button button = Style.Button(
                     $"{ask.Count}",
                     Math.Clamp((int)(width * 0.75f), 18, NUMBER_SIZE),
-                    new Rect2(i * (width + GAP), 43, width, 30)
+                    new Rect2(i * (width + GAP), 43, width, 31)
                 );
                 Style.Listen(button, () => pick(ask));
                 button.MouseEntered += Enter;
@@ -492,11 +522,33 @@ internal sealed class LegendPanel
         return Add(row, Style.Text("", 26, Style.Ink, new Rect2(left, 2, WIDTH - left, 40)));
     }
 
-    private Button AddButton(Control parent, string text, Rect2 place, Action pressed)
+    /// <summary>
+    ///     Adds a row of buttons, each with room for every text that it can show. When those texts don't
+    ///     fit the row, they all shrink.
+    /// </summary>
+    private Button[] AddButtons(Control parent, float top, params (float Width, Action Pressed, string[] Texts)[] row)
     {
-        Button button = Add(parent, Style.Button(text, TEXT_SIZE, place));
-        Style.Listen(button, pressed);
-        return button;
+        // The gap between two buttons, and the least room around a text.
+        const float APART = 8, AROUND = 8;
+        float[] usual = row.Select(its => its.Width).ToArray();
+        int size = Style.SizeFor(TEXT_SIZE, smaller => Needed(smaller).Sum() <= usual.Sum());
+        IReadOnlyList<float> widths = ButtonRow.Widths(usual, Needed(size));
+        Button[] buttons = new Button[row.Length];
+        float left = LEFT;
+
+        for (int i = 0; i < row.Length; i++)
+        {
+            buttons[i] = Add(parent, Style.Button(row[i].Texts[0], size, new Rect2(left, top, widths[i], 32)));
+            Style.Listen(buttons[i], row[i].Pressed);
+            left += widths[i] + APART;
+        }
+
+        return buttons;
+
+        float[] Needed(int textSize)
+        {
+            return row.Select(its => its.Texts.Max(text => Style.WidthOf(text, textSize)) + AROUND).ToArray();
+        }
     }
 
     private T Add<T>(Control parent, T child) where T : Control

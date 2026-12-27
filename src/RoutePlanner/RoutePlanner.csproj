@@ -12,6 +12,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Localization\*.json" LogicalName="Localization.%(Filename).json" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ModPayloadFile Include="$(TargetPath);$(MSBuildProjectDirectory)\RoutePlanner.json" />
   </ItemGroup>
 
