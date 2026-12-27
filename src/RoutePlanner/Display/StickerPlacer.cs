@@ -36,16 +36,17 @@ internal sealed class StickerPlacer
     private const float SPEED = 700;
 
     /// <summary>
-    ///     How long the right stick has to stay on one side before the sticker turns again, and how long
-    ///     each turn takes from then on.
+    ///     How long the right stick has to stay on one side before the sticker turns again, and the time
+    ///     between turns after that.
     /// </summary>
     private const double SECONDS_TO_REPEAT = 0.35;
 
     private const double SECONDS_PER_TURN = 0.1;
 
     /// <summary>
-    ///     The map has no use for these two, which show the piles of cards in a fight. They have a key, a
-    ///     controller button, and a place in the game's settings already.
+    ///     The game's actions for the discard pile and the draw pile turn and flip the sticker here. The map
+    ///     has no use for them, and each already has a key, a controller button, and a place in the game's
+    ///     settings.
     /// </summary>
     private static readonly StringName turnAction = MegaInput.viewDiscardPile;
 
@@ -119,7 +120,7 @@ internal sealed class StickerPlacer
     private Vector2? pressedAt;
 
     /// <summary>
-    ///     How far the strokes reach from the middle, to the side and down.
+    ///     How far the strokes reach from the middle in x and in y, either way.
     /// </summary>
     private Vector2 reach;
 
