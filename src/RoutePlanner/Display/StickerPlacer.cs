@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 
 using RoutePlanner.Layout;
+using RoutePlanner.Localization;
 
 using Place = System.Numerics.Vector2;
 
@@ -142,10 +143,13 @@ internal sealed class StickerPlacer
         Say(
             NControllerManager.Instance?.InputType switch
             {
-                InputType.Controller => "Left stick: move    Right stick: size",
-                InputType.KeyboardOnlyMode =>
-                    $"{KeyFor(MegaInput.select)}: stamp    {KeyFor(MegaInput.cancel)}: cancel",
-                _ => "Click: stamp    Drag: scroll    Wheel: size    Right-click: cancel",
+                InputType.Controller => Phrases.Current.PlaceWithStick,
+                InputType.KeyboardOnlyMode => string.Format(
+                    Phrases.Current.PlaceWithKeys,
+                    KeyFor(MegaInput.select),
+                    KeyFor(MegaInput.cancel)
+                ),
+                _ => Phrases.Current.Place,
             }
         );
         Tick(0);
@@ -250,13 +254,13 @@ internal sealed class StickerPlacer
         if (ready.Count == 0)
         {
             Stop();
-            Say("The planner can’t read that picture.");
+            Say(Phrases.Current.UnreadablePicture);
             return;
         }
 
         strokes = ready;
         int messages = PenMessages.Pack(new Stamp(ready, Place.Zero).Strokes).Count;
-        timeText.Text = $"{messages * PenMessages.SECONDS:0.0} s";
+        timeText.Text = string.Format(Phrases.Current.Seconds, $"{messages * PenMessages.SECONDS:0.0}");
         preview.QueueRedraw();
     }
 

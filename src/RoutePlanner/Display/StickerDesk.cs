@@ -14,6 +14,7 @@ using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
 
 using RoutePlanner.Layout;
+using RoutePlanner.Localization;
 
 using Vector2 = System.Numerics.Vector2;
 
@@ -113,7 +114,7 @@ internal sealed class StickerDesk
                     { } sticker)
                     Pick(sticker);
                 else
-                    placer.Say("Copy a picture first, then paste it here.");
+                    placer.Say(Phrases.Current.CopyFirst);
             }
         );
     }
@@ -232,7 +233,7 @@ internal sealed class StickerDesk
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Log.Warn($"[RoutePlanner] Can't use the sticker folder: {ex}");
-            placer.Say("The planner can’t open its sticker folder.");
+            placer.Say(Phrases.Current.NoFolder);
         }
     }
 
@@ -257,7 +258,7 @@ internal sealed class StickerDesk
         bool gone = StickerShelf.Remove(sticker);
 
         if (!gone)
-            placer.Say("The planner can’t move that picture to the recycle bin.");
+            placer.Say(Phrases.Current.NoRecycleBin);
 
         return gone;
     }

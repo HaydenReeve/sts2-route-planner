@@ -5,6 +5,8 @@ using System.Linq;
 using Godot;
 
 using MegaCrit.Sts2.Core.ControllerInput;
+using MegaCrit.Sts2.Core.Localization;
+using MegaCrit.Sts2.Core.Localization.Fonts;
 using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 
@@ -24,6 +26,11 @@ internal static class Style
     ///     A count of this many elites or more is red.
     /// </summary>
     public const int DANGEROUS_ELITES = 3;
+
+    /// <summary>
+    ///     The smallest size that a text can shrink to when its place is narrow.
+    /// </summary>
+    private const int SMALLEST_TEXT = 14;
 
     public static readonly Color Ink = new("15293e");
     public static readonly Color Blue = new("294667");
@@ -47,7 +54,11 @@ internal static class Style
 
     private static Font? font;
 
-    private static Font Font => font ??= GD.Load<Font>("res://themes/kreon_bold_glyph_space_one.tres");
+    /// <summary>
+    ///     The game has another font for each language whose letters this one lacks.
+    /// </summary>
+    private static Font Font => FontManager.GetSubstituteFont(LocManager.Instance.Language, FontType.Bold)
+        ?? (font ??= GD.Load<Font>("res://themes/kreon_bold_glyph_space_one.tres"));
 
     public static RoomKind? KindOf(MapPointType type)
     {
@@ -87,9 +98,7 @@ internal static class Style
         label.AddThemeFontOverride("font", Font);
         label.AddThemeFontSizeOverride("font_size", size);
         label.AddThemeColorOverride("font_color", color);
-        // The font sets a smallest size, so this comes after it.
-        label.Position = place.Position;
-        label.Size = place.Size;
+        Put(label, place);
         return label;
     }
 
@@ -107,7 +116,8 @@ internal static class Style
 
         for (int i = 0; i < lines.Length; i++)
         {
-            Label label = Text(lines[i], 18, Colors.White, new Rect2(0, i * height, place.Size.X, height));
+            int size = SizeFor(lines[i], 18, place.Size.X - 6);
+            Label label = Text(lines[i], size, Colors.White, new Rect2(0, i * height, place.Size.X, height));
             label.HorizontalAlignment = HorizontalAlignment.Center;
             panel.AddChild(label);
         }
@@ -142,9 +152,7 @@ internal static class Style
         Button button = new()
         {
             Text = text,
-            Position = place.Position,
             CustomMinimumSize = place.Size,
-            Size = place.Size,
             // A mouse click would take the focus. Only a controller or the direction keys need it.
             FocusMode = Control.FocusModeEnum.None,
         };
@@ -152,8 +160,34 @@ internal static class Style
         button.AddThemeFontSizeOverride("font_size", size);
         button.AddThemeColorOverride("font_disabled_color", new Color(Ink, 0.45f));
         button.AddThemeStyleboxOverride("disabled", new StyleBoxEmpty());
+        Put(button, place);
         Paint(button, false);
         return button;
+    }
+
+    public static float WidthOf(string text, int size)
+    {
+        return Font.GetMultilineStringSize(text, HorizontalAlignment.Left, -1, size).X;
+    }
+
+    /// <summary>
+    ///     Returns the largest size that fits a text into a width, up to <paramref name="size"/>, or the
+    ///     smallest one.
+    /// </summary>
+    public static int SizeFor(string text, int size, float width)
+    {
+        return SizeFor(size, smaller => WidthOf(text, smaller) <= width);
+    }
+
+    /// <summary>
+    ///     Returns the largest size that fits, up to <paramref name="size"/>, or the smallest one.
+    /// </summary>
+    public static int SizeFor(int size, Func<int, bool> fits)
+    {
+        while (size > SMALLEST_TEXT && !fits(size))
+            size--;
+
+        return size;
     }
 
     /// <summary>
@@ -277,6 +311,16 @@ internal static class Style
 
         foreach (IReadOnlyList<Numerics.Vector2> stroke in strokes)
             canvas.DrawPolyline(stroke.Select(place => place.ToGodot() * scale).ToArray(), color, WIDTH * scale, true);
+    }
+
+    /// <summary>
+    ///     Before a control is on the screen, it measures its text in Godot's own font. Its position and
+    ///     size would keep that width, and the offsets don't.
+    /// </summary>
+    private static void Put(Control control, Rect2 place)
+    {
+        (control.OffsetLeft, control.OffsetTop) = (place.Position.X, place.Position.Y);
+        (control.OffsetRight, control.OffsetBottom) = (place.End.X, place.End.Y);
     }
 
     private static StyleBoxFlat Box(Color fill, Color? border = null, int thick = 2)
