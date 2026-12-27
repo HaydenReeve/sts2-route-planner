@@ -19,8 +19,8 @@ public readonly record struct Stop(float X, bool IsOpen)
 }
 
 /// <summary>
-///     Where each direction leads in the legend. It passes over the stops that aren't open. Every row
-///     has at least one that is.
+///     Where each direction leads in the legend. It passes over the stops that aren't open, and over a
+///     row where none is.
 /// </summary>
 public sealed class FocusOrder(IReadOnlyList<IReadOnlyList<Stop>> rows)
 {
@@ -29,7 +29,7 @@ public sealed class FocusOrder(IReadOnlyList<IReadOnlyList<Stop>> rows)
     /// </summary>
     public (int Row, int Stop) Up(int row, int stop)
     {
-        return Nearest(((row + rows.Count) - 1) % rows.Count, rows[row][stop].X);
+        return Nearest(row, stop, -1);
     }
 
     /// <summary>
@@ -37,7 +37,7 @@ public sealed class FocusOrder(IReadOnlyList<IReadOnlyList<Stop>> rows)
     /// </summary>
     public (int Row, int Stop) Down(int row, int stop)
     {
-        return Nearest((row + 1) % rows.Count, rows[row][stop].X);
+        return Nearest(row, stop, 1);
     }
 
     /// <summary>
@@ -56,10 +56,13 @@ public sealed class FocusOrder(IReadOnlyList<IReadOnlyList<Stop>> rows)
         return Along(row, stop, 1) ?? stop;
     }
 
-    private (int Row, int Stop) Nearest(int row, float x)
+    private (int Row, int Stop) Nearest(int row, int stop, int way)
     {
-        IEnumerable<int> open = Enumerable.Range(0, rows[row].Count).Where(at => rows[row][at].IsOpen);
-        return (row, open.MinBy(at => Math.Abs(rows[row][at].X - x)));
+        int to = Enumerable.Range(1, rows.Count)
+            .Select(away => (row + rows.Count + (way * away)) % rows.Count)
+            .First(at => rows[at].Any(its => its.IsOpen));
+        IEnumerable<int> open = Enumerable.Range(0, rows[to].Count).Where(at => rows[to][at].IsOpen);
+        return (to, open.MinBy(at => Math.Abs(rows[to][at].X - rows[row][stop].X)));
     }
 
     private int? Along(int row, int stop, int way)
