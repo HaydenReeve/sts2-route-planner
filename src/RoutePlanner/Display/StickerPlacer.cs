@@ -44,9 +44,9 @@ internal sealed class StickerPlacer
     private const double SECONDS_PER_TURN = 0.1;
 
     /// <summary>
-    ///     The game's actions for the discard pile and the draw pile turn and flip the sticker here. The map
-    ///     has no use for them, and each already has a key, a controller button, and a place in the game's
-    ///     settings.
+    ///     The game's actions for the discard pile and the draw pile turn and flip the sticker here. The
+    ///     map has no use for them, and each already has a key, a controller button, and a place in the
+    ///     game's settings.
     /// </summary>
     private static readonly StringName turnAction = MegaInput.viewDiscardPile;
 
