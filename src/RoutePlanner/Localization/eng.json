@@ -41,9 +41,10 @@
   "NoFolder": "The planner can’t open its sticker folder.",
   "NoRecycleBin": "The planner can’t move that picture to the recycle bin.",
   "UnreadablePicture": "The planner can’t read that picture.",
-  "PlaceWithStick": "Left stick: move    Right stick: size",
-  "PlaceWithKeys": "{0}: stamp    {1}: cancel",
-  "Place": "Click: stamp    Drag: scroll    Wheel: size    Right-click: cancel",
+  "PlaceWithStick": "Left stick: move    Right stick: size, turn",
+  "PlaceWithKeys": "{0}: stamp    {1}: turn    {2}: flip    {3}: cancel",
+  "Place": "Click: stamp    Drag: scroll    Wheel: size    Shift+wheel: turn    {0}: flip    Right-click: cancel",
+  "Flip": "flip",
   "Seconds": "{0} s",
   "Range": "{0}–{1}"
 }

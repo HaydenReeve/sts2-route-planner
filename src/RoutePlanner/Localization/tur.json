@@ -41,9 +41,10 @@
   "NoFolder": "Çıkartma klasörü açılamıyor.",
   "NoRecycleBin": "Bu resim geri dönüşüm kutusuna taşınamıyor.",
   "UnreadablePicture": "Bu resim okunamıyor.",
-  "PlaceWithStick": "Sol çubuk: taşı    Sağ çubuk: boyut",
-  "PlaceWithKeys": "{0}: bas    {1}: iptal",
-  "Place": "Tıkla: bas    Sürükle: kaydır    Tekerlek: boyut    Sağ tık: iptal",
+  "PlaceWithStick": "Sol çubuk: taşı    Sağ çubuk: boyut, döndür",
+  "PlaceWithKeys": "{0}: koy    {1}: döndür    {2}: aynala    {3}: iptal",
+  "Place": "Tıkla: koy    Sürükle: kaydır    Tekerlek: boyut    Shift+tekerlek: döndür    {0}: aynala    Sağ tık: iptal",
+  "Flip": "aynala",
   "Seconds": "{0} sn",
   "Range": "{0}–{1}"
 }

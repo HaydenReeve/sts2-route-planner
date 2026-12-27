@@ -41,9 +41,10 @@
   "NoFolder": "No se puede abrir la carpeta de calcomanías.",
   "NoRecycleBin": "No se puede mover esa imagen a la papelera de reciclaje.",
   "UnreadablePicture": "No se puede leer esa imagen.",
-  "PlaceWithStick": "Stick izquierdo: mover    Stick derecho: tamaño",
-  "PlaceWithKeys": "{0}: estampar    {1}: cancelar",
-  "Place": "Clic: estampar    Arrastrar: mover el mapa    Rueda: tamaño    Clic derecho: cancelar",
+  "PlaceWithStick": "Stick izquierdo: mover    Stick derecho: tamaño, giro",
+  "PlaceWithKeys": "{0}: estampar    {1}: girar    {2}: voltear    {3}: cancelar",
+  "Place": "Clic: estampar    Arrastrar: mover el mapa    Rueda: tamaño    Mayús+rueda: girar    {0}: voltear    Clic derecho: cancelar",
+  "Flip": "voltear",
   "Seconds": "{0} s",
   "Range": "{0}–{1}"
 }

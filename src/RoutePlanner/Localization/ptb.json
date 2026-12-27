@@ -41,9 +41,10 @@
   "NoFolder": "Não foi possível abrir a pasta de adesivos.",
   "NoRecycleBin": "Não foi possível mover essa imagem para a lixeira.",
   "UnreadablePicture": "Não foi possível ler essa imagem.",
-  "PlaceWithStick": "Analógico esquerdo: mover    Analógico direito: tamanho",
-  "PlaceWithKeys": "{0}: carimbar    {1}: cancelar",
-  "Place": "Clique: carimbar    Arrastar: rolar    Roda: tamanho    Clique direito: cancelar",
+  "PlaceWithStick": "Analógico esquerdo: mover    Analógico direito: tamanho, giro",
+  "PlaceWithKeys": "{0}: carimbar    {1}: girar    {2}: espelhar    {3}: cancelar",
+  "Place": "Clique: carimbar    Arrastar: rolar    Roda: tamanho    Shift+roda: girar    {0}: espelhar    Clique direito: cancelar",
+  "Flip": "espelhar",
   "Seconds": "{0} s",
   "Range": "{0}–{1}"
 }

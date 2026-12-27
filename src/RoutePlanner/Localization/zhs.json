@@ -41,9 +41,10 @@
   "NoFolder": "无法打开贴纸文件夹。",
   "NoRecycleBin": "无法将该图片移到回收站。",
   "UnreadablePicture": "无法读取该图片。",
-  "PlaceWithStick": "左摇杆：移动    右摇杆：大小",
-  "PlaceWithKeys": "{0}：盖印    {1}：取消",
-  "Place": "点击：盖印    拖动：滚动地图    滚轮：大小    右键：取消",
+  "PlaceWithStick": "左摇杆：移动    右摇杆：大小、旋转",
+  "PlaceWithKeys": "{0}：放置    {1}：旋转    {2}：翻转    {3}：取消",
+  "Place": "点击：放置    拖动：滚动地图    滚轮：大小    Shift+滚轮：旋转    {0}：翻转    右键：取消",
+  "Flip": "翻转",
   "Seconds": "{0}秒",
   "Range": "{0}–{1}"
 }

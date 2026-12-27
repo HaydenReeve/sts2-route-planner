@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 using Godot;
 
@@ -22,6 +23,7 @@ namespace RoutePlanner.Display;
 internal sealed class StickerPlacer
 {
     private const int FIRST_SIZE = 3;
+    private const int HINT_TEXT = 19;
 
     /// <summary>
     ///     How long a message stays when nothing follows the mouse.
@@ -34,6 +36,23 @@ internal sealed class StickerPlacer
     private const float SPEED = 700;
 
     /// <summary>
+    ///     How long the right stick has to stay on one side before the sticker turns again, and the time
+    ///     between turns after that.
+    /// </summary>
+    private const double SECONDS_TO_REPEAT = 0.35;
+
+    private const double SECONDS_PER_TURN = 0.1;
+
+    /// <summary>
+    ///     The game's actions for the discard pile and the draw pile turn and flip the sticker here. The
+    ///     map has no use for them, and each already has a key, a controller button, and a place in the
+    ///     game's settings.
+    /// </summary>
+    private static readonly StringName turnAction = MegaInput.viewDiscardPile;
+
+    private static readonly StringName flipAction = MegaInput.viewDrawPile;
+
+    /// <summary>
     ///     The longer side of the sticker, in the map's own units. A room's picture is about 70 wide.
     /// </summary>
     private static readonly int[] sizes = [80, 110, 140, 170, 210, 260, 320];
@@ -41,8 +60,21 @@ internal sealed class StickerPlacer
     private readonly WholeActView act;
     private readonly Control cover = new() { Name = "RoutePlannerStickerCover", Visible = false };
     private readonly NMapDrawings drawings;
-    private readonly PanelContainer hint;
-    private readonly Label hintText;
+    private readonly Action flip;
+
+    /// <summary>
+    ///     The controller's button that flips the sticker, inside the hint.
+    /// </summary>
+    private readonly TextureRect flipIcon = new()
+    {
+        ExpandMode = TextureRect.ExpandModeEnum.FitWidthProportional,
+        MouseFilter = Control.MouseFilterEnum.Ignore,
+        CustomMinimumSize = new Vector2(28, 28),
+    };
+
+    private readonly Label flipText = Style.Text("", HINT_TEXT, Style.Cream, new Rect2());
+    private readonly PanelContainer hint = Style.Sheet(8);
+    private readonly Label hintText = Style.Text("", HINT_TEXT, Style.Cream, new Rect2());
 
     /// <summary>
     ///     A <see cref="Node2D"/>, because it takes on the place and the size of the map.
@@ -64,6 +96,7 @@ internal sealed class StickerPlacer
     private readonly Action<IReadOnlyList<IReadOnlyList<Place>>, Place> stamp;
     private readonly PanelContainer time;
     private readonly Label timeText;
+    private readonly Action turn;
 
     /// <summary>
     ///     The middle of the sticker, on the cover.
@@ -74,17 +107,35 @@ internal sealed class StickerPlacer
     private Color pen;
 
     /// <summary>
+    ///     The strokes of the picture before the player turns or flips it. They keep the last size until
+    ///     the new one is ready.
+    /// </summary>
+    private IReadOnlyList<IReadOnlyList<Place>> picture = [];
+
+    private Pose pose;
+
+    /// <summary>
     ///     Where the mouse went down, while it is down. The game drags the map from there.
     /// </summary>
     private Vector2? pressedAt;
 
+    /// <summary>
+    ///     How far the strokes reach from the middle in x and in y, either way.
+    /// </summary>
+    private Vector2 reach;
+
     private int size = FIRST_SIZE;
     private Sticker? sticker;
 
-    /// <summary>
-    ///     The strokes that follow the mouse. They keep the last size until the new one is ready.
-    /// </summary>
+    /// <summary>The strokes that follow the mouse.</summary>
     private IReadOnlyList<IReadOnlyList<Place>> strokes = [];
+
+    /// <summary>
+    ///     The side that the right stick is on, and the seconds until it turns the sticker again.
+    /// </summary>
+    private int turnSide;
+
+    private double turnWait;
 
     public bool IsOn => sticker is not null;
 
@@ -104,7 +155,8 @@ internal sealed class StickerPlacer
         (this.screen, this.act, this.stamp) = (screen, act, stamp);
         drawings = screen.Drawings;
         (time, timeText) = Style.Note(18);
-        (hint, hintText) = Style.Note(19);
+        turn = () => Guard.Run(() => Turn(1));
+        flip = () => Guard.Run(() => Lay(pose.Flip()));
 
         screen.AddChild(cover);
         // The sidebar and the pen buttons stay in reach.
@@ -121,6 +173,12 @@ internal sealed class StickerPlacer
         cover.AddChild(select);
         preview.Draw += () => Guard.Run(() => Style.DrawPen(preview, strokes, new Color(pen, 0.55f), 1));
 
+        HBoxContainer row = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
+        row.AddChild(hintText);
+        row.AddChild(flipIcon);
+        row.AddChild(flipText);
+        hint.AddChild(row);
+        hint.MouseFilter = Control.MouseFilterEnum.Ignore;
         screen.AddChild(hint);
         hint.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.CenterTop);
         (hint.OffsetTop, hint.GrowHorizontal) = (100, Control.GrowDirection.Both);
@@ -129,7 +187,8 @@ internal sealed class StickerPlacer
 
     public void Start(Sticker its, Color color)
     {
-        (sticker, pen, strokes, size) = (its, color, [], FIRST_SIZE);
+        (sticker, pen, picture, strokes) = (its, color, [], []);
+        (size, pose, turnSide) = (FIRST_SIZE, default(Pose), 0);
         cover.Visible = true;
         cover.FocusMode = PlannerScreen.StepsByFocus ? Control.FocusModeEnum.All : Control.FocusModeEnum.None;
         middle = cover.Size / 2;
@@ -147,11 +206,18 @@ internal sealed class StickerPlacer
                 InputType.KeyboardOnlyMode => string.Format(
                     Phrases.Current.PlaceWithKeys,
                     KeyFor(MegaInput.select),
+                    KeyFor(turnAction),
+                    KeyFor(flipAction),
                     KeyFor(MegaInput.cancel)
                 ),
-                _ => Phrases.Current.Place,
-            }
+                _ => string.Format(Phrases.Current.Place, KeyFor(flipAction)),
+            },
+            NControllerManager.Instance?.InputType == InputType.Controller
+                ? NInputManager.Instance?.GetHotkeyIcon(flipAction)
+                : null
         );
+        NHotkeyManager.Instance?.PushHotkeyPressedBinding(turnAction, cover, turn);
+        NHotkeyManager.Instance?.PushHotkeyPressedBinding(flipAction, cover, flip);
         Tick(0);
     }
 
@@ -168,16 +234,26 @@ internal sealed class StickerPlacer
             screen._GuiInput(release);
         }
 
-        (sticker, strokes, pressedAt) = (null, [], null);
+        _ = NHotkeyManager.Instance?.RemoveHotkeyPressedBinding(turnAction, cover, turn);
+        _ = NHotkeyManager.Instance?.RemoveHotkeyPressedBinding(flipAction, cover, flip);
+        (sticker, picture, strokes, pressedAt) = (null, [], [], null);
         (cover.Visible, hint.Visible, noticeLeft) = (false, false, 0);
     }
 
     /// <summary>
     ///     Shows a short message at the top of the map.
     /// </summary>
-    public void Say(string text)
+    /// <param name="text">The message.</param>
+    /// <param name="flipButton">
+    ///     The button that flips the sticker, which the message then ends with.
+    /// </param>
+    public void Say(string text, Texture2D? flipButton = null)
     {
-        (hintText.Text, hint.Visible, noticeLeft) = (text, true, SECONDS_PER_NOTICE);
+        // The spaces set the button apart, like the other parts of the message.
+        hintText.Text = flipButton is null ? text : text + "    ";
+        (hint.Visible, noticeLeft) = (true, SECONDS_PER_NOTICE);
+        (flipIcon.Texture, flipText.Text) = (flipButton, Phrases.Current.Flip);
+        flipIcon.Visible = flipText.Visible = flipButton is not null;
     }
 
     /// <summary>
@@ -202,7 +278,7 @@ internal sealed class StickerPlacer
 
         if (sticker.At(sizes[size], true) is
                 { } ready
-            && !ReferenceEquals(ready, strokes))
+            && (ready.Count == 0 || !ReferenceEquals(ready, picture)))
             Take(ready);
 
         if (PlannerScreen.StepsByFocus)
@@ -213,7 +289,7 @@ internal sealed class StickerPlacer
         Transform2D map = cover.GetGlobalTransform().AffineInverse() * drawings.GetGlobalTransform();
         preview.Transform = new Transform2D(map.X, map.Y, middle);
         time.Visible = select.Visible = strokes.Count > 0;
-        Vector2 corner = (new Vector2(map.X.Length(), map.Y.Length()) * sizes[size]) / 2;
+        Vector2 corner = new Vector2(map.X.Length(), map.Y.Length()) * reach;
         time.Position = middle + new Vector2(corner.X, -corner.Y);
         select.Position = (middle + corner) - (select.Size / 2);
     }
@@ -247,6 +323,16 @@ internal sealed class StickerPlacer
         Vector2 wanted = middle + (way * SPEED * delta);
         middle = wanted.Clamp(Vector2.Zero, cover.Size);
         act.ScrollBy(middle.Y - wanted.Y);
+
+        int side = Math.Sign(Input.GetAxis(MegaInput.altLeft, MegaInput.altRight));
+        bool isNew = side != turnSide;
+        (turnSide, turnWait) = (side, isNew ? 0 : turnWait - delta);
+
+        if (side == 0 || turnWait > 0)
+            return;
+
+        turnWait = isNew ? SECONDS_TO_REPEAT : SECONDS_PER_TURN;
+        Turn(side);
     }
 
     private void Take(IReadOnlyList<IReadOnlyList<Place>> ready)
@@ -258,9 +344,25 @@ internal sealed class StickerPlacer
             return;
         }
 
-        strokes = ready;
+        picture = ready;
         int messages = PenMessages.Pack(new Stamp(ready, Place.Zero).Strokes).Count;
         timeText.Text = string.Format(Phrases.Current.Seconds, $"{messages * PenMessages.SECONDS:0.0}");
+        Lay(pose);
+    }
+
+    private void Turn(int by)
+    {
+        Lay(pose.Turn(by));
+    }
+
+    private void Lay(Pose its)
+    {
+        pose = its;
+        strokes = pose.Lay(picture);
+        reach = strokes
+            .SelectMany(stroke => stroke)
+            .Aggregate(Place.Zero, (far, place) => Place.Max(far, Place.Abs(place)))
+            .ToGodot();
         preview.QueueRedraw();
     }
 
@@ -301,6 +403,15 @@ internal sealed class StickerPlacer
     {
         switch (click.ButtonIndex)
         {
+            // On macOS, Shift makes the wheel scroll sideways.
+            case MouseButton.WheelUp or MouseButton.WheelLeft when click.Pressed && click.ShiftPressed:
+                Turn(-1);
+                break;
+
+            case MouseButton.WheelDown or MouseButton.WheelRight when click.Pressed && click.ShiftPressed:
+                Turn(1);
+                break;
+
             case MouseButton.WheelUp when click.Pressed:
                 Resize(1);
                 break;
