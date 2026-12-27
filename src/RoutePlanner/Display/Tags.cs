@@ -22,9 +22,6 @@ internal sealed class Tags
     private const float HEIGHT = 36f;
     private const float CAP_HEIGHT = 24f;
 
-    /// <summary>Half the width of the parchment.</summary>
-    private const float HALF_MAP = 610f;
-
     private readonly WholeActView act;
 
     /// <summary>
@@ -161,7 +158,7 @@ internal sealed class Tags
     /// <summary>Sets out what the tags keep clear of.</summary>
     private TagPlacer Avoid(MapNodes nodes, RouteView view)
     {
-        TagPlacer placer = new((screen.Size.X / 2) - HALF_MAP, (screen.Size.X / 2) + HALF_MAP);
+        TagPlacer placer = TagPlacer.For(screen.Size.X);
 
         foreach ((Spot spot, NMapPoint point) in nodes.Points)
         {

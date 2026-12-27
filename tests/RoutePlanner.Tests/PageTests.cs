@@ -14,7 +14,7 @@ namespace RoutePlanner.Tests;
 
 /// <summary>
 ///     Plays recorded picks on real act maps, and expects the recorded answers. They come from a
-///     prototype that counts routes with its own code. <c>page.json</c> holds three maps, and
+///     prototype that counts routes with its own code. <c>page.json</c> contains three maps, and
 ///     <c>ROUTE_PLANNER_PAGE</c> names another recording to use in its place.
 /// </summary>
 public sealed class PageTests

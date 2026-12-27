@@ -67,7 +67,7 @@ public sealed class RouteView
         if (hoveredRoom is
                 { } hovered
             && fitting.Any(route => route.Rooms.Contains(hovered)))
-            fitting.RemoveAll(route => !route.Rooms.Contains(hovered));
+            _ = fitting.RemoveAll(route => !route.Rooms.Contains(hovered));
 
         Fitting = fitting;
 
@@ -102,7 +102,7 @@ public sealed class RouteView
                 continue;
 
             locks.Add(new Lock(step, elites));
-            locked.Add(step);
+            _ = locked.Add(step);
             locked.UnionWith(way.Zip(way.Skip(1), (from, to) => new Step(from, to)));
         }
 

@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 using Godot;
 
+using MegaCrit.Sts2.Core.ControllerInput;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 
 using RoutePlanner.Layout;
@@ -27,6 +30,7 @@ internal sealed class PlannerScreen
     private readonly LegendPanel legend;
     private readonly RouteLines lines;
     private readonly RoutePen pen;
+    private readonly StickRing ring;
     private readonly NMapScreen screen;
     private readonly NMapShareButton share;
     private readonly StickerDesk stickers;
@@ -45,6 +49,12 @@ internal sealed class PlannerScreen
     private Planner? planner;
     private Vector2 pressedAt;
     private bool steppedAside;
+
+    /// <summary>
+    ///     Whether the ring took the last press of the select button.
+    /// </summary>
+    private bool tookSelect;
+
     private RouteView? view;
     private int visited;
 
@@ -61,6 +71,8 @@ internal sealed class PlannerScreen
     ///     Whether the planner holds the pen, and already gives the right places.
     /// </summary>
     public bool HoldsPen => pen.IsDown || stickers.IsDrawing;
+
+    public static bool StepsByFocus => NControllerManager.Instance?.IsUsingDirectionalNavigation == true;
 
     private bool IsDrawing => screen.Drawings.GetLocalDrawingMode() != DrawingMode.None;
 
@@ -92,6 +104,7 @@ internal sealed class PlannerScreen
         tags = new Tags(screen, act, Take);
         autoMove = new AutoMove(screen, act);
         stickers = new StickerDesk(screen);
+        ring = new StickRing(screen, act);
     }
 
     /// <summary>
@@ -110,6 +123,7 @@ internal sealed class PlannerScreen
         autoMove.Forget();
         act.Forget();
         lines.Forget();
+        ring.Forget();
     }
 
     /// <summary>
@@ -194,13 +208,96 @@ internal sealed class PlannerScreen
     ///     Hears every press while the map is open. Before there is one way to go, a press on the map is
     ///     how the player picks it.
     /// </summary>
-    /// <param name="leftClick">
-    ///     Whether it is a click that can press a button in the sidebar.
-    /// </param>
-    public void OnPressed(bool leftClick)
+    public void OnPressed(InputEvent press)
     {
-        if (nodes is not null && onlyNext is not null)
-            autoMove.OnPressed(Place(nodes), leftClick && legend.HasMouse());
+        // The game turns each controller button into an action of its own, and the map hears both.
+        if (press is InputEventAction sent && Controller.AllControllerInputs.Contains(sent.Action))
+            return;
+
+        OnPressed(
+            press switch
+            {
+                InputEventMouseButton click => click.ButtonIndex == MouseButton.Left && legend.HasMouse(),
+                InputEventAction action => StepsByFocus && legend.Takes(action.Action),
+                _ => false,
+            }
+        );
+    }
+
+    /// <summary>
+    ///     Moves the ring for the right stick, and puts it away for the left stick or the D-pad. While it
+    ///     shows, the select button keeps the room inside it or lets it go. The game must not hear that
+    ///     press or its release, because the game could enter the room in focus.
+    /// </summary>
+    /// <returns>Whether the game must not hear this.</returns>
+    public bool Takes(InputEvent input)
+    {
+        if (input.IsActionPressed(MegaInput.select))
+        {
+            Spot? room = ring.CanShow ? ring.Room : null;
+            tookSelect = room is not null;
+
+            // This guard keeps an error from passing the press on to the game.
+            if (room is
+                { } kept)
+                Guard.Run(() => Change(() => planner!.Toggle(kept)));
+
+            return tookSelect;
+        }
+
+        // The button can come up after the ring has gone.
+        if (input.IsActionReleased(MegaInput.select))
+            return tookSelect;
+
+        if (!ring.CanShow)
+            return false;
+
+        if (StickRing.PushOf(input) is
+            { } push)
+            MoveRing(push);
+        else if (ring.Room is not null && NInputManager.directionalInputs.Any(step => input.IsActionPressed(step)))
+            PutRingAway();
+
+        return false;
+    }
+
+    /// <summary>
+    ///     Hears the player change between the mouse, a controller, and the direction keys. The map
+    ///     doesn't hear the press that does it.
+    /// </summary>
+    public void OnControlModeChanged()
+    {
+        if (StepsByFocus)
+            OnPressed(false);
+
+        // A preview skips the update of which buttons accept the focus.
+        hoveredAsk = null;
+        Show();
+    }
+
+    /// <summary>
+    ///     Copies where left leads from the game's rows to the planner's buttons. The game sets it each
+    ///     time the focus enters the legend.
+    /// </summary>
+    public void OnLegendEntered()
+    {
+        Show();
+    }
+
+    /// <summary>
+    ///     Moves the focus from the planner's buttons back to the map. The game does the same for its own
+    ///     rows.
+    /// </summary>
+    /// <returns>
+    ///     Whether one of the buttons had the focus.
+    /// </returns>
+    public bool LeaveLegend()
+    {
+        if (!legend.HasFocusOnButton())
+            return false;
+
+        screen.DefaultFocusedControl.TryGrabFocus();
+        return true;
     }
 
     /// <summary>
@@ -216,6 +313,9 @@ internal sealed class PlannerScreen
     {
         if (nodes is null)
             return;
+
+        if (ring.Room is not null && !ring.CanShow)
+            PutRingAway();
 
         if (pen.Tick(delta))
             ShowDrawing();
@@ -254,6 +354,7 @@ internal sealed class PlannerScreen
             return;
 
         lines.Redraw();
+        ring.Redraw();
         tags.Show(nodes, view!, true);
     }
 
@@ -281,9 +382,11 @@ internal sealed class PlannerScreen
         if (!GodotObject.IsInstanceValid(screen))
             return;
 
+        _ = LeaveLegend();
         act.Leave();
         lines.Remove();
         autoMove.Remove();
+        ring.Remove();
         tags.Remove();
         legend.Remove();
         stickers.Remove();
@@ -295,6 +398,12 @@ internal sealed class PlannerScreen
     private object Place(MapNodes its)
     {
         return (its.Act, visited);
+    }
+
+    private void OnPressed(bool planning)
+    {
+        if (nodes is not null && onlyNext is not null)
+            autoMove.OnPressed(Place(nodes), planning);
     }
 
     private void Refresh()
@@ -315,6 +424,9 @@ internal sealed class PlannerScreen
             pen.OnMoved(nodes.Map.Here);
 
         onlyNext = planner.OnlyNext;
+        // A new map replaces every number, and the hovered one with them.
+        hoveredAsk = null;
+        ring.Hide();
         Show();
     }
 
@@ -370,16 +482,55 @@ internal sealed class PlannerScreen
         // A controller always has a room in focus, and a hover on the scrolling map would light it on every drag.
         if (room is
                 { } spot
-            && (!act.Shown
-                || IsDrawing
-                || planner?.Map.IsAhead(spot) != true
-                || NControllerManager.Instance?.IsUsingDirectionalNavigation == true))
+            && (!act.Shown || IsDrawing || planner?.Map.IsAhead(spot) != true || StepsByFocus))
             room = null;
 
         if (hoveredRoom == room)
             return;
 
         hoveredRoom = room;
+        Show();
+    }
+
+    /// <summary>
+    ///     Moves the ring to the next room in one direction. Down from the lowest later room puts the ring
+    ///     away, and focuses the room below if the player can enter it.
+    /// </summary>
+    private void MoveRing(Push push)
+    {
+        if (nodes is null || planner is null || (ring.Room is null && ring.IsRoomPressed))
+            return;
+
+        Spot from = ring.Room
+            ?? (ring.Focused is
+                { } focused
+                ? MapNodes.At(focused.Point.coord)
+                : planner.Map.Here);
+
+        if (planner.Map.Beside(from, push, planner.Look().LitRooms) is not
+                { } room
+            || !nodes.Points.TryGetValue(room, out NMapPoint? point))
+            return;
+
+        if (point is NNormalMapPoint && !point.IsEnabled && planner.Map.IsAhead(room))
+        {
+            ring.Show(point);
+            act.ScrollTo(room.Row);
+            Show();
+        }
+        else if (ring.Room is not null && push == Push.Down)
+        {
+            if (point.IsEnabled)
+                point.TryGrabFocus();
+
+            act.ScrollTo(room.Row);
+            PutRingAway();
+        }
+    }
+
+    private void PutRingAway()
+    {
+        ring.Hide();
         Show();
     }
 
@@ -395,8 +546,8 @@ internal sealed class PlannerScreen
                 { } ask
             && planner.Picks.CountOf(ask.Kind) != ask.Count)
             view = planner.LookAt(ask);
-        else if (hoveredRoom is
-                     { } room
+        else if ((ring.Room ?? hoveredRoom) is
+                 { } room
                  && !planner.Picks.Pins.Contains(new Pin(room)))
             view = planner.LookAt(room);
         else
@@ -414,7 +565,10 @@ internal sealed class PlannerScreen
                 wantsWholeAct,
                 !preview && !pen.HasMore && missing.Strokes.Count > 0,
                 autoMove.IsWaiting,
-                nodes.InParty
+                nodes.InParty,
+                StepsByFocus,
+                NControllerManager.Instance?.InputType == InputType.Controller,
+                ring.Room
             )
         );
     }

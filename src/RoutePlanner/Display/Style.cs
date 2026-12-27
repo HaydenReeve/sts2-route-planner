@@ -28,6 +28,7 @@ internal static class Style
     public static readonly Color Cream = new("fffaec");
     public static readonly Color EliteHalo = new("c41814");
     public static readonly Color Pinned = new("185caa");
+    public static readonly Color Gold = new("f0b13c");
     private static readonly Color paper = new("d5e8ea");
     private static readonly Color parchment = new("b69a72");
     private static readonly Color night = new("070a10ee");
@@ -141,7 +142,7 @@ internal static class Style
             Position = place.Position,
             CustomMinimumSize = place.Size,
             Size = place.Size,
-            // The map keeps the keyboard and controller focus.
+            // A mouse click would take the focus. Only a controller or the direction keys need it.
             FocusMode = Control.FocusModeEnum.None,
         };
         button.AddThemeFontOverride("font", Font);
@@ -160,12 +161,14 @@ internal static class Style
         foreach (string name in new[]
                  {
                      "font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color",
+                     "font_focus_color",
                  })
             button.AddThemeColorOverride(name, text);
 
         button.AddThemeStyleboxOverride("normal", Box(picked ? Ink : new Color(Colors.White, 0.4f)));
         button.AddThemeStyleboxOverride("hover", Box(picked ? Blue : Colors.White));
         button.AddThemeStyleboxOverride("pressed", Box(picked ? Blue : Colors.White));
+        button.AddThemeStyleboxOverride("focus", Box(picked ? Blue : Colors.White, picked ? Cream : Ink, 3));
     }
 
     /// <summary>Dresses a button as a tag on the map.</summary>
@@ -216,11 +219,11 @@ internal static class Style
             canvas.DrawPolyline(stroke.Select(place => place.ToGodot() * scale).ToArray(), color, WIDTH * scale, true);
     }
 
-    private static StyleBoxFlat Box(Color fill, Color? border = null)
+    private static StyleBoxFlat Box(Color fill, Color? border = null, int thick = 2)
     {
         StyleBoxFlat box = new() { BgColor = fill, BorderColor = border ?? fill };
         box.SetCornerRadiusAll(7);
-        box.SetBorderWidthAll(border is null ? 0 : 2);
+        box.SetBorderWidthAll(border is null ? 0 : thick);
         return box;
     }
 }

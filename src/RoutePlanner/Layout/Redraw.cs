@@ -50,7 +50,7 @@ public sealed record Redraw(IReadOnlyList<PenStroke> Strokes, IReadOnlySet<Step>
             .Where(old => old.Row >= here && !wanted.Any(mark => mark.Is(new Stroke(false, old.Points))))
             .SelectMany(old => Stroke.Left(onMap, old.Points).Select(part => new PenStroke(old.Row, part, true)))
             .ToList();
-        // The eraser also cuts a stroke that stays where it crosses one that goes, so the pen repairs it.
+        // The eraser also cuts a stroke that stays where it crosses one that goes. The pen repairs that cut.
         List<Stroke> after = [.. onMap, .. erasers.Select(eraser => new Stroke(true, eraser.Points))];
         IEnumerable<PenStroke> cut = made.Where(old =>
             old.Row < here

@@ -10,7 +10,6 @@ using Godot;
 
 using HarmonyLib;
 
-using MegaCrit.Sts2.Core.ControllerInput;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
@@ -107,21 +106,22 @@ internal static class MapProcessPatch
 
 /// <summary>
 ///     Shows the planner every press while the map is open, before the game acts on it. The game turns
-///     its hotkeys and the controller into actions, so other keys don't count.
+///     its hotkeys and the controller into actions, so other keys don't count. The select button's
+///     press and release stop here when the planner's ring uses them.
 /// </summary>
 [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen._Input))]
 internal static class MapInputPatch
 {
-    public static void Prefix(InputEvent inputEvent)
+    public static bool Prefix(NMapScreen __instance, InputEvent inputEvent)
     {
-        InputEventMouseButton? click = inputEvent as InputEventMouseButton;
-
-        if (click?.Pressed == true
-            || inputEvent is InputEventPanGesture or InputEventAction
+        if (inputEvent is InputEventPanGesture or InputEventMouseButton
+            {
+                Pressed: true,
+            } or InputEventAction
             {
                 Pressed: true,
             })
-            Guard.Run(() => Guard.Planner?.OnPressed(click?.ButtonIndex == MouseButton.Left));
+            Guard.Run(() => Guard.Planner?.OnPressed(inputEvent));
 
         if (inputEvent is InputEventKey
             {
@@ -129,20 +129,47 @@ internal static class MapInputPatch
             } key
             && key.IsCommandOrControlPressed())
             Guard.Run(() => Guard.Planner?.OnPaste());
+
+        bool taken = false;
+        Guard.Run(() => taken = Guard.Planner?.Takes(inputEvent) == true);
+
+        if (taken)
+            __instance.GetViewport().SetInputAsHandled();
+
+        return !taken;
     }
 }
 
 /// <summary>
-///     The game keeps the press that switches from the mouse to a controller or the direction keys to
-///     itself, so the map never hears it.
+///     Tells the planner when the player changes between the mouse, a controller, and the direction
+///     keys.
 /// </summary>
 [HarmonyPatch(typeof(NControllerManager), "ControlModeChanged")]
 internal static class ControlModePatch
 {
-    public static void Postfix(NControllerManager __instance)
+    public static void Postfix()
     {
-        if (__instance.InputType != InputType.MouseAndKeyboard)
-            Guard.Run(() => Guard.Planner?.OnPressed(false));
+        Guard.Run(() => Guard.Planner?.OnControlModeChanged());
+    }
+}
+
+/// <summary>
+///     The game's legend button moves the focus between the map and the legend. The game knows only
+///     its own rows. The planner leaves its own buttons first.
+/// </summary>
+[HarmonyPatch(typeof(NMapScreen), "OnLegendHotkeyPressed")]
+internal static class LegendHotkeyPatch
+{
+    public static bool Prefix()
+    {
+        bool left = false;
+        Guard.Run(() => left = Guard.Planner?.LeaveLegend() == true);
+        return !left;
+    }
+
+    public static void Postfix()
+    {
+        Guard.Run(() => Guard.Planner?.OnLegendEntered());
     }
 }
 

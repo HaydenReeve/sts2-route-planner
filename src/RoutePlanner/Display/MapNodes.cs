@@ -10,6 +10,7 @@ using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
+using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
 using MegaCrit.Sts2.Core.Runs;
 
 using RoutePlanner.Routes;
@@ -115,6 +116,18 @@ internal sealed class MapNodes
     }
 
     /// <summary>
+    ///     Whether the map is open for the player's presses: nothing covers or moves it, and no pen is
+    ///     out.
+    /// </summary>
+    public static bool IsFree(NMapScreen screen)
+    {
+        return ActiveScreenContext.Instance.IsCurrent(screen)
+            && !screen.IsTraveling
+            && !IsOpening(screen)
+            && screen.Drawings.GetLocalDrawingMode() == DrawingMode.None;
+    }
+
+    /// <summary>
     ///     Whether the player has voted for a room to go to.
     /// </summary>
     public static bool HasVoted(NMapScreen screen)
@@ -124,7 +137,7 @@ internal sealed class MapNodes
             && RunManager.Instance.MapSelectionSynchronizer.GetVote(LocalContext.GetMe(run)!) is not null;
     }
 
-    private static Spot At(MapCoord coord)
+    public static Spot At(MapCoord coord)
     {
         return new Spot(coord.col, coord.row);
     }

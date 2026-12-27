@@ -7,7 +7,6 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Nodes.Screens;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 using MegaCrit.Sts2.Core.Nodes.Screens.Overlays;
-using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
 
 using RoutePlanner.Routes;
 
@@ -90,12 +89,12 @@ internal sealed class AutoMove
     }
 
     /// <summary>
-    ///     A press in the sidebar is still planning, so it only starts the wait over. Any other press says
-    ///     that the player is busy with something else, even while the route is still being drawn.
+    ///     A press that is still planning only starts the wait over. Any other press says that the player
+    ///     is busy with something else, even while the route is still being drawn.
     /// </summary>
-    public void OnPressed(object place, bool inSidebar)
+    public void OnPressed(object place, bool planning)
     {
-        if (inSidebar)
+        if (planning)
             clock.Restart();
         else if (IsOn && roomIsDone && screen.IsOpen)
             clock.Settle(place);
@@ -118,19 +117,18 @@ internal sealed class AutoMove
 
     /// <summary>
     ///     Whether a click on this room would move the player, and nobody needs them elsewhere. A second
-    ///     vote for a room would ping it, so a vote also ends this.
+    ///     vote for a room would ping it, so a vote also ends this. With a controller, the game ignores a
+    ///     press on a room that is off the screen.
     /// </summary>
     private bool CanClick(NMapPoint point)
     {
         return roomIsDone
             && screen.IsTravelEnabled
-            && !screen.IsTraveling
+            && MapNodes.IsFree(screen)
             && point.IsEnabled
-            && screen.Drawings.GetLocalDrawingMode() == DrawingMode.None
+            && (screen.IsNodeOnScreen(point) || !PlannerScreen.StepsByFocus)
             && Input.GetMouseButtonMask() == 0
-            && ActiveScreenContext.Instance.IsCurrent(screen)
             && !HasRewardsLeft()
-            && !MapNodes.IsOpening(screen)
             && !MapNodes.HasVoted(screen);
     }
 

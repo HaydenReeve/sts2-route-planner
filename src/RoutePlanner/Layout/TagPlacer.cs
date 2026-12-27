@@ -25,8 +25,8 @@ public readonly record struct Box(float X, float Y, float Width, float Height)
 /// <summary>
 ///     Finds a clear place for each tag, as near as it can to the line the tag belongs to.
 /// </summary>
-/// <param name="left">The parchment's left edge.</param>
-/// <param name="right">The parchment's right edge.</param>
+/// <param name="left">Where the space for tags starts.</param>
+/// <param name="right">Where the space for tags ends.</param>
 public sealed class TagPlacer(float left, float right)
 {
     /// <summary>
@@ -37,6 +37,14 @@ public sealed class TagPlacer(float left, float right)
     private const float TAG_COST = 40;
     private const float LIT_LINE_COST = 12;
     private const float PLAIN_LINE_COST = 0.08f;
+
+    /// <summary>Half the width of the parchment.</summary>
+    private const float HALF_MAP = 610;
+
+    /// <summary>
+    ///     How far across the screen the game puts the legend, and how much further its torn edge starts.
+    /// </summary>
+    private const float LEGEND = 0.8f, TORN_EDGE = 20;
 
     private const float LINE_STEP = 10;
     private const float GAP = 10;
@@ -50,6 +58,16 @@ public sealed class TagPlacer(float left, float right)
     private static readonly float[] shifts = [0, 15, 30, 50, 75, REACH];
 
     private readonly List<(Box Box, float Cost)> taken = [];
+
+    /// <summary>
+    ///     Keeps the tags on the parchment, and off the legend. The parchment stays in the middle of the
+    ///     screen at one size. On a narrower screen, the legend covers its right edge.
+    /// </summary>
+    /// <param name="width">The width of the screen.</param>
+    public static TagPlacer For(float width)
+    {
+        return new TagPlacer((width / 2) - HALF_MAP, Math.Min((width / 2) + HALF_MAP, (width * LEGEND) + TORN_EDGE));
+    }
 
     public void AvoidRoom(Vector2 middle, float size)
     {
