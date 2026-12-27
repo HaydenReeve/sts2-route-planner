@@ -56,7 +56,7 @@ In a party, the button says **Draw for party**. Your friends should see normal p
 
 Change your picks and press the button again. The mod rubs out the old lines ahead of you that no longer fit, then draws the new ones. When more than two splits are left, such as after **Clear**, the button says **Rub out route** and only removes the old lines.
 
-The eraser follows only the lines that the mod drew. Where your own marks cross a line that the mod rubs out, they lose a piece.
+The eraser follows only the lines that the mod drew. Where the eraser cuts across one of your own marks, the pen redraws that mark at once.
 
 ## Move on by itself
 

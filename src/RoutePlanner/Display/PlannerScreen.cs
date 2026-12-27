@@ -574,7 +574,7 @@ internal sealed class PlannerScreen
             new MapMode(
                 preview,
                 wantsWholeAct,
-                !preview && !pen.HasMore && missing.Strokes.Count > 0,
+                !preview && !pen.HasMore && missing.Rubout.Count + missing.Missing.Count > 0,
                 autoMove.IsWaiting,
                 nodes.InParty,
                 StepsByFocus,

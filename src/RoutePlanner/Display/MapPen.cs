@@ -20,7 +20,7 @@ namespace RoutePlanner.Display;
 /// </summary>
 /// <param name="drawings">The game's own drawings.</param>
 /// <param name="onStroke">
-///     Hears of each stroke as it goes on the map.
+///     Hears of each new stroke as it goes on the map.
 /// </param>
 internal sealed class MapPen(NMapDrawings drawings, Action<PenStroke>? onStroke = null)
 {
@@ -68,7 +68,12 @@ internal sealed class MapPen(NMapDrawings drawings, Action<PenStroke>? onStroke 
 
         for (; wait >= PenMessages.SECONDS && HasMore; wait -= PenMessages.SECONDS)
         {
-            Draw(messages.Dequeue());
+            IReadOnlyList<PenStroke> message = messages.Dequeue();
+
+            foreach (PenStroke stroke in message)
+                onStroke?.Invoke(stroke);
+
+            Draw(message);
             drew = true;
         }
 
@@ -76,7 +81,8 @@ internal sealed class MapPen(NMapDrawings drawings, Action<PenStroke>? onStroke 
     }
 
     /// <summary>
-    ///     Draws these strokes at once, ahead of the ones that wait.
+    ///     Draws these strokes at once, ahead of the ones that wait. The pen's strokes among them only
+    ///     repeat what was there, so they aren't new.
     /// </summary>
     public void DrawNow(IEnumerable<PenStroke> strokes)
     {
@@ -109,10 +115,7 @@ internal sealed class MapPen(NMapDrawings drawings, Action<PenStroke>? onStroke 
                 drawings.StopLineLocal();
 
             foreach (PenStroke stroke in message)
-            {
-                onStroke?.Invoke(stroke);
                 Draw(stroke);
-            }
         }
         finally
         {
