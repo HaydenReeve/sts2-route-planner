@@ -68,7 +68,7 @@ internal sealed class PlannerScreen
     public Transform2D Parchment => act.Parchment;
 
     /// <summary>
-    ///     Whether the planner holds the pen, and already gives the right places.
+    ///     Whether the planner is drawing now, and already gives the right places.
     /// </summary>
     public bool HoldsPen => pen.IsDown || stickers.IsDrawing;
 
@@ -177,7 +177,7 @@ internal sealed class PlannerScreen
     }
 
     /// <summary>
-    ///     Puts the stickers away, so the map opens without them.
+    ///     Puts the stickers away. The map then opens without them.
     /// </summary>
     public void BeforeClose(NMapScreen its)
     {
@@ -330,7 +330,7 @@ internal sealed class PlannerScreen
         if (pen.Tick(delta))
             ShowDrawing();
 
-        // The eraser can cut the route too, and the game removes nothing before the next frame.
+        // The eraser can cut the route too, and the game doesn't remove a line before the next frame.
         if (stickers.Tick(delta, !pen.HasMore))
             drawingsWait = 2;
 
@@ -392,7 +392,7 @@ internal sealed class PlannerScreen
         if (!GodotObject.IsInstanceValid(screen))
             return;
 
-        // A sticker covers the map and holds the back button, so it goes first.
+        // A sticker covers the map and blocks the back button. Take it away first.
         stickers.Remove();
         _ = LeaveLegend();
         act.Leave();

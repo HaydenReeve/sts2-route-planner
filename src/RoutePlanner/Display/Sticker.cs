@@ -93,8 +93,8 @@ internal sealed class Sticker(string path, DateTime changed)
     }
 
     /// <summary>
-    ///     Cuts away the empty sides, then fits the longer one to the size. An empty picture gives
-    ///     nothing.
+    ///     Cuts away the empty sides, then fits the longer one to the size. An empty picture has no
+    ///     strokes.
     /// </summary>
     private static Picture? Shrink(Image image, int size)
     {

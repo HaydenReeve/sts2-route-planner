@@ -4,7 +4,8 @@ namespace RoutePlanner.Layout;
 
 /// <summary>
 ///     Shares strokes out over the messages that the game sends to the other players. A stroke that
-///     fits in one message never splits, so a lost message leaves a gap and never joins two strokes.
+///     fits in one message never splits. A lost message can leave a gap, but it never joins two
+///     strokes.
 /// </summary>
 public static class PenMessages
 {

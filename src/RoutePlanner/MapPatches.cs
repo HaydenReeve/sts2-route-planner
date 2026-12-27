@@ -107,7 +107,7 @@ internal static class MapOpenPatch
 }
 
 /// <summary>
-///     A closed map has no frames of its own, so the planner tidies up before the game closes it.
+///     The planner tidies up before the game closes the map, because a closed map has no frames.
 /// </summary>
 [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen.Close))]
 internal static class MapClosePatch

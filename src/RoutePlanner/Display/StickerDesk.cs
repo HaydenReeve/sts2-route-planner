@@ -53,6 +53,11 @@ internal sealed class StickerDesk
     /// </summary>
     private bool holdsBack;
 
+    /// <summary>
+    ///     Whether a sticker went away since the last frame.
+    /// </summary>
+    private bool rubbedOut;
+
     private bool wentBack;
 
     /// <summary>
@@ -114,7 +119,7 @@ internal sealed class StickerDesk
     }
 
     /// <summary>
-    ///     Draws the strokes that are due, and says whether a sticker has just been finished.
+    ///     Draws the strokes that are due, and says whether the map has a new sticker, or one less.
     /// </summary>
     /// <param name="delta">The seconds since the last frame.</param>
     /// <param name="mayDraw">
@@ -134,7 +139,9 @@ internal sealed class StickerDesk
 
         tray.Tick(placer.IsOn, stamps.Count > 0);
         HoldBack(IsOpen);
-        return mayDraw && pen.Tick(delta) && !pen.HasMore;
+        bool changed = (mayDraw && pen.Tick(delta) && !pen.HasMore) || rubbedOut;
+        rubbedOut = false;
+        return changed;
     }
 
     /// <summary>
@@ -265,10 +272,14 @@ internal sealed class StickerDesk
 
     private void RubOutLast()
     {
-        if (!stamps.TryPop(out Stamp? stamp))
+        if (screen.Drawings.IsLocalDrawing() || !stamps.TryPop(out Stamp? stamp))
             return;
 
         HashSet<PenStroke> undrawn = [.. stamp.Strokes];
-        pen.Change(stroke => !undrawn.Contains(stroke), stamp.RubOut(pen.OwnStrokes()));
+        pen.Change(stroke => !undrawn.Contains(stroke), []);
+        // The eraser can cut the player's other marks. Nothing may come between it and the pen that
+        // brings them back.
+        pen.DrawNow(stamp.RubOut(pen.OwnStrokes()));
+        rubbedOut = true;
     }
 }

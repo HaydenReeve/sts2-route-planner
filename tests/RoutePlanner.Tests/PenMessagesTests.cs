@@ -24,7 +24,7 @@ public sealed class PenMessagesTests
     [Fact]
     public void PutsShortStrokesTogetherAndKeepsTheirOrder()
     {
-        // Five strokes of two places take three events each.
+        // A stroke of two places is three events, and a message has room for 15.
         Pack(2, 2, 2, 2, 2, 2, 13, 2).ShouldBe([[2, 2, 2, 2, 2], [2], [13], [2]]);
     }
 

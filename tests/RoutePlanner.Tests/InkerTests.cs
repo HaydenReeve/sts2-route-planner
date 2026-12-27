@@ -58,7 +58,7 @@ public sealed class InkerTests
     [Fact]
     public void DrawsAThinLineOnce()
     {
-        // Two lines inside a white disc, each four wide. Both sides of a line are edges too.
+        // A white disc with lines inside it, each four wide. Both sides of a line are edges too.
         IReadOnlyList<IReadOnlyList<Vector2>> strokes = Draw((x, y) =>
             !IsInDisc(x, y, 55) ? clear :
             Math.Abs(y - 60) < 25 && (Math.Abs(x - 45) < 2 || Math.Abs(x - 60) < 2 || Math.Abs(x - 75) < 2) ? black :

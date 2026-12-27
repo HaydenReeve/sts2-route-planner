@@ -90,6 +90,19 @@ public sealed class StampTests
     }
 
     [Fact]
+    public void BringsBackALongLineInPiecesThatFitInAMessage()
+    {
+        PenStroke line = new(0, Enumerable.Range(0, 60).Select(at => new Vector2(200 + (at * 10), 400)).ToList());
+        Draw([line]);
+        Draw(stamp.Strokes);
+        IReadOnlyList<PenStroke> again = stamp.RubOut(map).Where(stroke => !stroke.Erases).ToList();
+        again.ShouldAllBe(stroke => stroke.Points.Count <= Scribble.POINTS);
+        again[0].Points[0].ShouldBe(new Vector2(200, 400));
+        again[^1].Points[^1].ShouldBe(new Vector2(790, 400));
+        again.Zip(again.Skip(1)).ShouldAllBe(pair => pair.First.Points.Last() == pair.Second.Points[0]);
+    }
+
+    [Fact]
     public void BringsBackAStickerUnderneathSoThatItCanStillGo()
     {
         Stamp under = new([[new Vector2(-60, 0), new Vector2(60, 0)]], new Vector2(500, 410));

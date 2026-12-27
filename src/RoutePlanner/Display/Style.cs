@@ -247,7 +247,7 @@ internal static class Style
     }
 
     /// <summary>
-    ///     Dresses a button as a piece of the map, so a sticker looks there as it will when drawn.
+    ///     Dresses a button as a piece of the map. A sticker looks the same there as on the map.
     /// </summary>
     /// <param name="tile">The button.</param>
     /// <param name="removes">

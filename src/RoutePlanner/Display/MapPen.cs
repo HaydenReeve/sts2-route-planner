@@ -75,6 +75,15 @@ internal sealed class MapPen(NMapDrawings drawings, Action<PenStroke>? onStroke 
         return drew;
     }
 
+    /// <summary>
+    ///     Draws these strokes at once, ahead of the ones that wait.
+    /// </summary>
+    public void DrawNow(IEnumerable<PenStroke> strokes)
+    {
+        foreach (IReadOnlyList<PenStroke> message in PenMessages.Pack(strokes))
+            Draw(message);
+    }
+
     /// <summary>The player's own strokes, oldest first.</summary>
     public List<Stroke> OwnStrokes()
     {
@@ -94,8 +103,8 @@ internal sealed class MapPen(NMapDrawings drawings, Action<PenStroke>? onStroke 
 
         try
         {
-            // The game splits a full message wherever it fills up. Spare ends fill the one that waits, so
-            // these strokes get a message of their own.
+            // The game splits a full message wherever it fills up. Spare ends fill the one that waits.
+            // These strokes then start a message of their own.
             while ((waitingOf(drawings)?.Events.Count ?? 0) % PenMessages.EVENTS != 0)
                 drawings.StopLineLocal();
 

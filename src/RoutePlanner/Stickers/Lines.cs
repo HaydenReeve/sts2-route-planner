@@ -101,8 +101,8 @@ internal static class Lines
     }
 
     /// <summary>
-    ///     Leaves out every place that a straight line comes near enough to, with the method of Douglas
-    ///     and Peucker.
+    ///     Uses the Douglas-Peucker method to leave out every place that a straight line comes near enough
+    ///     to.
     /// </summary>
     public static List<Vector2> Simplify(List<Vector2> line, float near)
     {

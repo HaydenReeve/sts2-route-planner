@@ -5,12 +5,12 @@ using System.Linq;
 namespace RoutePlanner.Stickers;
 
 /// <summary>
-///     Some of the pixels of a picture. A pixel outside the picture is never one of them.
+///     A set of pixels in a picture. A pixel outside the picture is never one of them.
 /// </summary>
 internal sealed class Mask(int width, int height)
 {
     /// <summary>
-    ///     The eight pixels round one, starting below it, in the order they touch each other.
+    ///     Every pixel round one, starting below it, in the order they touch each other.
     /// </summary>
     private static readonly (int X, int Y)[] round =
     [
@@ -84,7 +84,7 @@ internal sealed class Mask(int width, int height)
     }
 
     /// <summary>
-    ///     Wears thick lines down to one pixel, with the method of Zhang and Suen.
+    ///     Uses the Zhang-Suen method to wear thick lines down to one pixel.
     /// </summary>
     public Mask Thin()
     {

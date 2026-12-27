@@ -23,8 +23,8 @@ public sealed class Stamp
 
     /// <summary>
     ///     The eraser's strokes for all that is left of the sticker, which follow its own strokes and no
-    ///     others. The eraser is wide, so the pen's strokes after them bring back each other mark that it
-    ///     cuts.
+    ///     others. The eraser is wide and can cut other marks too. The pen's strokes after it bring those
+    ///     back.
     /// </summary>
     /// <param name="onMap">The player's own strokes, oldest first.</param>
     public IReadOnlyList<PenStroke> RubOut(IReadOnlyList<Stroke> onMap)
@@ -50,10 +50,11 @@ public sealed class Stamp
     }
 
     /// <summary>
-    ///     The points of a stroke on the map. The game starts every stroke with a dot, which adds one.
+    ///     The points of a stroke on the map. The game starts every stroke with a dot, which adds a second
+    ///     point a little lower.
     /// </summary>
     private static IReadOnlyList<Vector2> WithoutDot(Stroke stroke)
     {
-        return stroke.Points.Count > 2 ? stroke.Points.Skip(1).ToList() : stroke.Points;
+        return stroke.Points.Count > 2 ? [stroke.Points[0], .. stroke.Points.Skip(2)] : stroke.Points;
     }
 }

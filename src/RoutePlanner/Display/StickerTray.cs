@@ -29,7 +29,7 @@ internal sealed class StickerTray
     private const float TRAY_LEFT = 180;
 
     /// <summary>
-    ///     Just right of the sheet, once it has room for the button.
+    ///     To the right of the sheet, once it has room for the button.
     /// </summary>
     private const float UNDO_LEFT = 280;
 
@@ -80,11 +80,11 @@ internal sealed class StickerTray
     /// </summary>
     private IEnumerable<Button> Pictures => tiles.GetChildren().OfType<Button>().Where(tile => tile != openFolder);
 
-    /// <param name="screen">The map screen.</param>
+    /// <param name="screen">The map screen, which has the sheet.</param>
     /// <param name="toggle">Opens or closes the tray.</param>
     /// <param name="pick">Takes a sticker from the tray.</param>
     /// <param name="remove">
-    ///     Takes a sticker out of the player's folder, and says whether that worked.
+    ///     Takes a sticker out of the player's folder. The answer is whether that worked.
     /// </param>
     /// <param name="openFolder">
     ///     Shows the folder that the pictures come from.

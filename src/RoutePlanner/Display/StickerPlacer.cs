@@ -266,7 +266,7 @@ internal sealed class StickerPlacer
     }
 
     /// <summary>
-    ///     Gives the game each press and move of the left mouse button, so a drag scrolls its map.
+    ///     Gives the game each press and move of the left mouse button. A drag then scrolls its map.
     /// </summary>
     private void OnInput(InputEvent input)
     {

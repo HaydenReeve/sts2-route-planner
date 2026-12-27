@@ -156,7 +156,7 @@ public static class Scribble
     }
 
     /// <summary>
-    ///     Cuts a line into strokes. Each one starts where the last one ended, so the line stays whole.
+    ///     Cuts a line into strokes. Each one starts where the last one ended, which keeps the line whole.
     /// </summary>
     public static IEnumerable<List<Vector2>> Cut(List<Vector2> line)
     {

@@ -9,8 +9,8 @@ namespace RoutePlanner.Stickers;
 
 /// <summary>
 ///     Turns a picture into pen strokes: its outline, its strongest inner lines, and straight hatching
-///     over its dark parts. The pen has one colour and one width, so the hatching stands for the
-///     shades.
+///     over its dark parts. The hatching stands for the shades, because the pen has one colour and one
+///     width.
 /// </summary>
 public static class Inker
 {
@@ -54,8 +54,8 @@ public static class Inker
     private const float HATCH_SPACING = 6.5f;
 
     /// <summary>
-    ///     The strokes of a picture at the size it has, measured from its middle. None holds more places
-    ///     than fit in one message.
+    ///     The strokes of a picture at the size it has, measured from its middle. Each one fits in one
+    ///     message.
     /// </summary>
     public static IReadOnlyList<IReadOnlyList<Vector2>> Draw(Picture picture)
     {
