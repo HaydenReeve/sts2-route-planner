@@ -41,9 +41,10 @@
   "NoFolder": "Nie można otworzyć folderu z naklejkami.",
   "NoRecycleBin": "Nie można przenieść tego obrazka do kosza.",
   "UnreadablePicture": "Nie można odczytać tego obrazka.",
-  "PlaceWithStick": "Lewa gałka: ruch    Prawa gałka: rozmiar",
-  "PlaceWithKeys": "{0}: odbij    {1}: anuluj",
-  "Place": "Klik: odbij    Przeciągnij: przewiń    Kółko: rozmiar    Prawy przycisk: anuluj",
+  "PlaceWithStick": "Lewa gałka: ruch    Prawa gałka: rozmiar, obrót",
+  "PlaceWithKeys": "{0}: przyklej    {1}: obróć    {2}: odbicie    {3}: anuluj",
+  "Place": "Klik: przyklej    Przeciągnij: przewiń    Kółko: rozmiar    Shift+kółko: obróć    {0}: odbicie    Prawy przycisk: anuluj",
+  "Flip": "odbicie",
   "Seconds": "{0} s",
   "Range": "{0}–{1}"
 }

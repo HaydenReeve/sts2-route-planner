@@ -41,9 +41,10 @@
   "NoFolder": "Impossible d’ouvrir le dossier des autocollants.",
   "NoRecycleBin": "Impossible de mettre cette image à la corbeille.",
   "UnreadablePicture": "Impossible de lire cette image.",
-  "PlaceWithStick": "Stick gauche : déplacer    Stick droit : taille",
-  "PlaceWithKeys": "{0} : tamponner    {1} : annuler",
-  "Place": "Clic : tamponner    Glisser : défiler    Molette : taille    Clic droit : annuler",
+  "PlaceWithStick": "Stick gauche : déplacer    Stick droit : taille, rotation",
+  "PlaceWithKeys": "{0} : tamponner    {1} : tourner    {2} : retourner    {3} : annuler",
+  "Place": "Clic : tamponner    Glisser : défiler    Molette : taille    Maj+molette : tourner    {0} : retourner    Clic droit : annuler",
+  "Flip": "retourner",
   "Seconds": "{0} s",
   "Range": "{0}–{1}"
 }
