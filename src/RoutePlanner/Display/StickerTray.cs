@@ -87,7 +87,9 @@ internal sealed class StickerTray
     /// <param name="remove">
     ///     Takes a sticker out of the player's folder. The answer is whether that worked.
     /// </param>
-    /// <param name="paste">Pastes the picture that the player copied.</param>
+    /// <param name="paste">
+    ///     Pastes the picture that the player copied.
+    /// </param>
     /// <param name="undo">Rubs out the last sticker.</param>
     public StickerTray(
         NMapScreen screen,
