@@ -38,7 +38,7 @@ public readonly record struct Pose(int Turns, bool IsFlipped)
     /// </summary>
     public IReadOnlyList<IReadOnlyList<Vector2>> Lay(IReadOnlyList<IReadOnlyList<Vector2>> drawing)
     {
-        // The map's y axis points down, so a positive angle turns clockwise.
+        // A positive angle turns clockwise here, because the map's y axis points down.
         Matrix3x2 way = Matrix3x2.CreateScale(IsFlipped ? -1 : 1, 1)
             * Matrix3x2.CreateRotation((float.Tau * Turns) / FULL_TURN);
         return drawing
