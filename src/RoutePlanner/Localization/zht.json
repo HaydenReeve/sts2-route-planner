@@ -11,8 +11,6 @@
   "DrawForParty": "為隊伍繪製",
   "RubOutRoute": "擦除路線",
   "AutoMove": "自動前進",
-  "MovingOnByFocus": "即將前進。在地圖上按左或右可留下。",
-  "MovingOn": "即將前進。點擊地圖可留下。",
   "KeepRoom": "按圓環上的按鍵可保留此房間。",
   "LetRoomGo": "按圓環上的按鍵可取消保留此房間。",
   "CanFly": "你可以飛行。從每個可前往的房間開始計算。",

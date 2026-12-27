@@ -23,9 +23,6 @@ namespace RoutePlanner.Display;
 /// <param name="CanDraw">
 ///     Whether the pen has something to draw, and isn't already drawing.
 /// </param>
-/// <param name="Moving">
-///     Whether the countdown to the next room is on.
-/// </param>
 /// <param name="InParty">
 ///     Whether other players would see the drawing.
 /// </param>
@@ -39,7 +36,7 @@ namespace RoutePlanner.Display;
 ///     The room inside the right stick's ring, or nothing while the ring is away.
 /// </param>
 internal readonly record struct MapMode
-    (bool Preview, bool WholeAct, bool CanDraw, bool Moving, bool InParty, bool ByFocus, bool HasStick, Spot? Ring);
+    (bool Preview, bool WholeAct, bool CanDraw, bool InParty, bool ByFocus, bool HasStick, Spot? Ring);
 
 /// <summary>
 ///     Adds the numbers to the game's own legend. Its rows keep their names, tooltips, and
@@ -88,11 +85,6 @@ internal sealed class LegendPanel
     ];
 
     private static readonly int rowsWithNumbers = order.Count(row => row.Kind is not null);
-
-    private static readonly StringName[] steps =
-    [
-        MegaInput.up, MegaInput.down, MegaInput.left, MegaInput.right, MegaInput.select,
-    ];
 
     private readonly Button autoMove;
     private readonly Button clear;
@@ -219,20 +211,12 @@ internal sealed class LegendPanel
         undo.Disabled = !planner.CanUndo;
         clear.Disabled = !planner.Picks.Any;
         Style.Paint(autoMove, AutoMove.IsOn);
-        // The countdown ring on the next room already shows the wait, so a dropped number keeps its message.
-        hint.Text = !mode.Moving || planner.Dropped.Count > 0 ? Hint(planner, view, drawn, mode) :
-            mode.ByFocus ? phrases.MovingOnByFocus : phrases.MovingOn;
+        hint.Text = Hint(planner, view, drawn, mode);
         ShrinkHint();
 
         // A preview closes some numbers only while it lasts. The focus order waits for it to end.
         if (!mode.Preview)
             Connect(mode.ByFocus);
-    }
-
-    /// <summary>Whether the mouse is over the sidebar.</summary>
-    public bool HasMouse()
-    {
-        return sidebar.GetGlobalRect().HasPoint(sidebar.GetGlobalMousePosition());
     }
 
     /// <summary>
@@ -241,18 +225,6 @@ internal sealed class LegendPanel
     public bool HasFocusOnButton()
     {
         return Focused() is Button;
-    }
-
-    /// <summary>
-    ///     Whether a press of this action is still planning: it goes into or out of the legend, or it
-    ///     happens there.
-    /// </summary>
-    public bool Takes(StringName action)
-    {
-        // The legend's button also ends a turn. One press of it sends both actions.
-        return action == MegaInput.confirm
-            || action == MegaInput.endTurn
-            || (steps.Contains(action) && Focused() is not null);
     }
 
     public void Remove()

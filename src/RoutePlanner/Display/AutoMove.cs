@@ -8,15 +8,12 @@ using MegaCrit.Sts2.Core.Nodes.Screens;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 using MegaCrit.Sts2.Core.Nodes.Screens.Overlays;
 
-using RoutePlanner.Routes;
-
 namespace RoutePlanner.Display;
 
 /// <summary>
-///     Clicks the next room for the player when there is only one way to go. It shows a countdown
-///     round the room first. A press on the map stops it until the player changes their plan.
+///     Clicks the next room for the player as soon as there is only one way to go.
 /// </summary>
-internal sealed class AutoMove
+internal sealed class AutoMove(NMapScreen screen)
 {
     /// <summary>
     ///     What the game runs when the player clicks a room. It makes the game's own last checks.
@@ -24,15 +21,11 @@ internal sealed class AutoMove
     private static readonly Action<NMapPoint> click
         = AccessTools.MethodDelegate<Action<NMapPoint>>(AccessTools.Method(typeof(NMapPoint), "OnRelease"));
 
-    private readonly WholeActView act;
-    private readonly MoveClock clock = new();
-
     /// <summary>
-    ///     A <see cref="Node2D"/> for the reason that <see cref="RouteLines"/> gives.
+    ///     Where it last clicked. The game can take a moment to act on a click, and a second one could
+    ///     ping the room.
     /// </summary>
-    private readonly Node2D layer = new() { Name = "RoutePlannerCountdown" };
-
-    private readonly NMapScreen screen;
+    private object? clickedFrom;
 
     /// <summary>
     ///     Whether the game opened the map because the room is done. The player can also open it from the
@@ -40,88 +33,27 @@ internal sealed class AutoMove
     /// </summary>
     private bool roomIsDone;
 
-    private NMapPoint? target;
-
     /// <summary>
     ///     Starts off, and stays as the player leaves it until the game closes.
     /// </summary>
     public static bool IsOn { get; set; }
 
-    public bool IsWaiting => clock.IsWaiting;
-
-    public AutoMove(NMapScreen screen, WholeActView act)
-    {
-        (this.screen, this.act) = (screen, act);
-        screen.GetNode<Control>("TheMap").AddChild(layer);
-        layer.Draw += () => Guard.Run(Draw);
-    }
-
     public void OnOpening(bool byGame)
     {
-        roomIsDone = byGame;
+        (roomIsDone, clickedFrom) = (byGame, null);
     }
 
-    /// <summary>
-    ///     Counts down while the player could click this room, then clicks it. It says whether the
-    ///     countdown started or ended.
-    /// </summary>
-    /// <param name="delta">The seconds since the last frame.</param>
     /// <param name="place">Where the player stands.</param>
     /// <param name="next">
     ///     The only room to go to, or nothing while there is a choice.
     /// </param>
-    public bool Tick(double delta, object place, NMapPoint? next)
+    public void Tick(object place, NMapPoint? next)
     {
-        bool before = target is not null;
-        bool due = clock.Tick(delta, place, IsOn && next is not null && CanClick(next));
-        target = clock.IsWaiting ? next : null;
+        if (!IsOn || next is null || place.Equals(clickedFrom) || !CanClick(next))
+            return;
 
-        if (before || target is not null)
-        {
-            layer.Scale = new Vector2(1, 1 / act.Squash);
-            layer.QueueRedraw();
-        }
-
-        if (due)
-            click(next!);
-
-        return before != target is not null;
-    }
-
-    /// <summary>
-    ///     A press that is still planning only starts the wait over. Any other press says that the player
-    ///     is busy with something else.
-    /// </summary>
-    public void OnPressed(object place, bool planning)
-    {
-        if (planning)
-            clock.Restart();
-        else if (IsOn && roomIsDone && screen.IsOpen)
-            clock.Settle(place);
-    }
-
-    /// <summary>
-    ///     Moves the player on from this room after all, because they are planning again.
-    /// </summary>
-    /// <param name="drawn">Whether the player had the plan drawn.</param>
-    public void OnPlanned(bool drawn)
-    {
-        clock.Resume(drawn);
-    }
-
-    /// <summary>
-    ///     Lets go of the room before the game frees it.
-    /// </summary>
-    public void Forget()
-    {
-        clock.Restart();
-        target = null;
-        layer.QueueRedraw();
-    }
-
-    public void Remove()
-    {
-        layer.QueueFree();
+        clickedFrom = place;
+        click(next);
     }
 
     /// <summary>
@@ -150,16 +82,5 @@ internal sealed class AutoMove
         {
             IsComplete: true,
         });
-    }
-
-    private void Draw()
-    {
-        if (target is null)
-            return;
-
-        float radius = act.WidthOf(target) * (target is NNormalMapPoint ? 0.72f : 0.55f);
-        const float TOP = -Mathf.Pi / 2;
-        layer.DrawArc(act.CentreOf(target), radius, 0, Mathf.Tau, 60, Style.Cream, 13, true);
-        layer.DrawArc(act.CentreOf(target), radius, TOP, TOP + (Mathf.Tau * clock.Share), 60, Style.Ink, 7, true);
     }
 }

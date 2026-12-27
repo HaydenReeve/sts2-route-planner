@@ -79,16 +79,6 @@ public sealed record Phrases
     public required string AutoMove { get; init; }
 
     /// <summary>
-    ///     The countdown to the next room with a controller or the direction keys.
-    /// </summary>
-    public required string MovingOnByFocus { get; init; }
-
-    /// <summary>
-    ///     The countdown to the next room, for the mouse.
-    /// </summary>
-    public required string MovingOn { get; init; }
-
-    /// <summary>
     ///     What a press does while the right stick's ring is on a room.
     /// </summary>
     public required string KeepRoom { get; init; }
