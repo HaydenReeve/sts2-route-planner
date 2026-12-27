@@ -127,6 +127,15 @@ internal sealed class WholeActView(NMapScreen screen)
     }
 
     /// <summary>
+    ///     Scrolls the game's own view by this much. More than 0 leads to the later rooms.
+    /// </summary>
+    public void ScrollBy(float distance)
+    {
+        if (!Shown)
+            scrollTarget(screen) += new Vector2(0, distance);
+    }
+
+    /// <summary>
     ///     Goes back to the game's own view at once.
     /// </summary>
     public void Leave()

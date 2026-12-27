@@ -1,11 +1,17 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 
 using Godot;
 
+using MegaCrit.Sts2.Core.ControllerInput;
 using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 
+using RoutePlanner.Layout;
 using RoutePlanner.Routes;
+
+using Numerics = System.Numerics;
 
 namespace RoutePlanner.Display;
 
@@ -27,6 +33,8 @@ internal static class Style
     public static readonly Color Pinned = new("185caa");
     public static readonly Color Gold = new("f0b13c");
     private static readonly Color paper = new("d5e8ea");
+    private static readonly Color parchment = new("b69a72");
+    private static readonly Color night = new("070a10ee");
 
     private static readonly Dictionary<RoomKind, MapPointType> types = new()
     {
@@ -107,6 +115,28 @@ internal static class Style
         return panel;
     }
 
+    /// <summary>A dark sheet for light text.</summary>
+    public static PanelContainer Sheet(int margin)
+    {
+        PanelContainer sheet = new();
+        StyleBoxFlat box = Box(night);
+        box.SetContentMarginAll(margin);
+        sheet.AddThemeStyleboxOverride("panel", box);
+        return sheet;
+    }
+
+    /// <summary>
+    ///     Light text on a dark sheet that grows with it.
+    /// </summary>
+    public static (PanelContainer Sheet, Label Text) Note(int size)
+    {
+        PanelContainer sheet = Sheet(8);
+        sheet.MouseFilter = Control.MouseFilterEnum.Ignore;
+        Label label = Text("", size, Cream, new Rect2());
+        sheet.AddChild(label);
+        return (sheet, label);
+    }
+
     public static Button Button(string text, int size, Rect2 place)
     {
         Button button = new()
@@ -124,6 +154,55 @@ internal static class Style
         button.AddThemeStyleboxOverride("disabled", new StyleBoxEmpty());
         Paint(button, false);
         return button;
+    }
+
+    /// <summary>
+    ///     Tells the controller's focus where each direction leads.
+    /// </summary>
+    /// <param name="stops">The controls, row by row.</param>
+    /// <param name="focus">The order of those same rows.</param>
+    /// <param name="atStart">
+    ///     Where left leads from the first open stop of a row.
+    /// </param>
+    public static void Connect(IReadOnlyList<Control[]> stops, FocusOrder focus, Func<Control, NodePath> atStart)
+    {
+        for (int row = 0; row < stops.Count; row++)
+        {
+            for (int at = 0; at < stops[row].Length; at++)
+            {
+                Control stop = stops[row][at];
+                stop.FocusNeighborTop = PathTo(focus.Up(row, at));
+                stop.FocusNeighborBottom = PathTo(focus.Down(row, at));
+                stop.FocusNeighborLeft = focus.Left(row, at) is
+                    { } before
+                    ? PathTo((row, before))
+                    : atStart(stop);
+                stop.FocusNeighborRight = PathTo((row, focus.Right(row, at)));
+            }
+        }
+
+        NodePath PathTo((int Row, int Stop) place)
+        {
+            return stops[place.Row][place.Stop].GetPath();
+        }
+    }
+
+    /// <summary>
+    ///     Runs this for a click, and for the game's own select action, which a button doesn't know.
+    /// </summary>
+    public static void Listen(Button button, Action pressed)
+    {
+        button.Pressed += () => Guard.Run(pressed);
+        button.GuiInput += input =>
+        {
+            if (!input.IsActionPressed(MegaInput.select))
+                return;
+
+            button.AcceptEvent();
+
+            if (!button.Disabled)
+                Guard.Run(pressed);
+        };
     }
 
     /// <summary>Shows whether a button is picked.</summary>
@@ -150,6 +229,54 @@ internal static class Style
         tag.AddThemeStyleboxOverride("normal", Box(paper, border));
         tag.AddThemeStyleboxOverride("hover", Box(Colors.White, border));
         tag.AddThemeStyleboxOverride("pressed", Box(Colors.White, border));
+    }
+
+    /// <summary>
+    ///     Dresses a button like the game's own pen buttons beside it.
+    /// </summary>
+    public static void PaintTool(Button button, bool on)
+    {
+        button.AddThemeStyleboxOverride("normal", on ? Box(Cream) : new StyleBoxEmpty());
+        button.AddThemeStyleboxOverride("hover", on ? Box(Cream) : new StyleBoxEmpty());
+        button.AddThemeStyleboxOverride("pressed", on ? Box(Cream) : new StyleBoxEmpty());
+        button.AddThemeStyleboxOverride("focus", Box(on ? Cream : Colors.Transparent, Gold, 3));
+        button.AddThemeColorOverride("icon_focus_color", on ? Ink : Colors.White);
+        button.AddThemeColorOverride("icon_normal_color", on ? Ink : new Color(Colors.White, 0.5f));
+        button.AddThemeColorOverride("icon_hover_color", on ? Ink : Colors.White);
+        button.AddThemeColorOverride("icon_pressed_color", on ? Ink : Colors.White);
+    }
+
+    /// <summary>
+    ///     Dresses a button as a piece of the map. A sticker looks the same there as on the map.
+    /// </summary>
+    /// <param name="tile">The button.</param>
+    /// <param name="removes">
+    ///     Whether a press takes the picture away.
+    /// </param>
+    public static void PaintTile(Button tile, bool removes = false)
+    {
+        tile.AddThemeStyleboxOverride("normal", removes ? Box(parchment, Danger, 3) : Box(parchment));
+        tile.AddThemeStyleboxOverride("hover", Box(parchment, removes ? Danger : Cream, removes ? 6 : 2));
+        tile.AddThemeStyleboxOverride("pressed", Box(parchment, removes ? Danger : Cream, removes ? 6 : 2));
+        // The focus box lies on top of the others, so it has no fill.
+        tile.AddThemeStyleboxOverride("focus", Box(Colors.Transparent, removes ? Danger : Cream, 6));
+    }
+
+    /// <summary>
+    ///     Draws strokes the way that the game's pen would.
+    /// </summary>
+    public static void DrawPen(
+        CanvasItem canvas,
+        IEnumerable<IReadOnlyList<Numerics.Vector2>> strokes,
+        Color color,
+        float scale
+    )
+    {
+        // The pen's texture fades towards its sides, so its full width of 8 looks thinner.
+        const float WIDTH = 5.4f;
+
+        foreach (IReadOnlyList<Numerics.Vector2> stroke in strokes)
+            canvas.DrawPolyline(stroke.Select(place => place.ToGodot() * scale).ToArray(), color, WIDTH * scale, true);
     }
 
     private static StyleBoxFlat Box(Color fill, Color? border = null, int thick = 2)

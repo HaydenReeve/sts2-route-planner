@@ -62,7 +62,18 @@ internal static class MapReadyPatch
 {
     public static void Postfix(NMapScreen __instance)
     {
-        Guard.Run(() => Guard.Planner = new PlannerScreen(__instance));
+        Guard.Run(() =>
+            {
+                PlannerScreen planner = new(__instance);
+                Guard.Planner = planner;
+                // The game frees the map screen with the run, and still changes modes in its menus.
+                __instance.TreeExiting += () =>
+                {
+                    if (Guard.Planner == planner)
+                        Guard.Planner = null;
+                };
+            }
+        );
     }
 }
 
@@ -95,6 +106,19 @@ internal static class MapOpenPatch
     }
 }
 
+/// <summary>
+///     The planner tidies up before the game closes the map, because a closed map has no frames.
+/// </summary>
+[HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen.Close))]
+internal static class MapClosePatch
+{
+    public static void Prefix(NMapScreen __instance)
+    {
+        if (__instance.IsOpen)
+            Guard.Run(() => Guard.Planner?.BeforeClose(__instance));
+    }
+}
+
 [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen._Process))]
 internal static class MapProcessPatch
 {
@@ -122,6 +146,13 @@ internal static class MapInputPatch
                 Pressed: true,
             })
             Guard.Run(() => Guard.Planner?.OnPressed(inputEvent));
+
+        if (inputEvent is InputEventKey
+            {
+                Pressed: true, Echo: false, Keycode: Key.V,
+            } key
+            && key.IsCommandOrControlPressed())
+            Guard.Run(() => Guard.Planner?.OnPaste());
 
         bool taken = false;
         Guard.Run(() => taken = Guard.Planner?.Takes(inputEvent) == true);
@@ -204,7 +235,7 @@ internal static class PenPatch
     {
         if (Guard.Planner is
             {
-                ShowsWholeAct: true, DrawsRoute: false,
+                ShowsWholeAct: true, HoldsPen: false,
             })
             position = WholeActView.CorrectPlace(__instance.GetGlobalTransform(), position);
     }

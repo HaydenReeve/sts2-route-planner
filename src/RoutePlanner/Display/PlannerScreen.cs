@@ -33,6 +33,7 @@ internal sealed class PlannerScreen
     private readonly StickRing ring;
     private readonly NMapScreen screen;
     private readonly NMapShareButton share;
+    private readonly StickerDesk stickers;
     private readonly Tags tags;
 
     /// <summary>
@@ -66,7 +67,10 @@ internal sealed class PlannerScreen
 
     public Transform2D Parchment => act.Parchment;
 
-    public bool DrawsRoute => pen.IsDown;
+    /// <summary>
+    ///     Whether the planner is drawing now, and already gives the right places.
+    /// </summary>
+    public bool HoldsPen => pen.IsDown || stickers.IsDrawing;
 
     public static bool StepsByFocus => NControllerManager.Instance?.IsUsingDirectionalNavigation == true;
 
@@ -99,6 +103,7 @@ internal sealed class PlannerScreen
         lines = new RouteLines(screen, act);
         tags = new Tags(screen, act, Take);
         autoMove = new AutoMove(screen, act);
+        stickers = new StickerDesk(screen, act);
         ring = new StickRing(screen, act);
     }
 
@@ -113,6 +118,8 @@ internal sealed class PlannerScreen
 
         nodes = null;
         pen.Forget();
+        stickers.Forget();
+        stickers.Close();
         autoMove.Forget();
         act.Forget();
         lines.Forget();
@@ -134,6 +141,7 @@ internal sealed class PlannerScreen
             return;
 
         act.Take(nodes.Points.Values);
+        stickers.OnMapSet(nodes);
 
         foreach ((Spot spot, NMapPoint point) in nodes.Points)
         {
@@ -169,6 +177,15 @@ internal sealed class PlannerScreen
     }
 
     /// <summary>
+    ///     Puts the stickers away. The map then opens without them.
+    /// </summary>
+    public void BeforeClose(NMapScreen its)
+    {
+        if (its == screen)
+            stickers.Leave();
+    }
+
+    /// <summary>
     ///     Shrinks the start room again after it sets its own size.
     /// </summary>
     public void OnStartRoomSized(NAncientMapPoint point)
@@ -182,7 +199,7 @@ internal sealed class PlannerScreen
     /// </summary>
     public void OnDrawingsChanged()
     {
-        if (!pen.IsDown)
+        if (!HoldsPen)
             drawingsWait = 2;
     }
 
@@ -192,6 +209,7 @@ internal sealed class PlannerScreen
     public void OnDrawingsCleared()
     {
         pen.Stop();
+        stickers.Forget();
         drawingsWait = 2;
     }
 
@@ -261,6 +279,7 @@ internal sealed class PlannerScreen
         if (StepsByFocus)
             OnPressed(false);
 
+        stickers.OnControlModeChanged();
         // A preview skips the update of which buttons accept the focus.
         hoveredAsk = null;
         Show();
@@ -291,6 +310,15 @@ internal sealed class PlannerScreen
         return true;
     }
 
+    /// <summary>
+    ///     Takes a picture that the player copied.
+    /// </summary>
+    public void OnPaste()
+    {
+        if (nodes is not null)
+            stickers.Paste();
+    }
+
     public void Tick(double delta)
     {
         if (nodes is null)
@@ -301,6 +329,10 @@ internal sealed class PlannerScreen
 
         if (pen.Tick(delta))
             ShowDrawing();
+
+        // The eraser can cut the route too, and the game doesn't remove a line before the next frame.
+        if (stickers.Tick(delta, !pen.HasMore))
+            drawingsWait = 2;
 
         if (drawingsWait > 0 && --drawingsWait == 0)
             Show();
@@ -320,6 +352,7 @@ internal sealed class PlannerScreen
         NMapPoint? next = onlyNext is
                 { } spot
             && !pen.HasMore
+            && !stickers.IsBusy
             && !steppedAside
                 ? nodes.Points.GetValueOrDefault(spot)
                 : null;
@@ -341,6 +374,7 @@ internal sealed class PlannerScreen
     public void StepAside()
     {
         steppedAside = true;
+        stickers.Close();
         act.Leave();
         lines.SetVisible(false);
         tags.SetVisible(false);
@@ -358,6 +392,8 @@ internal sealed class PlannerScreen
         if (!GodotObject.IsInstanceValid(screen))
             return;
 
+        // A sticker covers the map and blocks the back button. Take it away first.
+        stickers.Remove();
         _ = LeaveLegend();
         act.Leave();
         lines.Remove();

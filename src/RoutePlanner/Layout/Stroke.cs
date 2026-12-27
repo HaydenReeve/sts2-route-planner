@@ -30,17 +30,12 @@ public sealed record Stroke(bool Erases, IReadOnlyList<Vector2> Points)
     private readonly Vector2 most = Points.Aggregate(Vector2.Max);
 
     /// <summary>
-    ///     The game starts every stroke with a dot, which adds a point.
-    /// </summary>
-    private bool IsScribble => !Erases && Points.Count is Scribble.POINTS or Scribble.POINTS + 1;
-
-    /// <summary>
     ///     Whether this is a curve between two shapes. The rooms before and after them bend the curve, so
     ///     only its ends count.
     /// </summary>
     public bool Joins(IShape from, IShape to)
     {
-        return IsScribble && from.Touches(Points[0]) && to.Touches(Points[^1]);
+        return HasPoints(Scribble.POINTS) && from.Touches(Points[0]) && to.Touches(Points[^1]);
     }
 
     /// <summary>
@@ -48,7 +43,7 @@ public sealed record Stroke(bool Erases, IReadOnlyList<Vector2> Points)
     /// </summary>
     public bool Follows(IReadOnlyList<Vector2> points)
     {
-        return IsScribble
+        return HasPoints(points.Count)
             && Points
                 .TakeLast(points.Count)
                 .Zip(points)
@@ -60,8 +55,7 @@ public sealed record Stroke(bool Erases, IReadOnlyList<Vector2> Points)
     /// </summary>
     public static bool Holds(IReadOnlyList<Stroke> strokes, Func<Stroke, bool> wanted)
     {
-        return Find(strokes, wanted) is var (found, erasers)
-            && !Places(found.Points).Any(place => IsGone(place.Place, erasers));
+        return Find(strokes, wanted) is var (found, erasers) && !IsCut(found.Points, erasers);
     }
 
     /// <summary>
@@ -99,6 +93,14 @@ public sealed record Stroke(bool Erases, IReadOnlyList<Vector2> Points)
     }
 
     /// <summary>
+    ///     Whether one of these erasers cuts the line through these points.
+    /// </summary>
+    public static bool IsCut(IReadOnlyList<Vector2> points, IReadOnlyList<Stroke> erasers)
+    {
+        return Places(points).Any(place => IsGone(place.Place, erasers));
+    }
+
+    /// <summary>
     ///     The last of these strokes that is the wanted one, and the erasers that came near it since.
     /// </summary>
     private static (Stroke Found, IReadOnlyList<Stroke> Erasers)? Find(
@@ -118,6 +120,15 @@ public sealed record Stroke(bool Erases, IReadOnlyList<Vector2> Points)
         return null;
     }
 
+    /// <summary>
+    ///     Whether the pen went through this many places. The game starts every stroke with a dot, which
+    ///     adds one.
+    /// </summary>
+    private bool HasPoints(int count)
+    {
+        return !Erases && (Points.Count == count || Points.Count == count + 1);
+    }
+
     private static bool IsGone(Vector2 place, IReadOnlyList<Stroke> erasers)
     {
         return erasers.Any(eraser =>
@@ -128,7 +139,7 @@ public sealed record Stroke(bool Erases, IReadOnlyList<Vector2> Points)
     /// <summary>
     ///     A quick look at whether the two could meet.
     /// </summary>
-    private bool Nears(Stroke other)
+    public bool Nears(Stroke other)
     {
         Vector2 nearest = Vector2.Max(least - new Vector2(ERASER_REACH), other.least);
         Vector2 furthest = Vector2.Min(most + new Vector2(ERASER_REACH), other.most);

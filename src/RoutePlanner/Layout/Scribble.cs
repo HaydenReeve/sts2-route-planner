@@ -155,11 +155,20 @@ public static class Scribble
         }
     }
 
+    /// <summary>
+    ///     Cuts a line into strokes. Each one starts where the last one ended, which keeps the line whole.
+    /// </summary>
+    public static IEnumerable<List<Vector2>> Cut(List<Vector2> line)
+    {
+        for (int at = 0; at < line.Count - 1; at += POINTS - 1)
+            yield return line.GetRange(at, Math.Min(POINTS, line.Count - at));
+    }
+
     private static List<List<Vector2>> Strokes(int count, Func<float, Vector2> place)
     {
         int last = count * (POINTS - 1);
         List<Vector2> places = Enumerable.Range(0, last + 1).Select(point => place(point / (float)last)).ToList();
-        return Enumerable.Range(0, count).Select(stroke => places.GetRange(stroke * (POINTS - 1), POINTS)).ToList();
+        return Cut(places).ToList();
     }
 
     private static float Turn(Random random)

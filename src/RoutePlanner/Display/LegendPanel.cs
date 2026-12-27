@@ -334,7 +334,7 @@ internal sealed class LegendPanel
                     Math.Clamp((int)(width * 0.75f), 18, NUMBER_SIZE),
                     new Rect2(i * (width + GAP), 43, width, 30)
                 );
-                Listen(button, () => pick(ask));
+                Style.Listen(button, () => pick(ask));
                 button.MouseEntered += Enter;
                 button.FocusEntered += Enter;
                 button.MouseExited += Leave;
@@ -389,28 +389,8 @@ internal sealed class LegendPanel
                 .ToList()
         );
 
-        for (int row = 0; row < stops.Count; row++)
-        {
-            for (int i = 0; i < stops[row].Length; i++)
-            {
-                Control stop = stops[row][i];
-                stop.FocusNeighborTop = At(focus.Up(row, i));
-                stop.FocusNeighborBottom = At(focus.Down(row, i));
-                stop.FocusNeighborRight = At((row, focus.Right(row, i)));
-
-                // The game leads its rows to the map when the focus enters the legend. The lowest buttons follow.
-                if (focus.Left(row, i) is
-                    { } before)
-                    stop.FocusNeighborLeft = At((row, before));
-                else if (stop is Button)
-                    stop.FocusNeighborLeft = names[0].FocusNeighborLeft;
-            }
-        }
-
-        NodePath At((int Row, int Stop) place)
-        {
-            return stops[place.Row][place.Stop].GetPath();
-        }
+        // The game leads its rows to the map when the focus enters the legend. The lowest buttons follow.
+        Style.Connect(stops, focus, stop => (stop is Button ? names[0] : stop).FocusNeighborLeft);
     }
 
     /// <summary>
@@ -515,26 +495,8 @@ internal sealed class LegendPanel
     private Button AddButton(Control parent, string text, Rect2 place, Action pressed)
     {
         Button button = Add(parent, Style.Button(text, TEXT_SIZE, place));
-        Listen(button, pressed);
+        Style.Listen(button, pressed);
         return button;
-    }
-
-    /// <summary>
-    ///     Runs this for a click, and for the game's own select action, which a button doesn't know.
-    /// </summary>
-    private static void Listen(Button button, Action pressed)
-    {
-        button.Pressed += () => Guard.Run(pressed);
-        button.GuiInput += input =>
-        {
-            if (!input.IsActionPressed(MegaInput.select))
-                return;
-
-            button.AcceptEvent();
-
-            if (!button.Disabled)
-                Guard.Run(pressed);
-        };
     }
 
     private T Add<T>(Control parent, T child) where T : Control
