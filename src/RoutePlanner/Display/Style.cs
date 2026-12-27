@@ -30,7 +30,7 @@ internal static class Style
     /// <summary>
     ///     No text gets smaller than this to fit its place.
     /// </summary>
-    public const int SMALLEST_TEXT = 14;
+    private const int SMALLEST_TEXT = 14;
 
     public static readonly Color Ink = new("15293e");
     public static readonly Color Blue = new("294667");
@@ -175,7 +175,15 @@ internal static class Style
     /// </summary>
     public static int SizeFor(string text, int size, float width)
     {
-        while (size > SMALLEST_TEXT && WidthOf(text, size) > width)
+        return SizeFor(size, smaller => WidthOf(text, smaller) <= width);
+    }
+
+    /// <summary>
+    ///     Returns the largest size that fits, up to <paramref name="size"/>, or the smallest one.
+    /// </summary>
+    public static int SizeFor(int size, Func<int, bool> fits)
+    {
+        while (size > SMALLEST_TEXT && !fits(size))
             size--;
 
         return size;

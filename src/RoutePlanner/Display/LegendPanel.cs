@@ -283,11 +283,14 @@ internal sealed class LegendPanel
     /// </summary>
     private void ShrinkHint()
     {
-        int size = TEXT_SIZE;
+        int size = Style.SizeFor(TEXT_SIZE, Fits);
         hint.AddThemeFontSizeOverride("font_size", size);
 
-        while (size > Style.SMALLEST_TEXT && hint.GetMinimumSize().Y > HINT_HEIGHT)
-            hint.AddThemeFontSizeOverride("font_size", --size);
+        bool Fits(int smaller)
+        {
+            hint.AddThemeFontSizeOverride("font_size", smaller);
+            return hint.GetMinimumSize().Y <= HINT_HEIGHT;
+        }
     }
 
     private string Hint(Planner planner, RouteView view, IReadOnlySet<Step> drawn, MapMode mode)
@@ -296,9 +299,7 @@ internal sealed class LegendPanel
 
         if (mode.Ring is
             { } room)
-        {
             lines.Add(planner.Picks.Pins.Contains(new Pin(room)) ? phrases.LetRoomGo : phrases.KeepRoom);
-        }
         else if (planner.Map.FreeTravel)
             lines.Add(phrases.CanFly);
         else if (view.Locked.Except(drawn).Any())
@@ -312,9 +313,7 @@ internal sealed class LegendPanel
         }
 
         if (lines.Count == 0 && !planner.Picks.Any)
-        {
             lines.Add(mode.HasStick ? phrases.StartWithStick : mode.ByFocus ? phrases.StartWithFocus : phrases.Start);
-        }
         else if (lines.Count == 0 && view.Plan is null)
             lines.Add(string.Format(phrases.FewerSplits, Plan.MOST_SPLITS));
 
@@ -531,17 +530,9 @@ internal sealed class LegendPanel
     {
         // Eight between two buttons, and at least four on each side of a text.
         const float APART = 8, AROUND = 8;
-        int size = TEXT_SIZE;
         float[] usual = row.Select(its => its.Width).ToArray();
-        float[] needed = Needed();
-
-        while (size > Style.SMALLEST_TEXT && needed.Sum() > usual.Sum())
-        {
-            size--;
-            needed = Needed();
-        }
-
-        IReadOnlyList<float> widths = ButtonRow.Widths(usual, needed);
+        int size = Style.SizeFor(TEXT_SIZE, smaller => Needed(smaller).Sum() <= usual.Sum());
+        IReadOnlyList<float> widths = ButtonRow.Widths(usual, Needed(size));
         Button[] buttons = new Button[row.Length];
         float left = LEFT;
 
@@ -554,9 +545,9 @@ internal sealed class LegendPanel
 
         return buttons;
 
-        float[] Needed()
+        float[] Needed(int textSize)
         {
-            return row.Select(its => its.Texts.Max(text => Style.WidthOf(text, size)) + AROUND).ToArray();
+            return row.Select(its => its.Texts.Max(text => Style.WidthOf(text, textSize)) + AROUND).ToArray();
         }
     }
 
