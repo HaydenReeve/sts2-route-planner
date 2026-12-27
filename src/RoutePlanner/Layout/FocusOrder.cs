@@ -58,7 +58,8 @@ public sealed class FocusOrder(IReadOnlyList<IReadOnlyList<Stop>> rows)
 
     private (int Row, int Stop) Nearest(int row, int stop, int way)
     {
-        int to = Enumerable.Range(1, rows.Count)
+        int to = Enumerable
+            .Range(1, rows.Count)
             .Select(away => (row + rows.Count + (way * away)) % rows.Count)
             .First(at => rows[at].Any(its => its.IsOpen));
         IEnumerable<int> open = Enumerable.Range(0, rows[to].Count).Where(at => rows[to][at].IsOpen);

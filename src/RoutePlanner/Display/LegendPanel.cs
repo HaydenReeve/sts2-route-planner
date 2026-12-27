@@ -497,8 +497,9 @@ internal sealed class LegendPanel
         // The gap between two buttons, and the least room around a text.
         const float APART = 8, AROUND = 8;
         float[] usual = row.Select(its => its.Width).ToArray();
-        int size = Style.SizeFor(TEXT_SIZE, smaller => Needed(smaller).Sum() <= usual.Sum());
-        IReadOnlyList<float> widths = ButtonRow.Widths(usual, Needed(size));
+        float room = WIDTH - (APART * (row.Length - 1));
+        int size = Style.SizeFor(TEXT_SIZE, smaller => Needed(smaller).Sum() <= room);
+        IReadOnlyList<float> widths = ButtonRow.Widths(usual, Needed(size), room);
         Button[] buttons = new Button[row.Length];
         float left = LEFT;
 
