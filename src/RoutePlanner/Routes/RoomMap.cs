@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -13,6 +14,24 @@ public enum RoomKind
     Shop,
     Unknown,
     Monster,
+}
+
+/// <summary>
+///     A direction on the act map, with the boss at the top.
+/// </summary>
+public enum Push
+{
+    /// <summary>Towards the boss.</summary>
+    Up,
+
+    /// <summary>Back towards the player.</summary>
+    Down,
+
+    /// <summary>To the left in the same row.</summary>
+    Left,
+
+    /// <summary>To the right in the same row.</summary>
+    Right,
 }
 
 /// <summary>Where a room sits on the act map.</summary>
@@ -65,6 +84,7 @@ public sealed class RoomMap
     /// </summary>
     private const int MOST_ROUTES = 5000;
 
+    private readonly IReadOnlySet<Spot> ahead;
     private readonly IReadOnlyList<Spot> reachable;
 
     private readonly IReadOnlyDictionary<Spot, Room> rooms;
@@ -107,6 +127,7 @@ public sealed class RoomMap
             Follow([rooms[here]], found);
 
         Routes = found;
+        ahead = found.SelectMany(route => route.Rooms).Where(room => room != here).ToHashSet();
     }
 
     public RoomKind? KindOf(Spot spot)
@@ -119,12 +140,39 @@ public sealed class RoomMap
     /// </summary>
     public bool IsAhead(Spot spot)
     {
-        return spot != Here && Routes.Any(route => route.Rooms.Contains(spot));
+        return ahead.Contains(spot);
     }
 
     public IReadOnlyList<Spot> NextFrom(Spot spot)
     {
         return spot == Here ? reachable : rooms[spot].Next;
+    }
+
+    /// <summary>
+    ///     The room that a push leads to: the one in the closest column that a route ahead passes. Down
+    ///     also leads back to the player's own room.
+    /// </summary>
+    /// <param name="from">The room to start from.</param>
+    /// <param name="push">The direction.</param>
+    /// <param name="lit">
+    ///     The rooms that fit the picks. Up and down try these first, and left and right ignore them.
+    /// </param>
+    public Spot? Beside(Spot from, Push push, IReadOnlySet<Spot> lit)
+    {
+        bool onLines = push is Push.Up or Push.Down;
+        IEnumerable<Spot> found = push switch
+        {
+            Push.Up => NextFrom(from).Where(IsAhead),
+            Push.Down => ahead.Append(Here).Where(room => NextFrom(room).Contains(from)),
+            Push.Left => ahead.Where(room => room.Row == from.Row && room.Col < from.Col),
+            _ => ahead.Where(room => room.Row == from.Row && room.Col > from.Col),
+        };
+        return found
+            .OrderBy(room => onLines && !lit.Contains(room))
+            .ThenBy(room => Math.Abs(room.Col - from.Col))
+            .ThenBy(room => room.Col)
+            .Select(room => (Spot?)room)
+            .FirstOrDefault();
     }
 
     /// <summary>

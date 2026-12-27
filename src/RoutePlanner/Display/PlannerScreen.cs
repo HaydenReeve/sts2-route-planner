@@ -30,6 +30,7 @@ internal sealed class PlannerScreen
     private readonly LegendPanel legend;
     private readonly RouteLines lines;
     private readonly RoutePen pen;
+    private readonly StickRing ring;
     private readonly NMapScreen screen;
     private readonly NMapShareButton share;
     private readonly Tags tags;
@@ -47,6 +48,12 @@ internal sealed class PlannerScreen
     private Planner? planner;
     private Vector2 pressedAt;
     private bool steppedAside;
+
+    /// <summary>
+    ///     Whether the ring took the last press of the select button.
+    /// </summary>
+    private bool tookSelect;
+
     private RouteView? view;
     private int visited;
 
@@ -92,6 +99,7 @@ internal sealed class PlannerScreen
         lines = new RouteLines(screen, act);
         tags = new Tags(screen, act, Take);
         autoMove = new AutoMove(screen, act);
+        ring = new StickRing(screen, act);
     }
 
     /// <summary>
@@ -108,6 +116,7 @@ internal sealed class PlannerScreen
         autoMove.Forget();
         act.Forget();
         lines.Forget();
+        ring.Forget();
     }
 
     /// <summary>
@@ -207,6 +216,43 @@ internal sealed class PlannerScreen
     }
 
     /// <summary>
+    ///     Moves the ring for the right stick, and puts it away for the left stick or the D-pad. While it
+    ///     shows, the select button keeps the room inside it or lets it go. The game must not hear that
+    ///     press or its release, because the game could enter the room in focus.
+    /// </summary>
+    /// <returns>Whether the game must not hear this.</returns>
+    public bool Takes(InputEvent input)
+    {
+        if (input.IsActionPressed(MegaInput.select))
+        {
+            Spot? room = ring.CanShow ? ring.Room : null;
+            tookSelect = room is not null;
+
+            // This guard keeps an error from passing the press on to the game.
+            if (room is
+                { } kept)
+                Guard.Run(() => Change(() => planner!.Toggle(kept)));
+
+            return tookSelect;
+        }
+
+        // The button can come up after the ring has gone.
+        if (input.IsActionReleased(MegaInput.select))
+            return tookSelect;
+
+        if (!ring.CanShow)
+            return false;
+
+        if (StickRing.PushOf(input) is
+            { } push)
+            MoveRing(push);
+        else if (ring.Room is not null && NInputManager.directionalInputs.Any(step => input.IsActionPressed(step)))
+            PutRingAway();
+
+        return false;
+    }
+
+    /// <summary>
     ///     Hears the player change between the mouse, a controller, and the direction keys. The map
     ///     doesn't hear the press that does it.
     /// </summary>
@@ -250,6 +296,9 @@ internal sealed class PlannerScreen
         if (nodes is null)
             return;
 
+        if (ring.Room is not null && !ring.CanShow)
+            PutRingAway();
+
         if (pen.Tick(delta))
             ShowDrawing();
 
@@ -282,6 +331,7 @@ internal sealed class PlannerScreen
             return;
 
         lines.Redraw();
+        ring.Redraw();
         tags.Show(nodes, view!, true);
     }
 
@@ -312,6 +362,7 @@ internal sealed class PlannerScreen
         act.Leave();
         lines.Remove();
         autoMove.Remove();
+        ring.Remove();
         tags.Remove();
         legend.Remove();
     }
@@ -350,6 +401,7 @@ internal sealed class PlannerScreen
         onlyNext = planner.OnlyNext;
         // A new map replaces every number, and the hovered one with them.
         hoveredAsk = null;
+        ring.Hide();
         Show();
     }
 
@@ -415,6 +467,48 @@ internal sealed class PlannerScreen
         Show();
     }
 
+    /// <summary>
+    ///     Moves the ring to the next room in one direction. Down from the lowest later room puts the ring
+    ///     away, and focuses the room below if the player can enter it.
+    /// </summary>
+    private void MoveRing(Push push)
+    {
+        if (nodes is null || planner is null || (ring.Room is null && ring.IsRoomPressed))
+            return;
+
+        Spot from = ring.Room
+            ?? (ring.Focused is
+                { } focused
+                ? MapNodes.At(focused.Point.coord)
+                : planner.Map.Here);
+
+        if (planner.Map.Beside(from, push, planner.Look().LitRooms) is not
+                { } room
+            || !nodes.Points.TryGetValue(room, out NMapPoint? point))
+            return;
+
+        if (point is NNormalMapPoint && !point.IsEnabled && planner.Map.IsAhead(room))
+        {
+            ring.Show(point);
+            act.ScrollTo(room.Row);
+            Show();
+        }
+        else if (ring.Room is not null && push == Push.Down)
+        {
+            if (point.IsEnabled)
+                point.TryGrabFocus();
+
+            act.ScrollTo(room.Row);
+            PutRingAway();
+        }
+    }
+
+    private void PutRingAway()
+    {
+        ring.Hide();
+        Show();
+    }
+
     private void Show()
     {
         // The rooms also report the mouse leaving while the game takes the whole screen down.
@@ -427,8 +521,8 @@ internal sealed class PlannerScreen
                 { } ask
             && planner.Picks.CountOf(ask.Kind) != ask.Count)
             view = planner.LookAt(ask);
-        else if (hoveredRoom is
-                     { } room
+        else if ((ring.Room ?? hoveredRoom) is
+                 { } room
                  && !planner.Picks.Pins.Contains(new Pin(room)))
             view = planner.LookAt(room);
         else
@@ -447,7 +541,9 @@ internal sealed class PlannerScreen
                 !preview && !pen.HasMore && missing.Strokes.Count > 0,
                 autoMove.IsWaiting,
                 nodes.InParty,
-                StepsByFocus
+                StepsByFocus,
+                NControllerManager.Instance?.InputType == InputType.Controller,
+                ring.Room
             )
         );
     }

@@ -26,8 +26,6 @@ Each room type except Treasure has a row of numbers under it in the legend, and 
 | Click a tag on a side path | The routes that leave there, with the rest sites and elites on the tag |
 | Click **Undo** or **Clear** | Your picks as they were before the last change, or no picks |
 
-With a controller, press the button beside the word **Legend**, which is **Y** on a Steam Deck. Move to a number to preview its routes, and press **A** to pick it. To press a button under the numbers, move to it and press **A**. The button beside **Legend** also leads back to the map.
-
 The line under **Legend** counts the routes, such as "12 of 95 routes fit". A grey number is one that no route fits with your other picks.
 
 Tags appear once you pick something. Each one marks a side path with fewer elites.
@@ -37,6 +35,16 @@ Until you pick a number of elites, elite rooms on the lit routes glow red. Red l
 **Whole act** fits the act on one screen. **Scroll map** brings the usual map back.
 
 ![The whole act on one screen, with the 12 routes that fit lit from the first room to the boss.](assets/readme/whole-act.webp)
+
+## Use a controller
+
+A controller reaches the numbers, the buttons, and the later rooms.
+
+- **Legend:** press the button beside the word **Legend**, which is **Y** on a Steam Deck. It also leads back to the map.
+- **Numbers and buttons:** move to a number to preview its routes, and press **A** to pick it. **A** also presses the buttons under the numbers.
+- **Later rooms:** push the right stick up on the map. A gold ring goes round a later room, and the map previews the routes through it that fit your picks. If none do, the lit routes stay as they are.
+- **Moving the ring:** up and down follow the lines, and try rooms that fit your picks first. Left and right move along the row. **A** keeps the room or lets it go.
+- **Putting the ring away:** use the left stick or the D-pad, or push down from the lowest later room. **A** then works as usual.
 
 ## Draw the route
 
@@ -71,7 +79,8 @@ A co-op test must confirm that before the first release.
 The planner works from the map alone, so it can't know what happens inside a room.
 
 - An **Unknown** room counts only as Unknown, whatever it turns into.
-- A controller can't pick a later room or a tag.
+- A controller can't pick a tag.
+- The ring needs a controller, because the game's keyboard-only mode has no keys for the right stick.
 - The controller support has only had a test with simulated button presses. It still needs one on a Steam Deck.
 - With more than 5,000 routes ahead, the legend says "Too many routes to count".
 - A pen line can go missing on a friend's screen when the connection drops a message.
@@ -110,7 +119,7 @@ The build compiles against reference assemblies from NuGet, so it works without 
 
 - `dotnet build` puts the mod's files in `artifacts/mod/RoutePlanner/`.
 - `dotnet build -c Release` also assembles the Steam Workshop upload in `artifacts/workshop/`. It stops when an image there is 1 MB or larger, because Steam refuses those.
-- `dotnet test` runs the unit tests. They check the counting and the tag placement on real act maps, the line drawing, and the focus order in the legend. They don't need the game.
+- `dotnet test` runs the unit tests. They check the counting, the ring's moves, and the tag placement on real act maps. They also check the line drawing and the focus order in the legend. They don't need the game.
 
 ## Code quality
 

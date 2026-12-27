@@ -106,12 +106,13 @@ internal static class MapProcessPatch
 
 /// <summary>
 ///     Shows the planner every press while the map is open, before the game acts on it. The game turns
-///     its hotkeys and the controller into actions, so other keys don't count.
+///     its hotkeys and the controller into actions, so other keys don't count. The select button's
+///     press and release stop here when the planner's ring uses them.
 /// </summary>
 [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen._Input))]
 internal static class MapInputPatch
 {
-    public static void Prefix(InputEvent inputEvent)
+    public static bool Prefix(NMapScreen __instance, InputEvent inputEvent)
     {
         if (inputEvent is InputEventPanGesture or InputEventMouseButton
             {
@@ -121,6 +122,14 @@ internal static class MapInputPatch
                 Pressed: true,
             })
             Guard.Run(() => Guard.Planner?.OnPressed(inputEvent));
+
+        bool taken = false;
+        Guard.Run(() => taken = Guard.Planner?.Takes(inputEvent) == true);
+
+        if (taken)
+            __instance.GetViewport().SetInputAsHandled();
+
+        return !taken;
     }
 }
 

@@ -31,8 +31,14 @@ namespace RoutePlanner.Display;
 /// <param name="ByFocus">
 ///     Whether the player steers with a controller or the direction keys.
 /// </param>
+/// <param name="HasStick">
+///     Whether the player steers with a controller, which has a right stick.
+/// </param>
+/// <param name="Ring">
+///     The room inside the right stick's ring, or nothing while the ring is away.
+/// </param>
 internal readonly record struct MapMode
-    (bool Preview, bool WholeAct, bool CanDraw, bool Moving, bool InParty, bool ByFocus);
+    (bool Preview, bool WholeAct, bool CanDraw, bool Moving, bool InParty, bool ByFocus, bool HasStick, Spot? Ring);
 
 /// <summary>
 ///     Adds the numbers to the game's own legend. Its rows keep their names, tooltips, and
@@ -194,8 +200,8 @@ internal sealed class LegendPanel
         undo.Disabled = !planner.CanUndo;
         clear.Disabled = !planner.Picks.Any;
         Style.Paint(autoMove, AutoMove.IsOn);
-        // The ring round the room already shows the wait, so a dropped number keeps its message.
-        hint.Text = !mode.Moving || planner.Dropped.Count > 0 ? Hint(planner, view, drawn, mode.ByFocus) :
+        // The countdown ring on the next room already shows the wait, so a dropped number keeps its message.
+        hint.Text = !mode.Moving || planner.Dropped.Count > 0 ? Hint(planner, view, drawn, mode) :
             mode.ByFocus ? "Moving on. Press left or right on the map to stay." : "Moving on. Click the map to stay.";
 
         // A preview closes some numbers only while it lasts. The focus order waits for it to end.
@@ -252,11 +258,20 @@ internal sealed class LegendPanel
         }
     }
 
-    private static string Hint(Planner planner, RouteView view, IReadOnlySet<Step> drawn, bool byFocus)
+    private static string Hint(Planner planner, RouteView view, IReadOnlySet<Step> drawn, MapMode mode)
     {
         List<string> lines = [];
 
-        if (planner.Map.FreeTravel)
+        if (mode.Ring is
+            { } room)
+        {
+            lines.Add(
+                planner.Picks.Pins.Contains(new Pin(room))
+                    ? "Press the button on the ring to let this room go."
+                    : "Press the button on the ring to keep this room."
+            );
+        }
+        else if (planner.Map.FreeTravel)
             lines.Add("You can fly. Counts start at any next room.");
         else if (view.Locked.Except(drawn).Any())
             lines.Add("Red: you can’t avoid these elites.");
@@ -267,7 +282,8 @@ internal sealed class LegendPanel
         if (lines.Count == 0 && !planner.Picks.Any)
         {
             lines.Add(
-                byFocus ? "Pick a number to see its routes." : "Press a number, or click a later room to keep it."
+                mode.HasStick ? "Pick a number, or on the map push the right stick up for later rooms." :
+                mode.ByFocus ? "Pick a number to see its routes." : "Press a number, or click a later room to keep it."
             );
         }
         else if (lines.Count == 0 && view.Plan is null)
