@@ -51,6 +51,17 @@ public sealed class StampTests
     }
 
     [Fact]
+    public void RubsOutATurnedAndFlippedSticker()
+    {
+        Pose pose = default(Pose).Turn(4).Flip();
+        Stamp leaning = new(pose.Lay([[new Vector2(-30, 0), new Vector2(30, 5)]]), new Vector2(500, 400));
+        Draw(leaning.Strokes);
+        Draw(leaning.RubOut(map));
+        Stroke.Left(map, leaning.Strokes[0].Points).ShouldBeEmpty();
+        Stroke.Left(map, byHand.Points).ShouldBe([byHand.Points]);
+    }
+
+    [Fact]
     public void RubsOutOnlyWhatIsDrawnSoFar()
     {
         Draw(stamp.Strokes.Take(1));

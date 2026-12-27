@@ -41,9 +41,10 @@
   "NoFolder": "스티커 폴더를 열 수 없습니다.",
   "NoRecycleBin": "그림을 휴지통으로 옮길 수 없습니다.",
   "UnreadablePicture": "그림을 읽을 수 없습니다.",
-  "PlaceWithStick": "왼쪽 스틱: 이동    오른쪽 스틱: 크기",
-  "PlaceWithKeys": "{0}: 찍기    {1}: 취소",
-  "Place": "클릭: 찍기    드래그: 스크롤    휠: 크기    우클릭: 취소",
+  "PlaceWithStick": "왼쪽 스틱: 이동    오른쪽 스틱: 크기, 회전",
+  "PlaceWithKeys": "{0}: 찍기    {1}: 회전    {2}: 좌우 반전    {3}: 취소",
+  "Place": "클릭: 찍기    드래그: 스크롤    휠: 크기    Shift+휠: 회전    {0}: 좌우 반전    우클릭: 취소",
+  "Flip": "좌우 반전",
   "Seconds": "{0}초",
   "Range": "{0}~{1}"
 }

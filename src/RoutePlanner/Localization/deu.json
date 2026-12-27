@@ -41,9 +41,10 @@
   "NoFolder": "Der Sticker-Ordner lässt sich nicht öffnen.",
   "NoRecycleBin": "Das Bild lässt sich nicht in den Papierkorb verschieben.",
   "UnreadablePicture": "Das Bild lässt sich nicht lesen.",
-  "PlaceWithStick": "Linker Stick: bewegen    Rechter Stick: Größe",
-  "PlaceWithKeys": "{0}: stempeln    {1}: abbrechen",
-  "Place": "Klick: stempeln    Ziehen: scrollen    Mausrad: Größe    Rechtsklick: abbrechen",
+  "PlaceWithStick": "Linker Stick: bewegen    Rechter Stick: Größe, drehen",
+  "PlaceWithKeys": "{0}: stempeln    {1}: drehen    {2}: spiegeln    {3}: abbrechen",
+  "Place": "Klick: stempeln    Ziehen: scrollen    Mausrad: Größe    Umschalt+Mausrad: drehen    {0}: spiegeln    Rechtsklick: abbrechen",
+  "Flip": "spiegeln",
   "Seconds": "{0} s",
   "Range": "{0}–{1}"
 }

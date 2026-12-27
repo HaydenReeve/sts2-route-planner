@@ -41,9 +41,10 @@
   "NoFolder": "Impossibile aprire la cartella degli adesivi.",
   "NoRecycleBin": "Impossibile spostare l’immagine nel cestino.",
   "UnreadablePicture": "Impossibile leggere l’immagine.",
-  "PlaceWithStick": "Levetta sinistra: sposta    Levetta destra: dimensione",
-  "PlaceWithKeys": "{0}: timbra    {1}: annulla",
-  "Place": "Clic: timbra    Trascina: scorri    Rotella: dimensione    Clic destro: annulla",
+  "PlaceWithStick": "Levetta sinistra: sposta    Levetta destra: dimensione, rotazione",
+  "PlaceWithKeys": "{0}: applica    {1}: ruota    {2}: rifletti    {3}: annulla",
+  "Place": "Clic: applica    Trascina: scorri    Rotella: dimensione    Maiusc+rotella: ruota    {0}: rifletti    Clic destro: annulla",
+  "Flip": "rifletti",
   "Seconds": "{0} s",
   "Range": "{0}–{1}"
 }

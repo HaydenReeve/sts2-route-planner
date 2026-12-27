@@ -212,8 +212,15 @@ public sealed record Phrases
     /// </summary>
     public required string PlaceWithKeys { get; init; }
 
-    /// <summary>The same for the mouse.</summary>
+    /// <summary>
+    ///     The same for the mouse, with a place for the name of the key that flips the sticker.
+    /// </summary>
     public required string Place { get; init; }
+
+    /// <summary>
+    ///     What a controller's button does, after a picture of that button.
+    /// </summary>
+    public required string Flip { get; init; }
 
     /// <summary>
     ///     How long the pen takes to draw a sticker.
