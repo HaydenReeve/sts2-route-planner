@@ -139,12 +139,12 @@ public sealed record Phrases
     public required string Start { get; init; }
 
     /// <summary>
-    ///     How few splits a plan can have for the pen to draw it.
+    ///     Says how few splits must remain before the pen can draw a route.
     /// </summary>
     public required string FewerSplits { get; init; }
 
     /// <summary>
-    ///     The sign over the last tag before elites that no route avoids after it.
+    ///     The sign over the last tag before the elites become unavoidable.
     /// </summary>
     public required string LastWayOff { get; init; }
 

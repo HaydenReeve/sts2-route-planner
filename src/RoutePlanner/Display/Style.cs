@@ -171,7 +171,8 @@ internal static class Style
     }
 
     /// <summary>
-    ///     Returns the largest size that fits a text into a width, up to <paramref name="size"/>.
+    ///     Returns the largest size that fits a text into a width, up to <paramref name="size"/>, or the
+    ///     smallest one.
     /// </summary>
     public static int SizeFor(string text, int size, float width)
     {
