@@ -11,16 +11,16 @@ namespace RoutePlanner.Tests;
 public sealed class MoveClockTests
 {
     private const string HERE = "here";
-    private const double FRAME = 0.05;
+    private const double FRAME = 0.0625;
 
     private readonly MoveClock clock = new();
 
     [Fact]
-    public void MovesOnceAfterTwoSeconds()
+    public void MovesOnceAfterHalfASecond()
     {
-        FramesUntilMove(HERE).ShouldBe(40);
+        FramesUntilMove(HERE).ShouldBe(8);
         FramesUntilMove(HERE).ShouldBeNull();
-        FramesUntilMove("next").ShouldBe(40);
+        FramesUntilMove("next").ShouldBe(8);
     }
 
     [Fact]
@@ -33,20 +33,20 @@ public sealed class MoveClockTests
     [Fact]
     public void StartsOverWhenThePlayerCouldNotMoveForAMoment()
     {
-        Wait(39);
+        Wait(7);
         clock.Tick(FRAME, HERE, false).ShouldBeFalse();
-        FramesUntilMove(HERE).ShouldBe(40);
+        FramesUntilMove(HERE).ShouldBe(8);
     }
 
     [Fact]
     public void StaysAfterAStopUntilTheNextRoom()
     {
-        Wait(10);
+        Wait(5);
         clock.Settle(HERE);
 
         clock.IsWaiting.ShouldBeFalse();
         FramesUntilMove(HERE).ShouldBeNull();
-        FramesUntilMove("next").ShouldBe(40);
+        FramesUntilMove("next").ShouldBe(8);
     }
 
     [Fact]
@@ -57,18 +57,31 @@ public sealed class MoveClockTests
     }
 
     [Fact]
-    public void WaitsInFullAfterARestart()
+    public void WaitsTwoSecondsAfterARestartUntilTheNextRoom()
     {
-        Wait(39);
+        Wait(7);
         clock.Restart();
-        FramesUntilMove(HERE).ShouldBe(40);
+        FramesUntilMove(HERE).ShouldBe(32);
+        FramesUntilMove("next").ShouldBe(8);
+    }
+
+    [Theory]
+    [InlineData(false, 32)]
+    [InlineData(true, 8)]
+    public void MovesAfterAStopOnceThePlayerPlansAgain(bool drawn, int frames)
+    {
+        Wait(5);
+        clock.Settle(HERE);
+        clock.Resume(drawn);
+
+        FramesUntilMove(HERE).ShouldBe(frames);
     }
 
     [Fact]
     public void ShowsTheCountdownEvenAfterALongFrame()
     {
         clock.Tick(30, HERE, true).ShouldBeFalse();
-        clock.Share.ShouldBe(0.05f, 0.001);
+        clock.Share.ShouldBe(0.2f, 0.001);
     }
 
     private void Wait(int frames)
