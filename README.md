@@ -67,12 +67,12 @@ The button beside the map's pen buttons opens a tray of your own pictures. The m
 
 <img src="assets/readme/stickers.webp" width="800" alt="The sticker tray with a cat, a ghost, a knight, a sword, and a mug as line drawings. Four of them are stamped on the map in red pen.">
 
-- **Add a picture:** copy it, open the map, and press **Ctrl+V**. The tray keeps it for next time. The last tile opens the sticker folder. The mod reads PNG, JPG, WebP, and BMP files from it.
+- **Add a picture:** copy it, open the map, and press **Ctrl+V**. The **Paste** tile in the tray does the same. The tray keeps the picture for next time. It also shows the PNG, JPG, WebP, and BMP files that you put in `route-planner/stickers`, in the game's user data folder. On Windows, that folder is `%APPDATA%\SlayTheSpire2`.
 - **Place it:** a click stamps the picture, and a right-click cancels. Drag to scroll the map, and turn the wheel to change the size. **Shift** and the wheel turn it, and **A** flips it.
 - **Place it with a controller:** move it with the left stick or the D-pad, change its size with the right stick, and press **A** to stamp it. The right stick's left and right turn it, and the left trigger flips it.
 - **Turn or flip it with only a keyboard:** **D** turns it, and **A** flips it. These are the game's discard pile and draw pile keys, so they follow your settings. The hint on the map shows the current ones.
 - **Rub it out:** **Rub out last sticker** removes the last one. The pen then redraws any other mark of yours that the eraser cut.
-- **Remove a picture:** press **Remove** in the tray, then pick the picture. It goes to the recycle bin.
+- **Remove a picture:** press **Remove** in the tray, then pick the picture. It moves to `route-planner/removed`, beside the `stickers` folder, so you can get it back.
 
 The number beside the picture says how long the pen takes to draw it. Pictures with clear edges and few shades make better stickers than photos. Icons and cartoon characters are good examples.
 
