@@ -28,7 +28,7 @@ internal static class Style
     public const int DANGEROUS_ELITES = 3;
 
     /// <summary>
-    ///     No text gets smaller than this to fit its place.
+    ///     The smallest size that a text can shrink to when its place is narrow.
     /// </summary>
     private const int SMALLEST_TEXT = 14;
 

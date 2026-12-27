@@ -523,12 +523,12 @@ internal sealed class LegendPanel
     }
 
     /// <summary>
-    ///     Adds a row of buttons, each with room for every text that it can show. A row whose texts don't
-    ///     fit gets a smaller size for all of them.
+    ///     Adds a row of buttons, each with room for every text that it can show. When those texts don't
+    ///     fit the row, they all shrink.
     /// </summary>
     private Button[] AddButtons(Control parent, float top, params (float Width, Action Pressed, string[] Texts)[] row)
     {
-        // Eight between two buttons, and at least four on each side of a text.
+        // The gap between two buttons, and the least room around a text.
         const float APART = 8, AROUND = 8;
         float[] usual = row.Select(its => its.Width).ToArray();
         int size = Style.SizeFor(TEXT_SIZE, smaller => Needed(smaller).Sum() <= usual.Sum());

@@ -79,7 +79,7 @@ public sealed record Phrases
     public required string AutoMove { get; init; }
 
     /// <summary>
-    ///     The countdown to the next room, for a controller or the direction keys.
+    ///     The countdown to the next room with a controller or the direction keys.
     /// </summary>
     public required string MovingOnByFocus { get; init; }
 
@@ -99,7 +99,7 @@ public sealed record Phrases
     public required string LetRoomGo { get; init; }
 
     /// <summary>
-    ///     Says that the next room needs no path to it.
+    ///     Says that the player can fly to any next room.
     /// </summary>
     public required string CanFly { get; init; }
 
@@ -180,7 +180,7 @@ public sealed record Phrases
     public required string RubOutSticker { get; init; }
 
     /// <summary>
-    ///     Says that the clipboard holds no picture.
+    ///     Asks the player to copy a picture first.
     /// </summary>
     public required string CopyFirst { get; init; }
 
