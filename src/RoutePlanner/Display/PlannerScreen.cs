@@ -103,7 +103,7 @@ internal sealed class PlannerScreen
         lines = new RouteLines(screen, act);
         tags = new Tags(screen, act, Take);
         autoMove = new AutoMove(screen, act);
-        stickers = new StickerDesk(screen);
+        stickers = new StickerDesk(screen, act);
         ring = new StickRing(screen, act);
     }
 
@@ -270,6 +270,7 @@ internal sealed class PlannerScreen
         if (StepsByFocus)
             OnPressed(false);
 
+        stickers.OnControlModeChanged();
         // A preview skips the update of which buttons accept the focus.
         hoveredAsk = null;
         Show();

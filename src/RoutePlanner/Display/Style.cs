@@ -1,8 +1,10 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
 using Godot;
 
+using MegaCrit.Sts2.Core.ControllerInput;
 using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 
@@ -153,6 +155,24 @@ internal static class Style
         return button;
     }
 
+    /// <summary>
+    ///     Runs this for a click, and for the game's own select action, which a button doesn't know.
+    /// </summary>
+    public static void Listen(Button button, Action pressed)
+    {
+        button.Pressed += () => Guard.Run(pressed);
+        button.GuiInput += input =>
+        {
+            if (!input.IsActionPressed(MegaInput.select))
+                return;
+
+            button.AcceptEvent();
+
+            if (!button.Disabled)
+                Guard.Run(pressed);
+        };
+    }
+
     /// <summary>Shows whether a button is picked.</summary>
     public static void Paint(Button button, bool picked)
     {
@@ -187,6 +207,8 @@ internal static class Style
         button.AddThemeStyleboxOverride("normal", on ? Box(Cream) : new StyleBoxEmpty());
         button.AddThemeStyleboxOverride("hover", on ? Box(Cream) : new StyleBoxEmpty());
         button.AddThemeStyleboxOverride("pressed", on ? Box(Cream) : new StyleBoxEmpty());
+        button.AddThemeStyleboxOverride("focus", Box(on ? Cream : Colors.Transparent, Gold, 3));
+        button.AddThemeColorOverride("icon_focus_color", on ? Ink : Colors.White);
         button.AddThemeColorOverride("icon_normal_color", on ? Ink : new Color(Colors.White, 0.5f));
         button.AddThemeColorOverride("icon_hover_color", on ? Ink : Colors.White);
         button.AddThemeColorOverride("icon_pressed_color", on ? Ink : Colors.White);
@@ -195,11 +217,17 @@ internal static class Style
     /// <summary>
     ///     Dresses a button as a piece of the map, so a sticker looks there as it will when drawn.
     /// </summary>
-    public static void PaintTile(Button tile)
+    /// <param name="tile">The button.</param>
+    /// <param name="removes">
+    ///     Whether a press takes the picture away.
+    /// </param>
+    public static void PaintTile(Button tile, bool removes = false)
     {
-        tile.AddThemeStyleboxOverride("normal", Box(parchment));
-        tile.AddThemeStyleboxOverride("hover", Box(parchment, Cream));
-        tile.AddThemeStyleboxOverride("pressed", Box(parchment, Cream));
+        tile.AddThemeStyleboxOverride("normal", removes ? Box(parchment, Danger, 3) : Box(parchment));
+        tile.AddThemeStyleboxOverride("hover", Box(parchment, removes ? Danger : Cream, removes ? 6 : 2));
+        tile.AddThemeStyleboxOverride("pressed", Box(parchment, removes ? Danger : Cream, removes ? 6 : 2));
+        // The focus box lies on top of the others, so it has no fill.
+        tile.AddThemeStyleboxOverride("focus", Box(Colors.Transparent, removes ? Danger : Cream, 6));
     }
 
     /// <summary>

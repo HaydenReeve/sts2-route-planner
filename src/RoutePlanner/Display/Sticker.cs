@@ -87,7 +87,7 @@ internal sealed class Sticker(string path, DateTime changed)
     private static Picture? Shrink(Image image, int size)
     {
         if (image.IsCompressed())
-            image.Decompress();
+            _ = image.Decompress();
 
         image.Convert(Image.Format.Rgba8);
         Rect2I used = image.GetUsedRect();

@@ -114,7 +114,7 @@ public sealed class SketchTests
     [Fact]
     public void RubsTheLoopOutBeforeItDrawsTheFinalRoute()
     {
-        Draw();
+        _ = Draw();
         List<PenStroke> loop = Loose(OpenPiece())
             .Select(mark => made.Single(old => old.Points.SequenceEqual(mark.Points)))
             .ToList();
@@ -133,7 +133,7 @@ public sealed class SketchTests
     [Fact]
     public void StaysOutOfTheGapsThatThePlayerRubbedOut()
     {
-        Draw();
+        _ = Draw();
         PenStroke old = made.First(stroke => Loose(OpenPiece())[1].Points.SequenceEqual(stroke.Points));
         // The player rubs out the middle of a stroke, and writes something there.
         Stroke gap = new(true, old.Points.Skip(5).Take(4).ToList());
@@ -153,7 +153,7 @@ public sealed class SketchTests
     [Fact]
     public void RubsOutTheOldPlanWhenThereIsNoNewOne()
     {
-        Draw();
+        _ = Draw();
         IReadOnlyList<PenStroke> strokes = Redraw.For([], map, made, start.Row).Strokes;
         strokes.Count.ShouldBe(made.Count);
         strokes.ShouldAllBe(stroke => stroke.Erases);
@@ -164,7 +164,7 @@ public sealed class SketchTests
     [Fact]
     public void RepairsWhatTheEraserCutOnTheWay()
     {
-        Draw();
+        _ = Draw();
         planner.Toggle(shop);
         Mark circle = Pieces()[0].Marks[^1];
         made.Add(new PenStroke(4, circle.Points.Select(place => place + new Vector2(6, 0)).ToList()));
@@ -179,7 +179,7 @@ public sealed class SketchTests
     [Fact]
     public void RepairsTheCircleRoundThePlayersRoom()
     {
-        Draw();
+        _ = Draw();
         planner.Move(new RoomMap(rooms, enemy));
         planner.Toggle(shop);
         IReadOnlyList<Vector2> old = made.First(stroke => stroke.Row == last.Row - 1).Points;
@@ -196,7 +196,7 @@ public sealed class SketchTests
     [Fact]
     public void NeverRubsOutWhatItDoesNotRememberDrawing()
     {
-        Draw();
+        _ = Draw();
         // After a restart the strokes are still on the map, and the pen remembers none of them.
         made.Clear();
         planner.Toggle(shop);
@@ -206,7 +206,7 @@ public sealed class SketchTests
     [Fact]
     public void LeavesTheMapAloneOnceItIsCleared()
     {
-        Draw();
+        _ = Draw();
         map.Clear();
         planner.Toggle(shop);
         Draw().ShouldAllBe(stroke => !stroke.Erases);
@@ -215,20 +215,20 @@ public sealed class SketchTests
     [Fact]
     public void KeepsTheWayBehindThePlayer()
     {
-        Draw();
+        _ = Draw();
         planner.Move(new RoomMap(rooms, last));
         planner.Toggle(boss);
-        planner.Look().Plan.ShouldNotBeNull();
+        _ = planner.Look().Plan.ShouldNotBeNull();
         Draw().ShouldBeEmpty();
     }
 
     [Fact]
     public void RubsOutTheLoopThatThePlayerIsInside()
     {
-        Draw();
+        _ = Draw();
         List<PenStroke> loop = made.Where(old => old.Row == last.Row - 1).SkipLast(3).ToList();
         planner.Move(new RoomMap(rooms, fire));
-        Draw();
+        _ = Draw();
         loop.Count.ShouldBeGreaterThan(3);
         loop.ShouldAllBe(old => IsRubbedOut(old));
         // The circle round the first room stays, and so does the one round the room after the loop.

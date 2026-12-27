@@ -82,7 +82,7 @@ public sealed class InkerTests
     [InlineData(3, 2)]
     public void TakesPicturesOfAnySize(int width, int height)
     {
-        Should.NotThrow(() =>
+        _ = Should.NotThrow(() =>
             Inker.Draw(new Picture(width, height, Enumerable.Repeat((byte)255, width * height * 4).ToArray()))
         );
     }

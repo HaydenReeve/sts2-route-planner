@@ -22,7 +22,7 @@ internal sealed class StickerShelf
     /// </summary>
     public void Refresh()
     {
-        Directory.CreateDirectory(folder);
+        _ = Directory.CreateDirectory(folder);
         Stickers = new DirectoryInfo(folder)
             .EnumerateFiles()
             .Where(file => endings.Contains(file.Extension.ToLowerInvariant()))
@@ -45,10 +45,18 @@ internal sealed class StickerShelf
                 { } image)
             return null;
 
-        Directory.CreateDirectory(folder);
+        _ = Directory.CreateDirectory(folder);
         string path = Path.Combine(folder, $"pasted-{DateTime.Now:yyyyMMdd-HHmmss-fff}.png");
-        Sticker.Later(() => image.SavePng(path));
+        _ = Sticker.Later(() => image.SavePng(path));
         return new Sticker(path, DateTime.MinValue);
+    }
+
+    /// <summary>
+    ///     Moves a picture to the recycle bin, and says whether that worked.
+    /// </summary>
+    public static bool Remove(Sticker sticker)
+    {
+        return OS.MoveToTrash(sticker.Path) == Error.Ok;
     }
 
     /// <summary>
@@ -56,7 +64,7 @@ internal sealed class StickerShelf
     /// </summary>
     public static void OpenFolder()
     {
-        Directory.CreateDirectory(folder);
-        OS.ShellOpen(folder);
+        _ = Directory.CreateDirectory(folder);
+        _ = OS.ShellOpen(folder);
     }
 }

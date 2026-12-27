@@ -6,6 +6,8 @@ using Godot;
 
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 
+using RoutePlanner.Layout;
+
 namespace RoutePlanner.Display;
 
 /// <summary>
@@ -15,12 +17,14 @@ namespace RoutePlanner.Display;
 internal sealed class StickerTray
 {
     private const float BUTTON = 60;
+    private const int COLUMNS = 3;
     private const float TILE = 100;
     private const int GAP = 10;
 
     /// <summary>
-    ///     The place of the tray on the sheet, which keeps it right of the game's back button and below
-    ///     the list of a full party.
+    ///     The place of the tray on the sheet, which keeps it right of the game's back button. Its top is
+    ///     about 390 above the bottom of the screen, and the list of four players ends above that until
+    ///     they have five rows of relics.
     /// </summary>
     private const float TRAY_LEFT = 180;
 
@@ -43,10 +47,15 @@ internal sealed class StickerTray
         + "<path d='M15 17 v2 M29 17 v2 M14 26 q6 6 12 1'/></svg>";
 
     private readonly Button button;
+    private readonly Control clear;
+    private readonly NodePath clearRight;
     private readonly Control hotkey;
-    private readonly Action openFolder;
+    private readonly Button openFolder;
     private readonly Action<Sticker> pick;
-    private readonly GridContainer tiles = new() { Columns = 3 };
+    private readonly Func<Sticker, bool> remove;
+    private readonly Button removing;
+    private readonly GridContainer tiles = new() { Columns = COLUMNS };
+    private readonly Label title = Style.Text("", 22, Style.Cream, new Rect2());
     private readonly Control tools;
     private readonly PanelContainer tray = Style.Sheet(14);
     private readonly Button undo;
@@ -55,44 +64,80 @@ internal sealed class StickerTray
     private readonly List<(Button Tile, Sticker Sticker)> waiting = [];
 
     private bool isLit;
+    private bool isRemoving;
 
     public bool IsOpen => tray.Visible;
+
+    /// <summary>
+    ///     Whether the controller's focus is inside the tray.
+    /// </summary>
+    public bool HasFocus => tray.GetViewport()?.GuiGetFocusOwner() is
+            { } owner
+        && tray.IsAncestorOf(owner);
+
+    /// <summary>
+    ///     The tiles with a picture, in the order they show.
+    /// </summary>
+    private IEnumerable<Button> Pictures => tiles.GetChildren().OfType<Button>().Where(tile => tile != openFolder);
 
     /// <param name="screen">The map screen.</param>
     /// <param name="toggle">Opens or closes the tray.</param>
     /// <param name="pick">Takes a sticker from the tray.</param>
+    /// <param name="remove">
+    ///     Takes a sticker out of the player's folder, and says whether that worked.
+    /// </param>
     /// <param name="openFolder">
     ///     Shows the folder that the pictures come from.
     /// </param>
     /// <param name="undo">Rubs out the last sticker.</param>
-    public StickerTray(NMapScreen screen, Action toggle, Action<Sticker> pick, Action openFolder, Action undo)
+    public StickerTray(
+        NMapScreen screen,
+        Action toggle,
+        Action<Sticker> pick,
+        Func<Sticker, bool> remove,
+        Action openFolder,
+        Action undo
+    )
     {
-        (this.pick, this.openFolder) = (pick, openFolder);
+        (this.pick, this.remove) = (pick, remove);
         tools = screen.GetNode<Control>("%DrawingTools");
         hotkey = screen.GetNode<Control>("%DrawingToolsHotkey");
+        clear = screen.GetNode<Control>("%ClearButton");
+        clearRight = clear.FocusNeighborRight;
 
         button = Style.Button("", 18, new Rect2(0, 0, BUTTON, BUTTON));
         Image icon = new();
-        icon.LoadSvgFromString(ICON);
+        _ = icon.LoadSvgFromString(ICON);
         button.Icon = ImageTexture.CreateFromImage(icon);
         button.IconAlignment = HorizontalAlignment.Center;
         button.TooltipText = "Stickers";
-        button.Pressed += () => Guard.Run(toggle);
+        Style.Listen(button, toggle);
         Style.PaintTool(button, false);
-        screen.GetNode<Control>("%DrawButton").GetParent().AddChild(button);
+        clear.GetParent().AddChild(button);
         Widen(BUTTON);
 
-        VBoxContainer column = new();
-        column.AddChild(Style.Text("Stickers", 22, Style.Cream, new Rect2()));
+        title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        removing = Style.Button("", 17, new Rect2(0, 0, 90, 30));
+        Style.PaintTile(removing);
+        Style.Listen(removing, () => SetRemoving(!isRemoving));
+        HBoxContainer header = new();
+        header.AddChild(title);
+        header.AddChild(removing);
+
         // The bar that scrolls the tray needs a gap of its own.
         ScrollContainer scroll = new()
         {
-            CustomMinimumSize = new Vector2((TILE * 3) + (GAP * 4), (TILE * 2) + GAP),
+            CustomMinimumSize = new Vector2((TILE * COLUMNS) + (GAP * (COLUMNS + 1)), (TILE * 2) + GAP),
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            FollowFocus = true,
         };
         tiles.AddThemeConstantOverride("h_separation", GAP);
         tiles.AddThemeConstantOverride("v_separation", GAP);
+        this.openFolder = AddTile("Paste or\nopen folder", _ => openFolder());
         scroll.AddChild(tiles);
+
+        VBoxContainer column = new();
+        column.AddChild(header);
         column.AddChild(scroll);
         tray.AddChild(column);
         // The wheel scrolls the tray and leaves the map where it is.
@@ -103,8 +148,16 @@ internal sealed class StickerTray
         tools.AddChild(tray);
 
         this.undo = Style.Button("Rub out last sticker", 19, new Rect2(UNDO_LEFT, 16, 190, 36));
-        this.undo.Pressed += () => Guard.Run(undo);
+        this.undo.Visible = false;
+        Style.Listen(this.undo, undo);
         tools.AddChild(this.undo);
+
+        clear.FocusNeighborRight = button.GetPath();
+        button.FocusNeighborLeft = clear.GetPath();
+        button.FocusNeighborRight = this.undo.GetPath();
+        this.undo.FocusNeighborLeft = button.GetPath();
+        this.undo.FocusNeighborRight = this.undo.GetPath();
+        SetFocusable(PlannerScreen.StepsByFocus);
     }
 
     /// <summary>Shows these stickers, newest first.</summary>
@@ -115,7 +168,7 @@ internal sealed class StickerTray
 
         foreach (Sticker sticker in stickers)
         {
-            Button tile = AddTile("", () => pick(sticker));
+            Button tile = AddTile("", its => Press(its, sticker));
             waiting.Add((tile, sticker));
             Control picture = new()
             {
@@ -131,7 +184,10 @@ internal sealed class StickerTray
             );
         }
 
-        AddTile("Paste or\nopen folder", openFolder);
+        tiles.MoveChild(openFolder, -1);
+        SetRemoving(false);
+        Connect();
+        Focus(0);
     }
 
     public void Close()
@@ -139,11 +195,8 @@ internal sealed class StickerTray
         tray.Visible = false;
         waiting.Clear();
 
-        foreach (Node tile in tiles.GetChildren())
-        {
-            tiles.RemoveChild(tile);
-            tile.QueueFree();
-        }
+        foreach (Button tile in Pictures.ToList())
+            Take(tile);
     }
 
     /// <summary>
@@ -153,6 +206,9 @@ internal sealed class StickerTray
     /// <param name="canUndo">Whether there is a sticker to rub out.</param>
     public void Tick(bool isPlacing, bool canUndo)
     {
+        if (undo.HasFocus() && !canUndo)
+            button.GrabFocus();
+
         undo.Visible = canUndo;
 
         if (isLit != (IsOpen || isPlacing))
@@ -167,25 +223,134 @@ internal sealed class StickerTray
                 { } strokes)
                 continue;
 
-            waiting.Remove((tile, sticker));
-            tile.Visible = strokes.Count > 0;
-            tile.GetChild<Control>(0).QueueRedraw();
+            _ = waiting.Remove((tile, sticker));
+
+            if (strokes.Count > 0)
+                tile.GetChild<Control>(0).QueueRedraw();
+            else
+                Drop(tile);
         }
+    }
+
+    /// <summary>
+    ///     Lets the controller's focus reach the buttons. With the mouse in use, a click would take it.
+    /// </summary>
+    public void SetFocusable(bool byFocus)
+    {
+        foreach (Button its in new[] { button, undo, removing, openFolder })
+            its.FocusMode = ModeFor(byFocus);
     }
 
     public void Remove()
     {
         Widen(-BUTTON);
+        clear.FocusNeighborRight = clearRight;
         button.QueueFree();
         tray.QueueFree();
         undo.QueueFree();
     }
 
-    private Button AddTile(string text, Action press)
+    private static Control.FocusModeEnum ModeFor(bool byFocus)
+    {
+        return byFocus ? Control.FocusModeEnum.All : Control.FocusModeEnum.None;
+    }
+
+    private void Press(Button tile, Sticker sticker)
+    {
+        if (!isRemoving)
+            pick(sticker);
+        else if (remove(sticker))
+        {
+            _ = waiting.Remove((tile, sticker));
+            Drop(tile);
+        }
+    }
+
+    /// <summary>
+    ///     Changes what a press on a picture does.
+    /// </summary>
+    private void SetRemoving(bool on)
+    {
+        isRemoving = on;
+        title.Text = on ? "Pick one to remove" : "Stickers";
+        removing.Text = on ? "Done" : "Remove";
+        removing.Visible = Pictures.Any();
+
+        foreach (Button tile in Pictures)
+            Style.PaintTile(tile, on);
+    }
+
+    /// <summary>
+    ///     Closes the gap that a tile leaves, and hands its focus to the next one.
+    /// </summary>
+    private void Drop(Button tile)
+    {
+        (bool focused, int place) = (tile.HasFocus(), tile.GetIndex());
+        Take(tile);
+
+        if (!Pictures.Any())
+            SetRemoving(false);
+
+        Connect();
+
+        if (focused)
+            Focus(place);
+    }
+
+    private void Take(Button tile)
+    {
+        tiles.RemoveChild(tile);
+        tile.QueueFree();
+    }
+
+    private void Focus(int tile)
+    {
+        if (PlannerScreen.StepsByFocus)
+            tiles.GetChild<Button>(tile).GrabFocus();
+    }
+
+    /// <summary>
+    ///     Tells the controller's focus where each direction leads. It stays inside the tray.
+    /// </summary>
+    private void Connect()
+    {
+        List<Button[]> stops = [.. tiles.GetChildren().OfType<Button>().Chunk(COLUMNS)];
+
+        // Without a picture, this button is away.
+        if (Pictures.Any())
+            stops.Insert(0, [removing]);
+
+        // The button sits over the last column.
+        FocusOrder focus = new(
+            stops
+                .Select(row => row.Select((stop, at) => new Stop(stop == removing ? COLUMNS : at, true)).ToList())
+                .ToList()
+        );
+
+        for (int row = 0; row < stops.Count; row++)
+        {
+            for (int at = 0; at < stops[row].Length; at++)
+            {
+                Button stop = stops[row][at];
+                stop.FocusNeighborTop = PathTo(focus.Up(row, at));
+                stop.FocusNeighborBottom = PathTo(focus.Down(row, at));
+                stop.FocusNeighborLeft = PathTo((row, focus.Left(row, at) ?? at));
+                stop.FocusNeighborRight = PathTo((row, focus.Right(row, at)));
+            }
+        }
+
+        NodePath PathTo((int Row, int Stop) place)
+        {
+            return stops[place.Row][place.Stop].GetPath();
+        }
+    }
+
+    private Button AddTile(string text, Action<Button> press)
     {
         Button tile = Style.Button(text, 17, new Rect2(0, 0, TILE, TILE));
+        tile.FocusMode = ModeFor(PlannerScreen.StepsByFocus);
         Style.PaintTile(tile);
-        tile.Pressed += () => Guard.Run(press);
+        Style.Listen(tile, () => press(tile));
         tiles.AddChild(tile);
         return tile;
     }

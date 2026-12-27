@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -62,6 +63,60 @@ public sealed class StampTests
         Draw(stamp.Strokes);
         map.Clear();
         stamp.RubOut(map).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void CutsAHandDrawnLineOnlyWhereItCrossesTheSticker()
+    {
+        // This line runs down through the sticker's inner line, and on far below it.
+        Stroke across = new(false, [new Vector2(500, 380), new Vector2(500, 420), new Vector2(500, 600)]);
+        Draw(stamp.Strokes);
+        map.Add(across);
+        Draw(stamp.RubOut(map));
+
+        IReadOnlyList<Vector2> below = Stroke.Left(map, across.Points)[^1];
+        below[0].Y.ShouldBeInRange(440, 460);
+        below[^1].ShouldBe(new Vector2(500, 600));
+        Stroke.Left(map, byHand.Points).ShouldBe([byHand.Points]);
+    }
+
+    [Fact]
+    public void StaysOutOfAGapThatThePlayerRubbedOut()
+    {
+        Draw(stamp.Strokes);
+        // The player's own eraser goes down over the middle of the inner line.
+        map.Add(new Stroke(true, [new Vector2(500, 380), new Vector2(500, 420)]));
+        Stroke inTheGap = new(false, [new Vector2(499, 400), new Vector2(501, 400)]);
+        map.Add(inTheGap);
+
+        IReadOnlyList<PenStroke> erasers = stamp.RubOut(map);
+        erasers
+            .Where(stroke => stroke.Points.All(place => Math.Abs(place.Y - 400) < 1))
+            .SelectMany(stroke => stroke.Points)
+            .ShouldAllBe(place => Math.Abs(place.X - 500) >= 12);
+    }
+
+    [Fact]
+    public void NeverFollowsALineThatThePlayerDrew()
+    {
+        // The same places as the sticker's inner line, but one more on the way.
+        map.Add(
+            new Stroke(
+                false,
+                [new Vector2(470, 400), new Vector2(480, 400), new Vector2(490, 400), new Vector2(530, 400)]
+            )
+        );
+        stamp.RubOut(map).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void LeavesTheStickerBesideItAlone()
+    {
+        Stamp beside = new([[new Vector2(-30, 0), new Vector2(30, 0)]], new Vector2(620, 400));
+        Draw(beside.Strokes);
+        Draw(stamp.Strokes);
+        Draw(stamp.RubOut(map));
+        Stroke.Left(map, beside.Strokes[0].Points).ShouldBe([beside.Strokes[0].Points]);
     }
 
     /// <summary>

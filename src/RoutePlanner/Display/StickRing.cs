@@ -20,7 +20,7 @@ namespace RoutePlanner.Display;
 /// </summary>
 internal sealed class StickRing
 {
-    private const float BUTTON_SIZE = 44f;
+    public const float BUTTON_SIZE = 44f;
 
     private static readonly AccessTools.FieldRef<NClickableControl, bool> isPressed
         = AccessTools.FieldRefAccess<NClickableControl, bool>("_isPressed");

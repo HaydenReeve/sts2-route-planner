@@ -42,7 +42,7 @@ internal static class Lines
         List<(int X, int Y)> Walk((int X, int Y) from)
         {
             List<(int X, int Y)> line = [from];
-            left.Remove(from);
+            _ = left.Remove(from);
 
             while (Near(line[^1]).ToList() is
                    {
@@ -54,7 +54,7 @@ internal static class Lines
                 Vector2 way = new(here.X - before.X, here.Y - before.Y);
                 (int X, int Y) best = next.MaxBy(pixel => Along(way, new Vector2(pixel.X - here.X, pixel.Y - here.Y)));
                 line.Add(best);
-                left.Remove(best);
+                _ = left.Remove(best);
             }
 
             return line;

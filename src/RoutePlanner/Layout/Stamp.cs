@@ -9,6 +9,7 @@ namespace RoutePlanner.Layout;
 /// </summary>
 public sealed class Stamp
 {
+    /// <summary>The strokes to draw, in order.</summary>
     public IReadOnlyList<PenStroke> Strokes { get; }
 
     /// <param name="drawing">
