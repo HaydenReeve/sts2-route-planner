@@ -114,17 +114,19 @@ public sealed record Phrases
     /// <summary>Joins two of those picks.</summary>
     public required string Or { get; init; }
 
-    /// <summary>
-    ///     Such a pick for rest sites, and the ones below for other rooms.
-    /// </summary>
+    /// <summary>A dropped pick of rest sites.</summary>
     public required string RestSites { get; init; }
 
+    /// <summary>A dropped pick of elites.</summary>
     public required string Elites { get; init; }
 
+    /// <summary>A dropped pick of shops.</summary>
     public required string Shops { get; init; }
 
+    /// <summary>A dropped pick of unknown rooms.</summary>
     public required string Unknowns { get; init; }
 
+    /// <summary>A dropped pick of enemies.</summary>
     public required string Enemies { get; init; }
 
     /// <summary>What to do first, for a controller.</summary>
@@ -153,6 +155,9 @@ public sealed record Phrases
     /// </summary>
     public required string NoWayOff { get; init; }
 
+    /// <summary>
+    ///     The second line of that sign, with the number of elites.
+    /// </summary>
     public required string ElitesAhead { get; init; }
 
     /// <summary>
@@ -184,10 +189,17 @@ public sealed record Phrases
     /// </summary>
     public required string CopyFirst { get; init; }
 
+    /// <summary>
+    ///     Says that the sticker folder didn't open.
+    /// </summary>
     public required string NoFolder { get; init; }
 
+    /// <summary>
+    ///     Says that a picture can't go to the recycle bin.
+    /// </summary>
     public required string NoRecycleBin { get; init; }
 
+    /// <summary>Says that the mod can't read a picture.</summary>
     public required string UnreadablePicture { get; init; }
 
     /// <summary>
