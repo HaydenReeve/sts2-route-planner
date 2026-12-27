@@ -13,6 +13,7 @@ namespace RoutePlanner.Display;
 internal sealed class StickerShelf
 {
     private static readonly string folder = Path.Combine(OS.GetUserDataDir(), "route-planner", "stickers");
+    private static readonly string removed = Path.Combine(OS.GetUserDataDir(), "route-planner", "removed");
     private static readonly string[] endings = [".png", ".jpg", ".jpeg", ".webp", ".bmp"];
 
     public IReadOnlyList<Sticker> Stickers { get; private set; } = [];
@@ -52,19 +53,13 @@ internal sealed class StickerShelf
     }
 
     /// <summary>
-    ///     Moves a picture to the recycle bin, and says whether that worked.
+    ///     Moves a picture to a folder beside the stickers, where the player can get it back. Godot's
+    ///     recycle bin call starts another program on Linux, and the Workshop's rules forbid that.
     /// </summary>
-    public static bool Remove(Sticker sticker)
+    public static void Remove(Sticker sticker)
     {
-        return OS.MoveToTrash(sticker.Path) == Error.Ok;
-    }
-
-    /// <summary>
-    ///     Shows the folder in the player's file manager.
-    /// </summary>
-    public static void OpenFolder()
-    {
-        _ = Directory.CreateDirectory(folder);
-        _ = OS.ShellOpen(folder);
+        _ = Directory.CreateDirectory(removed);
+        string name = $"{DateTime.Now:yyyyMMdd-HHmmss-fff}-{Path.GetFileName(sticker.Path)}";
+        File.Move(sticker.Path, Path.Combine(removed, name));
     }
 }

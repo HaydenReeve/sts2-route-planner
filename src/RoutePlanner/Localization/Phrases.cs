@@ -164,7 +164,7 @@ public sealed record Phrases
     /// <summary>
     ///     The last tile of the tray, which is narrow.
     /// </summary>
-    public required string PasteOrOpenFolder { get; init; }
+    public required string Paste { get; init; }
 
     /// <summary>The button that erases the last sticker.</summary>
     public required string RubOutSticker { get; init; }
@@ -175,14 +175,9 @@ public sealed record Phrases
     public required string CopyFirst { get; init; }
 
     /// <summary>
-    ///     Says that the sticker folder didn't open.
+    ///     Says that the mod can't use the sticker folder.
     /// </summary>
     public required string NoFolder { get; init; }
-
-    /// <summary>
-    ///     Says that a picture can't go to the recycle bin.
-    /// </summary>
-    public required string NoRecycleBin { get; init; }
 
     /// <summary>Says that the mod can't read a picture.</summary>
     public required string UnreadablePicture { get; init; }

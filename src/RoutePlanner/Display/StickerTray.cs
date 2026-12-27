@@ -51,7 +51,7 @@ internal sealed class StickerTray
     private readonly Control clear;
     private readonly NodePath clearRight;
     private readonly Control hotkey;
-    private readonly Button openFolder;
+    private readonly Button paste;
     private readonly Action<Sticker> pick;
     private readonly Func<Sticker, bool> remove;
     private readonly Button removing;
@@ -79,7 +79,7 @@ internal sealed class StickerTray
     /// <summary>
     ///     The tiles with a picture, in the order they show.
     /// </summary>
-    private IEnumerable<Button> Pictures => tiles.GetChildren().OfType<Button>().Where(tile => tile != openFolder);
+    private IEnumerable<Button> Pictures => tiles.GetChildren().OfType<Button>().Where(tile => tile != paste);
 
     /// <param name="screen">The map screen, which has the sheet.</param>
     /// <param name="toggle">Opens or closes the tray.</param>
@@ -87,8 +87,8 @@ internal sealed class StickerTray
     /// <param name="remove">
     ///     Takes a sticker out of the player's folder. The answer is whether that worked.
     /// </param>
-    /// <param name="openFolder">
-    ///     Shows the folder that the pictures come from.
+    /// <param name="paste">
+    ///     Pastes the picture that the player copied.
     /// </param>
     /// <param name="undo">Rubs out the last sticker.</param>
     public StickerTray(
@@ -96,7 +96,7 @@ internal sealed class StickerTray
         Action toggle,
         Action<Sticker> pick,
         Func<Sticker, bool> remove,
-        Action openFolder,
+        Action paste,
         Action undo
     )
     {
@@ -134,7 +134,7 @@ internal sealed class StickerTray
         };
         tiles.AddThemeConstantOverride("h_separation", GAP);
         tiles.AddThemeConstantOverride("v_separation", GAP);
-        this.openFolder = AddTile(Phrases.Current.PasteOrOpenFolder, _ => openFolder());
+        this.paste = AddTile(Phrases.Current.Paste, _ => paste());
         scroll.AddChild(tiles);
 
         VBoxContainer column = new();
@@ -186,7 +186,7 @@ internal sealed class StickerTray
             );
         }
 
-        tiles.MoveChild(openFolder, -1);
+        tiles.MoveChild(paste, -1);
         SetRemoving(false);
         Connect();
         Focus(0);
@@ -239,7 +239,7 @@ internal sealed class StickerTray
     /// </summary>
     public void SetFocusable(bool byFocus)
     {
-        foreach (Button its in new[] { button, undo, removing, openFolder })
+        foreach (Button its in new[] { button, undo, removing, paste })
             its.FocusMode = ModeFor(byFocus);
     }
 

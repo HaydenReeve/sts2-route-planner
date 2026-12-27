@@ -74,7 +74,7 @@ internal sealed class StickerDesk
         goBack = () => wentBack = true;
         pen = new MapPen(screen.Drawings);
         placer = new StickerPlacer(screen, act, Put);
-        tray = new StickerTray(screen, Toggle, Pick, Discard, () => UseFolder(StickerShelf.OpenFolder), RubOutLast);
+        tray = new StickerTray(screen, Toggle, Pick, Discard, Paste, RubOutLast);
     }
 
     /// <summary>
@@ -250,11 +250,13 @@ internal sealed class StickerDesk
 
     private bool Discard(Sticker sticker)
     {
-        bool gone = StickerShelf.Remove(sticker);
-
-        if (!gone)
-            placer.Say(Phrases.Current.NoRecycleBin);
-
+        bool gone = false;
+        UseFolder(() =>
+            {
+                StickerShelf.Remove(sticker);
+                gone = true;
+            }
+        );
         return gone;
     }
 
