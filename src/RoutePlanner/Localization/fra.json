@@ -42,9 +42,9 @@
   "NoRecycleBin": "Impossible de mettre cette image à la corbeille.",
   "UnreadablePicture": "Impossible de lire cette image.",
   "PlaceWithStick": "Stick gauche : déplacer    Stick droit : taille, rotation",
-  "PlaceWithKeys": "{0} : tamponner    {1} : tourner    {2} : retourner    {3} : annuler",
-  "Place": "Clic : tamponner    Glisser : défiler    Molette : taille    Maj+molette : tourner    {0} : retourner    Clic droit : annuler",
-  "Flip": "retourner",
+  "PlaceWithKeys": "{0} : tamponner    {1} : tourner    {2} : inverser    {3} : annuler",
+  "Place": "Clic : tamponner    Glisser : défiler    Molette : taille    Maj+molette : tourner    {0} : inverser    Clic droit : annuler",
+  "Flip": "inverser",
   "Seconds": "{0} s",
   "Range": "{0}–{1}"
 }

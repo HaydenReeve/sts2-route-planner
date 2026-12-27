@@ -42,9 +42,9 @@
   "NoRecycleBin": "Gambar itu tidak bisa dipindahkan ke Keranjang Sampah.",
   "UnreadablePicture": "Gambar itu tidak bisa dibaca.",
   "PlaceWithStick": "Stik kiri: geser    Stik kanan: ukuran, putar",
-  "PlaceWithKeys": "{0}: pasang    {1}: putar    {2}: balik    {3}: batal",
-  "Place": "Klik: pasang    Seret: gulir    Roda: ukuran    Shift+roda: putar    {0}: balik    Klik kanan: batal",
-  "Flip": "balik",
+  "PlaceWithKeys": "{0}: pasang    {1}: putar    {2}: cerminkan    {3}: batal",
+  "Place": "Klik: pasang    Seret: gulir    Roda: ukuran    Shift+roda: putar    {0}: cerminkan    Klik kanan: batal",
+  "Flip": "cerminkan",
   "Seconds": "{0} dtk",
   "Range": "{0}–{1}"
 }
