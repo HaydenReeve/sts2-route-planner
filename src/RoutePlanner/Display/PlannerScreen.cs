@@ -96,6 +96,7 @@ internal sealed class PlannerScreen
             () =>
             {
                 AutoMove.IsOn = !AutoMove.IsOn;
+                autoMove!.OnPlanned(false);
                 Show();
             }
         );
@@ -222,6 +223,17 @@ internal sealed class PlannerScreen
         // The game turns each controller button into an action of its own, and the map hears both.
         if (press is InputEventAction sent && Controller.AllControllerInputs.Contains(sent.Action))
             return;
+
+        // Drawing by hand is planning too. The right and middle buttons draw and rub out on their own.
+        if (IsDrawing
+            || press is InputEventMouseButton
+            {
+                ButtonIndex: MouseButton.Right or MouseButton.Middle,
+            })
+        {
+            autoMove.OnPlanned(false);
+            return;
+        }
 
         OnPressed(
             press switch
@@ -450,7 +462,10 @@ internal sealed class PlannerScreen
         change();
 
         if (planner.Picks != before)
+        {
             pen.Stop();
+            autoMove.OnPlanned(false);
+        }
 
         onlyNext = planner.OnlyNext;
         (hoveredAsk, hoveredRoom) = (null, null);
@@ -476,6 +491,7 @@ internal sealed class PlannerScreen
 
         RouteView picked = planner.Look();
         pen.Start(nodes, picked.Plan, picked.LitRooms);
+        autoMove.OnPlanned(true);
         Show();
     }
 

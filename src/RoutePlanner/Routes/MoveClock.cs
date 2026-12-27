@@ -8,13 +8,23 @@ namespace RoutePlanner.Routes;
 /// </summary>
 public sealed class MoveClock
 {
-    private const double SECONDS = 2;
+    /// <summary>
+    ///     The wait when the plan is ready: it was when the player got here, or they have just drawn it.
+    /// </summary>
+    private const double READY = 0.5;
+
+    /// <summary>
+    ///     The wait after the player changes something, because another change often follows.
+    /// </summary>
+    private const double PLANNING = 2;
 
     /// <summary>
     ///     A slow frame counts as this much at most, so the player always sees the countdown.
     /// </summary>
     private const double LONGEST_FRAME = 0.1;
 
+    private object? last;
+    private double seconds = READY;
     private object? settled;
     private double waited;
 
@@ -23,7 +33,7 @@ public sealed class MoveClock
     /// <summary>
     ///     How much of the wait is over, from 0 to 1.
     /// </summary>
-    public float Share => (float)(waited / SECONDS);
+    public float Share => (float)(waited / seconds);
 
     /// <summary>
     ///     Says when it is time to move. The wait starts over whenever the player couldn't move.
@@ -35,6 +45,9 @@ public sealed class MoveClock
     /// </param>
     public bool Tick(double delta, object place, bool ready)
     {
+        if (!place.Equals(last))
+            (last, seconds) = (place, READY);
+
         if (!ready || place.Equals(settled))
         {
             waited = 0;
@@ -43,17 +56,30 @@ public sealed class MoveClock
 
         waited += Math.Min(delta, LONGEST_FRAME);
 
-        if (waited < SECONDS)
+        if (waited < seconds)
             return false;
 
         Settle(place);
         return true;
     }
 
-    /// <summary>Starts the wait over.</summary>
+    /// <summary>
+    ///     Starts the wait over, and gives the player time for more.
+    /// </summary>
     public void Restart()
     {
-        waited = 0;
+        (waited, seconds) = (0, PLANNING);
+    }
+
+    /// <summary>
+    ///     Takes a place back from the player, because their plan has changed since they stopped the wait.
+    /// </summary>
+    /// <param name="drawn">
+    ///     Whether the player had the plan drawn, which makes it ready.
+    /// </param>
+    public void Resume(bool drawn)
+    {
+        (settled, waited, seconds) = (null, 0, drawn ? READY : PLANNING);
     }
 
     /// <summary>

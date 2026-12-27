@@ -14,7 +14,7 @@ namespace RoutePlanner.Display;
 
 /// <summary>
 ///     Clicks the next room for the player when there is only one way to go. It shows a countdown
-///     round the room first, and any press stops it.
+///     round the room first. A press on the map stops it until the player changes their plan.
 /// </summary>
 internal sealed class AutoMove
 {
@@ -98,6 +98,15 @@ internal sealed class AutoMove
             clock.Restart();
         else if (IsOn && roomIsDone && screen.IsOpen)
             clock.Settle(place);
+    }
+
+    /// <summary>
+    ///     Moves the player on from this room after all, because they are planning again.
+    /// </summary>
+    /// <param name="drawn">Whether the player had the plan drawn.</param>
+    public void OnPlanned(bool drawn)
+    {
+        clock.Resume(drawn);
     }
 
     /// <summary>
