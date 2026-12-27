@@ -80,9 +80,9 @@ In a party, your friends should see a sticker as normal pen lines, without havin
 
 ## Move on by itself
 
-**Auto move** moves you on two seconds after you finish a room, when there is only one way to go or your picks leave one route.
+**Auto move** moves you on when there is only one way to go, or your picks leave one route. It waits half a second if your plan is ready when the map opens, or once **Draw route** finishes. After you turn it on, change a pick, or draw by hand, it waits two seconds, in case you change more.
 
-A click, a scroll, or a button press outside the legend keeps you in the room, and **Auto move** stays on for the next one. It's off each time the game starts. In a party it casts your normal vote for the next room.
+Drawing on the map counts as planning, and so does anything you press while **Draw route** is still drawing. Any other click, scroll, or button press outside the legend keeps you in the room until you change your picks or draw. **Auto move** stays on for the next room. It's off each time the game starts. In a party it casts your normal vote for the next room.
 
 It also takes the last step into the boss.
 
