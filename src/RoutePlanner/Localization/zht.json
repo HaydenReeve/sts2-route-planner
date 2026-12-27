@@ -10,7 +10,6 @@
   "DrawRoute": "繪製路線",
   "DrawForParty": "為隊伍繪製",
   "RubOutRoute": "擦除路線",
-  "AutoMove": "自動前進",
   "KeepRoom": "按圓環上的按鍵可保留此房間。",
   "LetRoomGo": "按圓環上的按鍵可取消保留此房間。",
   "CanFly": "你可以飛行。從每個可前往的房間開始計算。",

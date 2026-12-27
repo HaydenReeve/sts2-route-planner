@@ -26,7 +26,6 @@ internal sealed class PlannerScreen
     public const float DRAG_DISTANCE = 20f;
 
     private readonly WholeActView act;
-    private readonly AutoMove autoMove;
     private readonly LegendPanel legend;
     private readonly RouteLines lines;
     private readonly RoutePen pen;
@@ -45,7 +44,6 @@ internal sealed class PlannerScreen
     private Spot? hoveredRoom;
 
     private MapNodes? nodes;
-    private Spot? onlyNext;
     private Planner? planner;
     private Vector2 pressedAt;
     private bool steppedAside;
@@ -92,17 +90,11 @@ internal sealed class PlannerScreen
                 wantsWholeAct = !wantsWholeAct;
                 Show();
             },
-            DrawRoute,
-            () =>
-            {
-                AutoMove.IsOn = !AutoMove.IsOn;
-                Show();
-            }
+            DrawRoute
         );
         pen = new RoutePen(screen, act);
         lines = new RouteLines(screen, act);
         tags = new Tags(screen, act, Take);
-        autoMove = new AutoMove(screen);
         stickers = new StickerDesk(screen, act);
         ring = new StickRing(screen, act);
     }
@@ -151,16 +143,6 @@ internal sealed class PlannerScreen
             point.Focused += _ => Guard.Run(() => Hover(spot));
             point.Unfocused += _ => Guard.Run(() => Hover((Spot?)null));
         }
-    }
-
-    /// <param name="its">The screen that opens.</param>
-    /// <param name="byGame">
-    ///     Whether the game opens it because the room is done.
-    /// </param>
-    public void BeforeOpen(NMapScreen its, bool byGame)
-    {
-        if (its == screen)
-            autoMove.OnOpening(byGame);
     }
 
     /// <summary>
@@ -324,17 +306,6 @@ internal sealed class PlannerScreen
             Show();
         }
 
-        // The route's drawing ends before the player leaves for the next room.
-        NMapPoint? next = onlyNext is
-                { } spot
-            && !pen.HasMore
-            && !stickers.IsBusy
-            && !steppedAside
-                ? nodes.Points.GetValueOrDefault(spot)
-                : null;
-
-        autoMove.Tick(Place(nodes), next);
-
         if (!act.Tick(delta, wantsWholeAct && !steppedAside && !MapNodes.IsOpening(screen)))
             return;
 
@@ -377,14 +348,6 @@ internal sealed class PlannerScreen
         legend.Remove();
     }
 
-    /// <summary>
-    ///     Tells one stop on the way from another. Each act counts its rooms from the start.
-    /// </summary>
-    private object Place(MapNodes its)
-    {
-        return (its.Act, visited);
-    }
-
     private void Refresh()
     {
         int before = visited;
@@ -402,7 +365,6 @@ internal sealed class PlannerScreen
         if (visited != before)
             pen.OnMoved(nodes.Map.Here);
 
-        onlyNext = planner.OnlyNext;
         // A new map replaces every number, and the hovered one with them.
         hoveredAsk = null;
         ring.Hide();
@@ -420,7 +382,6 @@ internal sealed class PlannerScreen
         if (planner.Picks != before)
             pen.Stop();
 
-        onlyNext = planner.OnlyNext;
         (hoveredAsk, hoveredRoom) = (null, null);
         Show();
     }

@@ -94,12 +94,6 @@ internal static class SetMapPatch
 [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen.Open))]
 internal static class MapOpenPatch
 {
-    public static void Prefix(NMapScreen __instance, bool isOpenedFromTopBar)
-    {
-        if (!__instance.IsOpen)
-            Guard.Run(() => Guard.Planner?.BeforeOpen(__instance, !isOpenedFromTopBar));
-    }
-
     public static void Postfix(NMapScreen __instance)
     {
         Guard.Run(() => Guard.Planner?.OnOpened(__instance));
@@ -129,8 +123,8 @@ internal static class MapProcessPatch
 }
 
 /// <summary>
-///     Shows the planner what the player presses while the map is open, before the game acts on it. The
-///     select button's press and release stop here when the planner's ring uses them.
+///     Shows the planner what the player presses while the map is open, before the game acts on it.
+///     The select button's press and release stop here when the planner's ring uses them.
 /// </summary>
 [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen._Input))]
 internal static class MapInputPatch

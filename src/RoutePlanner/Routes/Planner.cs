@@ -12,11 +12,6 @@ public sealed class Planner(RoomMap map)
 {
     private readonly Stack<Picks> undo = [];
 
-    /// <summary>
-    ///     Whether the last move left a kept room out of reach, and the player hasn't picked since.
-    /// </summary>
-    private bool lostRoom;
-
     public RoomMap Map { get; private set; } = map;
 
     public Picks Picks { get; private set; } = Picks.None;
@@ -27,31 +22,6 @@ public sealed class Planner(RoomMap map)
     public IReadOnlyList<Ask> Dropped { get; private set; } = [];
 
     public bool CanUndo => undo.Count > 0;
-
-    /// <summary>
-    ///     The room to step to when there is no choice left: the only one, or the next on the one route
-    ///     that fits the picks. Picks that no longer hold in full may not lead where the player wants.
-    ///     Flying can use up a relic, so that stays the player's choice too.
-    /// </summary>
-    public Spot? OnlyNext
-    {
-        get
-        {
-            Spot? next = Map.NextFrom(Map.Here) is [{ } only] ? only :
-                Dropped.Count == 0
-                && !lostRoom
-                && Look() is
-                {
-                    IsOneRoute: true,
-                } view ? view.Fitting[0].Rooms[1] : null;
-
-            return next is
-                    { } spot
-                && Map.HasLine(new Step(Map.Here, spot))
-                    ? spot
-                    : null;
-        }
-    }
 
     public RouteView Look()
     {
@@ -105,7 +75,7 @@ public sealed class Planner(RoomMap map)
     public void Undo()
     {
         if (undo.TryPop(out Picks? before))
-            (Picks, Dropped, lostRoom) = (before, [], false);
+            (Picks, Dropped) = (before, []);
     }
 
     public void Clear()
@@ -137,7 +107,6 @@ public sealed class Planner(RoomMap map)
         IReadOnlyList<Ask> before = Dropped;
         ImmutableList<Pin> ahead = Picks.Pins.RemoveAll(pin => pin.Room == map.Here);
         Picks = Picks with { Pins = [.. RouteView.Usable(map, Picks with { Pins = ahead })] };
-        lostRoom = Picks.Pins.Count < ahead.Count || (!moved && lostRoom);
         DropWhatNoRouteHas();
 
         // Opening the map reads the run again, and the player may not have seen this yet.
@@ -148,7 +117,7 @@ public sealed class Planner(RoomMap map)
     private void Change(Picks picks)
     {
         undo.Push(Picks);
-        (Picks, lostRoom) = (picks, false);
+        Picks = picks;
         DropWhatNoRouteHas();
     }
 

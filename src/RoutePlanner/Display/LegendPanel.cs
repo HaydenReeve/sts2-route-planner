@@ -4,7 +4,6 @@ using System.Linq;
 
 using Godot;
 
-using MegaCrit.Sts2.Core.ControllerInput;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 
 using RoutePlanner.Layout;
@@ -86,7 +85,6 @@ internal sealed class LegendPanel
 
     private static readonly int rowsWithNumbers = order.Count(row => row.Kind is not null);
 
-    private readonly Button autoMove;
     private readonly Button clear;
     private readonly Button draw;
     private readonly Label hint;
@@ -111,8 +109,7 @@ internal sealed class LegendPanel
         Action undo,
         Action clear,
         Action wholeAct,
-        Action draw,
-        Action autoMove
+        Action draw
     )
     {
         (this.pick, this.hover) = (pick, hover);
@@ -150,13 +147,11 @@ internal sealed class LegendPanel
                 (71, clear, [phrases.Clear])
             );
             (this.wholeAct, this.undo, this.clear) = (picking[0], picking[1], picking[2]);
-            Button[] moving = AddButtons(
+            this.draw = AddButtons(
                 legend,
                 614,
-                (153, draw, [phrases.DrawRoute, phrases.DrawForParty, phrases.RubOutRoute]),
-                (109, autoMove, [phrases.AutoMove])
-            );
-            (this.draw, this.autoMove) = (moving[0], moving[1]);
+                (153, draw, [phrases.DrawRoute, phrases.DrawForParty, phrases.RubOutRoute])
+            )[0];
             // Map Guide puts its settings button in the bottom right corner, under the third line of this.
             hint = Add(legend, Style.Text("", TEXT_SIZE, Style.Blue, new Rect2(LEFT, 650, WIDTH, HINT_HEIGHT)));
             hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -210,7 +205,6 @@ internal sealed class LegendPanel
         draw.Disabled = !mode.CanDraw;
         undo.Disabled = !planner.CanUndo;
         clear.Disabled = !planner.Picks.Any;
-        Style.Paint(autoMove, AutoMove.IsOn);
         hint.Text = Hint(planner, view, drawn, mode);
         ShrinkHint();
 
@@ -370,7 +364,7 @@ internal sealed class LegendPanel
                     : new[] { names[i] }
             )
             .Append([wholeAct, undo, clear])
-            .Append([draw, autoMove])
+            .Append([draw])
             .ToList();
 
         foreach (Button button in stops.SelectMany(row => row).OfType<Button>())
