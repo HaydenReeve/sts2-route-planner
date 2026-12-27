@@ -44,7 +44,7 @@ internal sealed class StickerPlacer
     private const double SECONDS_PER_TURN = 0.1;
 
     /// <summary>
-    ///     The game uses these two only in a fight, to show the piles of cards. They have a key, a
+    ///     The map has no use for these two, which show the piles of cards in a fight. They have a key, a
     ///     controller button, and a place in the game's settings already.
     /// </summary>
     private static readonly StringName turnAction = MegaInput.viewDiscardPile;
