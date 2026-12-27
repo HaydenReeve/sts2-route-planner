@@ -210,7 +210,7 @@ internal sealed class LegendPanel
             mode.Preview ? string.Format(phrases.Preview, view.Fitting.Count, all) :
             planner.Picks.Any ? string.Format(phrases.RoutesFit, view.Fitting.Count, all) :
             Phrases.Count(phrases.RoutesAhead, all);
-        Style.Shrink(status, NUMBER_SIZE, WIDTH + 24);
+        status.AddThemeFontSizeOverride("font_size", Style.SizeFor(status.Text, NUMBER_SIZE, WIDTH + 24));
         wholeAct.Text = mode.WholeAct ? phrases.ScrollMap : phrases.WholeAct;
         // Without a plan, the pen can only have an older one to rub out.
         draw.Text = mode.CanDraw && view.Plan is null ? phrases.RubOutRoute :
@@ -222,7 +222,7 @@ internal sealed class LegendPanel
         // The countdown ring on the next room already shows the wait, so a dropped number keeps its message.
         hint.Text = !mode.Moving || planner.Dropped.Count > 0 ? Hint(planner, view, drawn, mode) :
             mode.ByFocus ? phrases.MovingOnByFocus : phrases.MovingOn;
-        Style.Shrink(hint, TEXT_SIZE, WIDTH, HINT_HEIGHT);
+        ShrinkHint();
 
         // A preview closes some numbers only while it lasts. The focus order waits for it to end.
         if (!mode.Preview)
@@ -276,6 +276,18 @@ internal sealed class LegendPanel
             rows[i].FocusNeighborBottom = rows[Math.Min(i + 1, rows.Count - 1)].GetPath();
             rows[i].FocusNeighborRight = rows[i].GetPath();
         }
+    }
+
+    /// <summary>
+    ///     Gives the hint a smaller size when it has too many lines.
+    /// </summary>
+    private void ShrinkHint()
+    {
+        int size = TEXT_SIZE;
+        hint.AddThemeFontSizeOverride("font_size", size);
+
+        while (size > Style.SMALLEST_TEXT && hint.GetMinimumSize().Y > HINT_HEIGHT)
+            hint.AddThemeFontSizeOverride("font_size", --size);
     }
 
     private string Hint(Planner planner, RouteView view, IReadOnlySet<Step> drawn, MapMode mode)

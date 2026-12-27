@@ -21,7 +21,6 @@ internal sealed class StickerTray
     private const int COLUMNS = 3;
     private const float TILE = 100;
     private const int GAP = 10;
-    private const int TILE_TEXT = 17;
 
     /// <summary>
     ///     The place of the tray on the sheet, which keeps it right of the game's back button. Its top is
@@ -136,7 +135,6 @@ internal sealed class StickerTray
         tiles.AddThemeConstantOverride("h_separation", GAP);
         tiles.AddThemeConstantOverride("v_separation", GAP);
         this.openFolder = AddTile(Phrases.Current.PasteOrOpenFolder, _ => openFolder());
-        Style.Shrink(this.openFolder, TILE_TEXT, TILE - 4);
         scroll.AddChild(tiles);
 
         VBoxContainer column = new();
@@ -336,7 +334,7 @@ internal sealed class StickerTray
 
     private Button AddTile(string text, Action<Button> press)
     {
-        Button tile = Style.Button(text, TILE_TEXT, new Rect2(0, 0, TILE, TILE));
+        Button tile = Style.Button(text, Style.SizeFor(text, 17, TILE - 4), new Rect2(0, 0, TILE, TILE));
         tile.FocusMode = ModeFor(PlannerScreen.StepsByFocus);
         Style.PaintTile(tile);
         Style.Listen(tile, () => press(tile));

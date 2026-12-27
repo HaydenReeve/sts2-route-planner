@@ -98,9 +98,7 @@ internal static class Style
         label.AddThemeFontOverride("font", Font);
         label.AddThemeFontSizeOverride("font_size", size);
         label.AddThemeColorOverride("font_color", color);
-        // The font sets a smallest size, so this comes after it.
-        label.Position = place.Position;
-        label.Size = place.Size;
+        Put(label, place);
         return label;
     }
 
@@ -118,9 +116,9 @@ internal static class Style
 
         for (int i = 0; i < lines.Length; i++)
         {
-            Label label = Text(lines[i], 18, Colors.White, new Rect2(0, i * height, place.Size.X, height));
+            int size = SizeFor(lines[i], 18, place.Size.X - 6);
+            Label label = Text(lines[i], size, Colors.White, new Rect2(0, i * height, place.Size.X, height));
             label.HorizontalAlignment = HorizontalAlignment.Center;
-            Shrink(label, 18, place.Size.X - 6);
             panel.AddChild(label);
         }
 
@@ -154,9 +152,7 @@ internal static class Style
         Button button = new()
         {
             Text = text,
-            Position = place.Position,
             CustomMinimumSize = place.Size,
-            Size = place.Size,
             // A mouse click would take the focus. Only a controller or the direction keys need it.
             FocusMode = Control.FocusModeEnum.None,
         };
@@ -164,24 +160,25 @@ internal static class Style
         button.AddThemeFontSizeOverride("font_size", size);
         button.AddThemeColorOverride("font_disabled_color", new Color(Ink, 0.45f));
         button.AddThemeStyleboxOverride("disabled", new StyleBoxEmpty());
+        Put(button, place);
         Paint(button, false);
         return button;
     }
 
     public static float WidthOf(string text, int size)
     {
-        return Font.GetStringSize(text, HorizontalAlignment.Left, -1, size).X;
+        return Font.GetMultilineStringSize(text, HorizontalAlignment.Left, -1, size).X;
     }
 
     /// <summary>
-    ///     Gives a text the largest size that fits, up to <paramref name="size"/>.
+    ///     Returns the largest size that fits a text into a width, up to <paramref name="size"/>.
     /// </summary>
-    public static void Shrink(Control text, int size, float width, float height = float.PositiveInfinity)
+    public static int SizeFor(string text, int size, float width)
     {
-        text.AddThemeFontSizeOverride("font_size", size);
+        while (size > SMALLEST_TEXT && WidthOf(text, size) > width)
+            size--;
 
-        while (size > SMALLEST_TEXT && (text.GetMinimumSize().X > width || text.GetMinimumSize().Y > height))
-            text.AddThemeFontSizeOverride("font_size", --size);
+        return size;
     }
 
     /// <summary>
@@ -305,6 +302,16 @@ internal static class Style
 
         foreach (IReadOnlyList<Numerics.Vector2> stroke in strokes)
             canvas.DrawPolyline(stroke.Select(place => place.ToGodot() * scale).ToArray(), color, WIDTH * scale, true);
+    }
+
+    /// <summary>
+    ///     Before a control is on the screen, it measures its text in Godot's own font. Its position and
+    ///     size would keep that width, and the offsets don't.
+    /// </summary>
+    private static void Put(Control control, Rect2 place)
+    {
+        (control.OffsetLeft, control.OffsetTop) = (place.Position.X, place.Position.Y);
+        (control.OffsetRight, control.OffsetBottom) = (place.End.X, place.End.Y);
     }
 
     private static StyleBoxFlat Box(Color fill, Color? border = null, int thick = 2)
