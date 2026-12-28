@@ -74,7 +74,7 @@ internal sealed class StickerDesk
         goBack = () => wentBack = true;
         pen = new MapPen(screen.Drawings);
         placer = new StickerPlacer(screen, act, Put);
-        tray = new StickerTray(screen, Toggle, Pick, Discard, Paste, RubOutLast);
+        tray = new StickerTray(screen, Toggle, Pick, Discard, () => _ = Paste(), RubOutLast);
     }
 
     /// <summary>
@@ -96,22 +96,24 @@ internal sealed class StickerDesk
     }
 
     /// <summary>
-    ///     Takes a picture that the player copied, and lets it follow the mouse.
+    ///     Loads the copied picture onto the cursor. Returns true when the map screen is visible and
+    ///     active, including when it shows the copy-first hint or a folder error.
     /// </summary>
-    public void Paste()
+    public bool Paste()
     {
         if (!screen.IsVisibleInTree() || !ActiveScreenContext.Instance.IsCurrent(screen))
-            return;
+            return false;
 
         UseFolder(() =>
             {
-                if (StickerShelf.Paste() is
+                if (shelf.Paste() is
                     { } sticker)
                     Pick(sticker);
                 else
                     placer.Say(Phrases.Current.CopyFirst);
             }
         );
+        return true;
     }
 
     /// <summary>
@@ -253,7 +255,7 @@ internal sealed class StickerDesk
         bool gone = false;
         UseFolder(() =>
             {
-                StickerShelf.Remove(sticker);
+                shelf.Remove(sticker);
                 gone = true;
             }
         );

@@ -13,6 +13,7 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using MegaCrit.Sts2.Core.Nodes.Reaction;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 
 using RoutePlanner.Display;
@@ -131,13 +132,6 @@ internal static class MapInputPatch
 {
     public static bool Prefix(NMapScreen __instance, InputEvent inputEvent)
     {
-        if (inputEvent is InputEventKey
-            {
-                Pressed: true, Echo: false, Keycode: Key.V,
-            } key
-            && key.IsCommandOrControlPressed())
-            Guard.Run(() => Guard.Planner?.OnPaste());
-
         bool taken = false;
         Guard.Run(() => taken = Guard.Planner?.Takes(inputEvent) == true);
 
@@ -145,6 +139,23 @@ internal static class MapInputPatch
             __instance.GetViewport().SetInputAsHandled();
 
         return !taken;
+    }
+}
+
+/// <summary>
+///     Blocks pressed Command or Ctrl key events from reaching the emote wheel while closed.
+/// </summary>
+[HarmonyPatch(typeof(NReactionWheel), nameof(NReactionWheel._Input))]
+internal static class ReactionWheelPatch
+{
+    public static bool Prefix(NReactionWheel __instance, InputEvent inputEvent)
+    {
+        return __instance.Visible
+            || inputEvent is not InputEventKey
+            {
+                Pressed: true,
+            } key
+            || !key.IsCommandOrControlPressed();
     }
 }
 

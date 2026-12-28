@@ -38,9 +38,10 @@
   "NoFolder": "Impossibile aprire la cartella degli adesivi.",
   "UnreadablePicture": "Impossibile leggere l’immagine.",
   "PlaceWithStick": "Levetta sinistra: sposta    Levetta destra: dimensione, rotazione",
-  "PlaceWithKeys": "{0}: applica    {1}: ruota    {2}: rifletti    {3}: annulla",
-  "Place": "Clic: applica    Trascina: scorri    Rotella: dimensione    Maiusc+rotella: ruota    {0}: rifletti    Clic destro: annulla",
+  "PlaceWithKeys": "{0}: applica    {1}: ruota    {2}: rifletti    {3}/{4}: dettaglio    {5}: annulla",
+  "Place": "Clic: applica    Trascina: scorri    Rotella: dimensione    Maiusc+rotella: ruota    Ctrl+rotella: dettaglio    {0}: rifletti    Clic destro: annulla",
   "Flip": "rifletti",
+  "Detail": "dettaglio",
   "Seconds": "{0} s",
   "Range": "{0}–{1}"
 }

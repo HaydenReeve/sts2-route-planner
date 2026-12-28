@@ -38,9 +38,10 @@
   "NoFolder": "Çıkartma klasörü açılamıyor.",
   "UnreadablePicture": "Bu resim okunamıyor.",
   "PlaceWithStick": "Sol çubuk: taşı    Sağ çubuk: boyut, döndür",
-  "PlaceWithKeys": "{0}: koy    {1}: döndür    {2}: aynala    {3}: iptal",
-  "Place": "Tıkla: koy    Sürükle: kaydır    Tekerlek: boyut    Shift+tekerlek: döndür    {0}: aynala    Sağ tık: iptal",
+  "PlaceWithKeys": "{0}: koy    {1}: döndür    {2}: aynala    {3}/{4}: ayrıntı    {5}: iptal",
+  "Place": "Tıkla: koy    Sürükle: kaydır    Tekerlek: boyut    Shift+tekerlek: döndür    Ctrl+tekerlek: ayrıntı    {0}: aynala    Sağ tık: iptal",
   "Flip": "aynala",
+  "Detail": "ayrıntı",
   "Seconds": "{0} sn",
   "Range": "{0}–{1}"
 }

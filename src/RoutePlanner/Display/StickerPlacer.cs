@@ -10,6 +10,7 @@ using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 
 using RoutePlanner.Layout;
 using RoutePlanner.Localization;
+using RoutePlanner.Stickers;
 
 using Place = System.Numerics.Vector2;
 
@@ -53,28 +54,35 @@ internal sealed class StickerPlacer
     private static readonly StringName flipAction = MegaInput.viewDrawPile;
 
     /// <summary>
+    ///     The game's deck and exhaust-pile tab actions lower and raise sticker detail here.
+    /// </summary>
+    private static readonly StringName lessDetailAction = MegaInput.viewDeckAndTabLeft;
+
+    private static readonly StringName moreDetailAction = MegaInput.viewExhaustPileAndTabRight;
+
+    /// <summary>
     ///     The longer side of the sticker, in the map's own units. A room's picture is about 70 wide.
     /// </summary>
-    private static readonly int[] sizes = [80, 110, 140, 170, 210, 260, 320];
+    private static readonly int[] sizes = [80, 110, 140, 170, 210, 260, 320, 420, 520, 640];
 
     private readonly WholeActView act;
     private readonly Control cover = new() { Name = "RoutePlannerStickerCover", Visible = false };
+    private readonly Label detailText = Style.Text("", HINT_TEXT, Style.Cream, new Rect2());
     private readonly NMapDrawings drawings;
     private readonly Action flip;
 
     /// <summary>
     ///     The controller's button that flips the sticker, inside the hint.
     /// </summary>
-    private readonly TextureRect flipIcon = new()
-    {
-        ExpandMode = TextureRect.ExpandModeEnum.FitWidthProportional,
-        MouseFilter = Control.MouseFilterEnum.Ignore,
-        CustomMinimumSize = new Vector2(28, 28),
-    };
+    private readonly TextureRect flipIcon = HotkeyIcon();
 
     private readonly Label flipText = Style.Text("", HINT_TEXT, Style.Cream, new Rect2());
     private readonly PanelContainer hint = Style.Sheet(8);
     private readonly Label hintText = Style.Text("", HINT_TEXT, Style.Cream, new Rect2());
+    private readonly Action lessDetail;
+    private readonly TextureRect lessDetailIcon = HotkeyIcon();
+    private readonly Action moreDetail;
+    private readonly TextureRect moreDetailIcon = HotkeyIcon();
 
     /// <summary>
     ///     A <see cref="Node2D"/>, because it takes on the place and the size of the map.
@@ -97,6 +105,9 @@ internal sealed class StickerPlacer
     private readonly PanelContainer time;
     private readonly Label timeText;
     private readonly Action turn;
+
+    private bool hasRendered;
+    private int lastMessages;
 
     /// <summary>
     ///     The middle of the sticker, on the cover.
@@ -157,6 +168,8 @@ internal sealed class StickerPlacer
         (time, timeText) = Style.Note(18);
         turn = () => Guard.Run(() => Turn(1));
         flip = () => Guard.Run(() => Lay(pose.Flip()));
+        lessDetail = () => Guard.Run(() => ChangeDetail(-1));
+        moreDetail = () => Guard.Run(() => ChangeDetail(1));
 
         screen.AddChild(cover);
         // The sidebar and the pen buttons stay in reach.
@@ -177,6 +190,9 @@ internal sealed class StickerPlacer
         row.AddChild(hintText);
         row.AddChild(flipIcon);
         row.AddChild(flipText);
+        row.AddChild(lessDetailIcon);
+        row.AddChild(moreDetailIcon);
+        row.AddChild(detailText);
         hint.AddChild(row);
         hint.MouseFilter = Control.MouseFilterEnum.Ignore;
         screen.AddChild(hint);
@@ -188,7 +204,7 @@ internal sealed class StickerPlacer
     public void Start(Sticker its, Color color)
     {
         (sticker, pen, picture, strokes) = (its, color, [], []);
-        (size, pose, turnSide) = (FIRST_SIZE, default(Pose), 0);
+        (size, hasRendered, lastMessages, pose, turnSide) = (FIRST_SIZE, false, 0, default(Pose), 0);
         cover.Visible = true;
         cover.FocusMode = PlannerScreen.StepsByFocus ? Control.FocusModeEnum.All : Control.FocusModeEnum.None;
         middle = cover.Size / 2;
@@ -199,6 +215,7 @@ internal sealed class StickerPlacer
         if (PlannerScreen.StepsByFocus)
             cover.GrabFocus();
 
+        bool controller = NControllerManager.Instance?.InputType == InputType.Controller;
         Say(
             NControllerManager.Instance?.InputType switch
             {
@@ -208,16 +225,20 @@ internal sealed class StickerPlacer
                     KeyFor(MegaInput.select),
                     KeyFor(turnAction),
                     KeyFor(flipAction),
+                    KeyFor(lessDetailAction),
+                    KeyFor(moreDetailAction),
                     KeyFor(MegaInput.cancel)
                 ),
                 _ => string.Format(Phrases.Current.Place, KeyFor(flipAction)),
             },
-            NControllerManager.Instance?.InputType == InputType.Controller
-                ? NInputManager.Instance?.GetHotkeyIcon(flipAction)
-                : null
+            controller ? NInputManager.Instance?.GetHotkeyIcon(flipAction) : null,
+            controller ? NInputManager.Instance?.GetHotkeyIcon(lessDetailAction) : null,
+            controller ? NInputManager.Instance?.GetHotkeyIcon(moreDetailAction) : null
         );
         NHotkeyManager.Instance?.PushHotkeyPressedBinding(turnAction, cover, turn);
         NHotkeyManager.Instance?.PushHotkeyPressedBinding(flipAction, cover, flip);
+        NHotkeyManager.Instance?.PushHotkeyPressedBinding(lessDetailAction, cover, lessDetail);
+        NHotkeyManager.Instance?.PushHotkeyPressedBinding(moreDetailAction, cover, moreDetail);
         Tick(0);
     }
 
@@ -236,6 +257,8 @@ internal sealed class StickerPlacer
 
         _ = NHotkeyManager.Instance?.RemoveHotkeyPressedBinding(turnAction, cover, turn);
         _ = NHotkeyManager.Instance?.RemoveHotkeyPressedBinding(flipAction, cover, flip);
+        _ = NHotkeyManager.Instance?.RemoveHotkeyPressedBinding(lessDetailAction, cover, lessDetail);
+        _ = NHotkeyManager.Instance?.RemoveHotkeyPressedBinding(moreDetailAction, cover, moreDetail);
         (sticker, picture, strokes, pressedAt) = (null, [], [], null);
         (cover.Visible, hint.Visible, noticeLeft) = (false, false, 0);
     }
@@ -245,15 +268,34 @@ internal sealed class StickerPlacer
     /// </summary>
     /// <param name="text">The message.</param>
     /// <param name="flipButton">
-    ///     The button that flips the sticker, which the message then ends with.
+    ///     The button that flips the sticker, placed after the message text.
     /// </param>
-    public void Say(string text, Texture2D? flipButton = null)
+    /// <param name="lessDetailButton">
+    ///     The button that lowers detail. Both detail buttons appear only when paired with
+    ///     <paramref name="moreDetailButton"/>.
+    /// </param>
+    /// <param name="moreDetailButton">
+    ///     The button that raises detail. Both detail buttons appear only when paired with
+    ///     <paramref name="lessDetailButton"/>.
+    /// </param>
+    public void Say(
+        string text,
+        Texture2D? flipButton = null,
+        Texture2D? lessDetailButton = null,
+        Texture2D? moreDetailButton = null
+    )
     {
-        // The spaces set the button apart, like the other parts of the message.
+        // The spaces set the buttons apart, like the other parts of the message.
         hintText.Text = flipButton is null ? text : text + "    ";
+        int fontSize = Style.SizeFor(hintText.Text, HINT_TEXT, Math.Max(600, cover.Size.X - 240));
+        hintText.AddThemeFontSizeOverride("font_size", fontSize);
         (hint.Visible, noticeLeft) = (true, SECONDS_PER_NOTICE);
-        (flipIcon.Texture, flipText.Text) = (flipButton, Phrases.Current.Flip);
+        (flipIcon.Texture, flipText.Text) = (flipButton, Phrases.Current.Flip + "    ");
         flipIcon.Visible = flipText.Visible = flipButton is not null;
+        (lessDetailIcon.Texture, moreDetailIcon.Texture) = (lessDetailButton, moreDetailButton);
+        detailText.Text = Phrases.Current.Detail;
+        lessDetailIcon.Visible = moreDetailIcon.Visible = detailText.Visible
+            = lessDetailButton is not null && moreDetailButton is not null;
     }
 
     /// <summary>
@@ -278,7 +320,7 @@ internal sealed class StickerPlacer
 
         if (sticker.At(sizes[size], true) is
                 { } ready
-            && (ready.Count == 0 || !ReferenceEquals(ready, picture)))
+            && ((!hasRendered && ready.Count == 0) || !ReferenceEquals(ready, picture)))
             Take(ready);
 
         if (PlannerScreen.StepsByFocus)
@@ -290,7 +332,9 @@ internal sealed class StickerPlacer
         preview.Transform = new Transform2D(map.X, map.Y, middle);
         time.Visible = select.Visible = strokes.Count > 0;
         Vector2 corner = new Vector2(map.X.Length(), map.Y.Length()) * reach;
-        time.Position = middle + new Vector2(corner.X, -corner.Y);
+        Vector2 minBadge = new(8, 84);
+        Vector2 maxBadge = minBadge.Max(cover.Size - time.Size - new Vector2(8, 8));
+        time.Position = (middle + new Vector2(corner.X, -corner.Y)).Clamp(minBadge, maxBadge);
         select.Position = (middle + corner) - (select.Size / 2);
     }
 
@@ -298,6 +342,16 @@ internal sealed class StickerPlacer
     {
         cover.QueueFree();
         hint.QueueFree();
+    }
+
+    private static TextureRect HotkeyIcon()
+    {
+        return new TextureRect
+        {
+            ExpandMode = TextureRect.ExpandModeEnum.FitWidthProportional,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            CustomMinimumSize = new Vector2(28, 28),
+        };
     }
 
     private static Key KeyFor(StringName action)
@@ -337,17 +391,38 @@ internal sealed class StickerPlacer
 
     private void Take(IReadOnlyList<IReadOnlyList<Place>> ready)
     {
-        if (ready.Count == 0)
+        if (ready.Count == 0 && !hasRendered)
         {
             Stop();
             Say(Phrases.Current.UnreadablePicture);
             return;
         }
 
+        hasRendered |= ready.Count > 0;
         picture = ready;
-        int messages = PenMessages.Pack(new Stamp(ready, Place.Zero).Strokes).Count;
-        timeText.Text = string.Format(Phrases.Current.Seconds, $"{messages * PenMessages.SECONDS:0.0}");
+        lastMessages = PenMessages.Pack(new Stamp(ready, Place.Zero).Strokes).Count;
+        ShowTime();
         Lay(pose);
+    }
+
+    private void ShowTime()
+    {
+        if (sticker is null)
+            return;
+
+        string seconds = string.Format(Phrases.Current.Seconds, $"{lastMessages * PenMessages.SECONDS:0.0}");
+        timeText.Text = sticker.Detail == Inker.DEFAULT_DETAIL
+            ? seconds
+            : $"{seconds}  ·  {sticker.Detail + 1}/{Inker.DETAIL_LEVELS}";
+    }
+
+    private void ChangeDetail(int by)
+    {
+        if (sticker is null)
+            return;
+
+        sticker.Detail = Math.Clamp(sticker.Detail + by, 0, Inker.DETAIL_LEVELS - 1);
+        ShowTime();
     }
 
     private void Turn(int by)
@@ -403,12 +478,26 @@ internal sealed class StickerPlacer
     {
         switch (click.ButtonIndex)
         {
+            case MouseButton.WheelUp when click.Pressed && click.IsCommandOrControlPressed():
+                ChangeDetail(1);
+                break;
+
+            case MouseButton.WheelDown when click.Pressed && click.IsCommandOrControlPressed():
+                ChangeDetail(-1);
+                break;
+
             // On macOS, Shift makes the wheel scroll sideways.
-            case MouseButton.WheelUp or MouseButton.WheelLeft when click.Pressed && click.ShiftPressed:
+            case MouseButton.WheelUp or MouseButton.WheelLeft when click is
+            {
+                Pressed: true, ShiftPressed: true,
+            }:
                 Turn(-1);
                 break;
 
-            case MouseButton.WheelDown or MouseButton.WheelRight when click.Pressed && click.ShiftPressed:
+            case MouseButton.WheelDown or MouseButton.WheelRight when click is
+            {
+                Pressed: true, ShiftPressed: true,
+            }:
                 Turn(1);
                 break;
 

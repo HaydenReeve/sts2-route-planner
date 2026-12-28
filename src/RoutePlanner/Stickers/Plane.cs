@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
 
 namespace RoutePlanner.Stickers;
 
@@ -41,23 +39,52 @@ internal sealed class Plane(int width, int height)
     public Plane Blur(float reach)
     {
         int radius = (int)(3 * reach) + 1;
-        float[] weights = Enumerable
-            .Range(-radius, (radius * 2) + 1)
-            .Select(far => MathF.Exp(-(far * far) / (2 * reach * reach)))
-            .ToArray();
-        float whole = weights.Sum();
-        Plane across = Of(width, height, (x, y) => Sum(far => this[x + far, y]));
-        return Of(width, height, (x, y) => Sum(far => across[x, y + far]));
+        float[] weights = new float[(radius * 2) + 1];
+        float whole = 0;
 
-        float Sum(Func<int, float> at)
+        for (int i = 0; i < weights.Length; i++)
         {
-            float sum = 0;
-
-            for (int i = 0; i < weights.Length; i++)
-                sum += weights[i] * at(i - radius);
-
-            return sum / whole;
+            int far = i - radius;
+            float weight = MathF.Exp(-(far * far) / (2 * reach * reach));
+            weights[i] = weight;
+            whole += weight;
         }
+
+        Plane across = new(width, height);
+
+        for (int y = 0; y < height; y++)
+        {
+            int row = y * width;
+
+            for (int x = 0; x < width; x++)
+            {
+                float sum = 0;
+
+                for (int i = 0; i < weights.Length; i++)
+                    sum += weights[i] * values[row + Math.Clamp((x + i) - radius, 0, width - 1)];
+
+                across.values[row + x] = sum / whole;
+            }
+        }
+
+        Plane result = new(width, height);
+
+        for (int y = 0; y < height; y++)
+        {
+            int row = y * width;
+
+            for (int x = 0; x < width; x++)
+            {
+                float sum = 0;
+
+                for (int i = 0; i < weights.Length; i++)
+                    sum += weights[i] * across.values[(Math.Clamp((y + i) - radius, 0, height - 1) * width) + x];
+
+                result.values[row + x] = sum / whole;
+            }
+        }
+
+        return result;
     }
 
     /// <summary>
@@ -65,21 +92,50 @@ internal sealed class Plane(int width, int height)
     /// </summary>
     public Plane Highest(int reach)
     {
-        return Most(reach, Math.Max);
-    }
+        Plane across = new(width, height);
 
-    /// <summary>
-    ///     The lowest value within a square round each pixel.
-    /// </summary>
-    public Plane Lowest(int reach)
-    {
-        return Most(reach, Math.Min);
-    }
+        for (int y = 0; y < height; y++)
+        {
+            int row = y * width;
 
-    private Plane Most(int reach, Func<float, float, float> better)
-    {
-        IEnumerable<int> near = Enumerable.Range(-reach, (reach * 2) + 1).ToArray();
-        Plane across = Of(width, height, (x, y) => near.Select(far => this[x + far, y]).Aggregate(better));
-        return Of(width, height, (x, y) => near.Select(far => across[x, y + far]).Aggregate(better));
+            for (int x = 0; x < width; x++)
+            {
+                float best = float.NegativeInfinity;
+
+                for (int far = -reach; far <= reach; far++)
+                {
+                    float sample = values[row + Math.Clamp(x + far, 0, width - 1)];
+
+                    if (sample > best)
+                        best = sample;
+                }
+
+                across.values[row + x] = best;
+            }
+        }
+
+        Plane result = new(width, height);
+
+        for (int y = 0; y < height; y++)
+        {
+            int row = y * width;
+
+            for (int x = 0; x < width; x++)
+            {
+                float best = float.NegativeInfinity;
+
+                for (int far = -reach; far <= reach; far++)
+                {
+                    float sample = across.values[(Math.Clamp(y + far, 0, height - 1) * width) + x];
+
+                    if (sample > best)
+                        best = sample;
+                }
+
+                result.values[row + x] = best;
+            }
+        }
+
+        return result;
     }
 }

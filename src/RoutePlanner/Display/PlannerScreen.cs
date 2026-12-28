@@ -202,6 +202,14 @@ internal sealed class PlannerScreen
     /// <returns>Whether the game must not hear this.</returns>
     public bool Takes(InputEvent input)
     {
+        if (input is InputEventKey
+            {
+                Pressed: true, Echo: false, Keycode: Key.V,
+            } key
+            && key.IsCommandOrControlPressed()
+            && nodes is not null)
+            return stickers.Paste();
+
         if (input.IsActionPressed(MegaInput.select))
         {
             Spot? room = ring.CanShow ? ring.Room : null;
@@ -266,15 +274,6 @@ internal sealed class PlannerScreen
 
         screen.DefaultFocusedControl.TryGrabFocus();
         return true;
-    }
-
-    /// <summary>
-    ///     Takes a picture that the player copied.
-    /// </summary>
-    public void OnPaste()
-    {
-        if (nodes is not null)
-            stickers.Paste();
     }
 
     public void Tick(double delta)
