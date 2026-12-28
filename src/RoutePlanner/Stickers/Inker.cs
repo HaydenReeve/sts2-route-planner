@@ -497,11 +497,13 @@ public static class Inker
                 Vector2 v2 = dense[i + 1] - dense[i];
 
                 if (v1.LengthSquared() > 0.001f && v2.LengthSquared() > 0.001f)
+                {
                     cornerCalm = Math.Clamp(
                         (Vector2.Dot(Vector2.Normalize(v1), Vector2.Normalize(v2)) + 0.3f) / 1.3f,
                         0.25f,
                         1f
                     );
+                }
             }
 
             float wave = (0.7f * MathF.Sin((along * 0.09f) + p1)) + (0.3f * MathF.Sin((along * 0.23f) + p2));
