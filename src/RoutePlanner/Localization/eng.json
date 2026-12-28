@@ -38,9 +38,10 @@
   "NoFolder": "The planner can’t open its sticker folder.",
   "UnreadablePicture": "The planner can’t read that picture.",
   "PlaceWithStick": "Left stick: move    Right stick: size, turn",
-  "PlaceWithKeys": "{0}: stamp    {1}: turn    {2}: flip    {3}: cancel",
-  "Place": "Click: stamp    Drag: scroll    Wheel: size    Shift+wheel: turn    {0}: flip    Right-click: cancel",
+  "PlaceWithKeys": "{0}: stamp    {1}: turn    {2}: flip    {3}/{4}: detail    {5}: cancel",
+  "Place": "Click: stamp    Drag: scroll    Wheel: size    Shift+wheel: turn    Ctrl+wheel: detail    {0}: flip    Right-click: cancel",
   "Flip": "flip",
+  "Detail": "detail",
   "Seconds": "{0} s",
   "Range": "{0}–{1}"
 }

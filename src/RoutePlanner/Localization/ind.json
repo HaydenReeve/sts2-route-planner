@@ -38,9 +38,10 @@
   "NoFolder": "Folder stiker tidak bisa dibuka.",
   "UnreadablePicture": "Gambar itu tidak bisa dibaca.",
   "PlaceWithStick": "Stik kiri: geser    Stik kanan: ukuran, putar",
-  "PlaceWithKeys": "{0}: pasang    {1}: putar    {2}: cerminkan    {3}: batal",
-  "Place": "Klik: pasang    Seret: gulir    Roda: ukuran    Shift+roda: putar    {0}: cerminkan    Klik kanan: batal",
+  "PlaceWithKeys": "{0}: pasang    {1}: putar    {2}: cerminkan    {3}/{4}: rincian    {5}: batal",
+  "Place": "Klik: pasang    Seret: gulir    Roda: ukuran    Shift+roda: putar    Ctrl+roda: rincian    {0}: cerminkan    Klik kanan: batal",
   "Flip": "cerminkan",
+  "Detail": "rincian",
   "Seconds": "{0} dtk",
   "Range": "{0}–{1}"
 }

@@ -203,6 +203,11 @@ public sealed record Phrases
     public required string Flip { get; init; }
 
     /// <summary>
+    ///     What the controller's tab buttons do, after their icons.
+    /// </summary>
+    public required string Detail { get; init; }
+
+    /// <summary>
     ///     How long the pen takes to draw a sticker.
     /// </summary>
     public required string Seconds { get; init; }

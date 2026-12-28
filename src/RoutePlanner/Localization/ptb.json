@@ -38,9 +38,10 @@
   "NoFolder": "Não foi possível abrir a pasta de adesivos.",
   "UnreadablePicture": "Não foi possível ler essa imagem.",
   "PlaceWithStick": "Analógico esquerdo: mover    Analógico direito: tamanho, giro",
-  "PlaceWithKeys": "{0}: carimbar    {1}: girar    {2}: espelhar    {3}: cancelar",
-  "Place": "Clique: carimbar    Arrastar: rolar    Roda: tamanho    Shift+roda: girar    {0}: espelhar    Clique direito: cancelar",
+  "PlaceWithKeys": "{0}: carimbar    {1}: girar    {2}: espelhar    {3}/{4}: detalhe    {5}: cancelar",
+  "Place": "Clique: carimbar    Arrastar: rolar    Roda: tamanho    Shift+roda: girar    Ctrl+roda: detalhe    {0}: espelhar    Clique direito: cancelar",
   "Flip": "espelhar",
+  "Detail": "detalhe",
   "Seconds": "{0} s",
   "Range": "{0}–{1}"
 }

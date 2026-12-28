@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading.Tasks;
 
 using Godot;
@@ -29,15 +30,20 @@ internal sealed class Sticker(string path, DateTime changed)
     /// </summary>
     private static Task saving = Task.CompletedTask;
 
-    private readonly Dictionary<int, Task<IReadOnlyList<IReadOnlyList<Vector2>>>> sizes = [];
+    private readonly Dictionary<(int Size, int Detail), Task<IReadOnlyList<IReadOnlyList<Vector2>>>> sizes = [];
 
     public string Path => path;
 
-    public DateTime Changed => changed;
+    public DateTime Changed { get; internal set; } = changed;
 
     /// <summary>
-    ///     The strokes at a size, measured from the middle, or nothing while they aren't ready. A picture
-    ///     that can't be read has no strokes.
+    ///     The detail step used when drawing this sticker during this session.
+    /// </summary>
+    public int Detail { get; set; } = Inker.DEFAULT_DETAIL;
+
+    /// <summary>
+    ///     The strokes at a size and current <see cref="Detail"/>, measured from the middle, or nothing
+    ///     while they aren't ready. An unreadable picture has no strokes.
     /// </summary>
     /// <param name="size">
     ///     The longer side, in the map's own units.
@@ -47,10 +53,16 @@ internal sealed class Sticker(string path, DateTime changed)
     /// </param>
     public IReadOnlyList<IReadOnlyList<Vector2>>? At(int size, bool isNext = false)
     {
-        if (!sizes.TryGetValue(size, out Task<IReadOnlyList<IReadOnlyList<Vector2>>>? work))
+        int detail = Detail;
+        (int Size, int Detail) key = (size, detail);
+
+        if (!sizes.TryGetValue(key, out Task<IReadOnlyList<IReadOnlyList<Vector2>>>? work))
         {
-            work = (isNext ? saving : Task.WhenAll(before, saving)).ContinueWith(_ => Ink(size), TaskScheduler.Default);
-            sizes[size] = work;
+            work = (isNext ? saving : Task.WhenAll(before, saving)).ContinueWith(
+                _ => Ink(size, detail),
+                TaskScheduler.Default
+            );
+            sizes[key] = work;
 
             if (!isNext)
                 before = work;
@@ -60,14 +72,25 @@ internal sealed class Sticker(string path, DateTime changed)
     }
 
     /// <summary>
-    ///     Saves a picture on another thread. Every sticker that starts later waits for it.
+    ///     Saves <paramref name="image"/> on a background thread when <paramref name="path"/> doesn't
+    ///     exist yet, then disposes <paramref name="image"/>. Every sticker queued after this call waits
+    ///     for the write.
     /// </summary>
     public static void Save(Image image, string path)
     {
-        saving = saving.ContinueWith(_ => image.SavePng(path), TaskScheduler.Default);
+        saving = saving.ContinueWith(_ => WriteAndDispose(image, path), TaskScheduler.Default);
+
+        static void WriteAndDispose(Image target, string filePath)
+        {
+            using (target)
+            {
+                if (!File.Exists(filePath))
+                    _ = target.SavePng(filePath);
+            }
+        }
     }
 
-    private IReadOnlyList<IReadOnlyList<Vector2>> Ink(int size)
+    private IReadOnlyList<IReadOnlyList<Vector2>> Ink(int size, int detail)
     {
         try
         {
@@ -78,7 +101,7 @@ internal sealed class Sticker(string path, DateTime changed)
             {
                 return Shrink(image, size) is
                     { } picture
-                    ? Inker.Draw(picture)
+                    ? Inker.Draw(picture, detail)
                     : nothing;
             }
 

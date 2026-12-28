@@ -38,9 +38,10 @@
   "NoFolder": "No se puede abrir la carpeta de pegatinas.",
   "UnreadablePicture": "No se puede leer esa imagen.",
   "PlaceWithStick": "Stick izquierdo: mover    Stick derecho: tamaño, giro",
-  "PlaceWithKeys": "{0}: estampar    {1}: girar    {2}: voltear    {3}: cancelar",
-  "Place": "Clic: estampar    Arrastrar: mover el mapa    Rueda: tamaño    Mayús+rueda: girar    {0}: voltear    Clic derecho: cancelar",
+  "PlaceWithKeys": "{0}: estampar    {1}: girar    {2}: voltear    {3}/{4}: detalle    {5}: cancelar",
+  "Place": "Clic: estampar    Arrastrar: mover el mapa    Rueda: tamaño    Mayús+rueda: girar    Ctrl+rueda: detalle    {0}: voltear    Clic derecho: cancelar",
   "Flip": "voltear",
+  "Detail": "detalle",
   "Seconds": "{0} s",
   "Range": "{0}–{1}"
 }
