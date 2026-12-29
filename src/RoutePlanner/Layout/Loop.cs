@@ -21,9 +21,16 @@ public sealed record Loop(Vector2 Middle, IReadOnlyList<Vector2> Outline) : ISha
     private const float DISTANCE = 80;
 
     /// <summary>
-    ///     The least distance it keeps from any room on either side of it.
+    ///     The least distance it keeps from any room on either side of it when first built, or from
+    ///     outside rooms when offset.
     /// </summary>
     private const float CLEAR = 60;
+
+    /// <summary>
+    ///     The target distance an offset loop clears from uncircled rooms inside it before outside-room
+    ///     clearance and smoothing run.
+    /// </summary>
+    private const float INSIDE_CLEAR = 48;
 
     /// <summary>
     ///     The space between two places on the outline.
@@ -82,12 +89,32 @@ public sealed record Loop(Vector2 Middle, IReadOnlyList<Vector2> Outline) : ISha
             Beside(right[0], 0, 1), Beside(left[0], 0, 1), Beside(left[0], -CORNER, CORNER),
         ];
         List<Vector2> rounded = Smooth(Spread(corners), 5);
-        return new Loop(Vector2.Zero, Smooth(Clear(rounded, [.. rows.SelectMany(row => row), .. others]), 2));
+        return new Loop(Vector2.Zero, Smooth(Clear(rounded, [.. rows.SelectMany(row => row), .. others], CLEAR), 2));
 
         static Vector2 Beside(Vector2 room, float across, float down)
         {
             return room + (new Vector2(across, down) * DISTANCE);
         }
+    }
+
+    /// <summary>
+    ///     Shifts the outline outward (positive) or inward (negative) along its normal, keeping clear of
+    ///     inside and outside rooms.
+    /// </summary>
+    public Loop Offset(float distance, IReadOnlyList<Vector2> inside, IReadOnlyList<Vector2> outside)
+    {
+        int count = Outline.Count;
+        List<Vector2> shifted = new(count);
+
+        for (int i = 0; i < count; i++)
+        {
+            Vector2 way = Outline[(i + 1) % count] - Outline[i == 0 ? count - 1 : i - 1];
+            Vector2 outWay = way.LengthSquared() < 1e-6f ? Vector2.Zero : new Vector2(way.Y, -way.X) / way.Length();
+            shifted.Add(Outline[i] + (outWay * distance));
+        }
+
+        List<Vector2> cleared = Clear(Clear(shifted, inside, INSIDE_CLEAR), outside, CLEAR);
+        return new Loop(Middle, Smooth(cleared, 2));
     }
 
     /// <summary>
@@ -123,14 +150,14 @@ public sealed record Loop(Vector2 Middle, IReadOnlyList<Vector2> Outline) : ISha
     /// <summary>
     ///     Moves each place away from a room that it comes too near to.
     /// </summary>
-    private static List<Vector2> Clear(List<Vector2> places, List<Vector2> rooms)
+    private static List<Vector2> Clear(List<Vector2> places, IReadOnlyList<Vector2> rooms, float clearance)
     {
         return places.Select(place => rooms.Aggregate(rooms.Aggregate(place, Away), Away)).ToList();
 
-        static Vector2 Away(Vector2 place, Vector2 room)
+        Vector2 Away(Vector2 place, Vector2 room)
         {
             float distance = Vector2.Distance(place, room);
-            return distance is > 0 and < CLEAR ? room + ((place - room) * (CLEAR / distance)) : place;
+            return distance > 0 && distance < clearance ? room + ((place - room) * (clearance / distance)) : place;
         }
     }
 

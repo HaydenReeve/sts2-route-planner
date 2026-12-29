@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Numerics;
+
+using Godot;
 
 using HarmonyLib;
 
@@ -26,6 +27,9 @@ internal sealed class MapPen(NMapDrawings drawings, Action<PenStroke>? onStroke 
 {
     private static readonly AccessTools.FieldRef<NMapDrawings, MapDrawingMessage?> waitingOf
         = AccessTools.FieldRefAccess<NMapDrawings, MapDrawingMessage?>("_queuedMessage");
+
+    private readonly Dictionary<ulong, (int Count, int Points, Vector2 Last, IReadOnlyList<Stroke> Live)> remoteCache =
+        [];
 
     private Queue<IReadOnlyList<PenStroke>> messages = [];
     private double wait;
@@ -93,11 +97,83 @@ internal sealed class MapPen(NMapDrawings drawings, Action<PenStroke>? onStroke 
     /// <summary>The player's own strokes, oldest first.</summary>
     public List<Stroke> OwnStrokes()
     {
-        SerializablePlayerMapDrawings? own = drawings
-            .GetSerializableMapDrawings()
-            .drawings.FirstOrDefault(player => player.playerId == LocalContext.NetId);
-        return own?.lines.Select(line => new Stroke(line.isEraser, line.mapPoints.Select(Place).ToList())).ToList()
-            ?? [];
+        return ReadStrokes(false).Own;
+    }
+
+    /// <summary>
+    ///     Reads the player's own strokes and, when requested, other players' cached live drawing segments
+    ///     from one snapshot of the map drawings.
+    /// </summary>
+    public (List<Stroke> Own, List<Stroke> Others) ReadStrokes(bool includeOthers)
+    {
+        SerializableMapDrawings all = drawings.GetSerializableMapDrawings();
+        List<Stroke> own = [];
+        List<Stroke> others = [];
+        HashSet<ulong>? seen = includeOthers ? [] : null;
+
+        foreach (SerializablePlayerMapDrawings player in all.drawings)
+        {
+            if (player.playerId == LocalContext.NetId)
+            {
+                own = ToStrokes(player.lines);
+                continue;
+            }
+
+            if (!includeOthers)
+                continue;
+
+            _ = seen!.Add(player.playerId);
+            int totalPoints = 0;
+            Vector2 last = default;
+
+            foreach (SerializableMapDrawingLine line in player.lines)
+            {
+                totalPoints += line.mapPoints.Count;
+
+                if (line.mapPoints.Count > 0)
+                    last = line.mapPoints[^1];
+            }
+
+            if (remoteCache.TryGetValue(
+                    player.playerId,
+                    out (int Count, int Points, Vector2 Last, IReadOnlyList<Stroke> Live) cached
+                )
+                && cached.Count == player.lines.Count
+                && cached.Points == totalPoints
+                && cached.Last == last)
+            {
+                others.AddRange(cached.Live);
+                continue;
+            }
+
+            IReadOnlyList<Stroke> live = Stroke.Live(ToStrokes(player.lines));
+            remoteCache[player.playerId] = (player.lines.Count, totalPoints, last, live);
+            others.AddRange(live);
+        }
+
+        if (seen is not null && remoteCache.Count != seen.Count)
+        {
+            foreach (ulong stale in remoteCache.Keys.Where(id => !seen.Contains(id)).ToList())
+                _ = remoteCache.Remove(stale);
+        }
+
+        return (own, others);
+    }
+
+    /// <summary>
+    ///     Clears cached remote live strokes when the map changes.
+    /// </summary>
+    public void ClearCache()
+    {
+        remoteCache.Clear();
+    }
+
+    private List<Stroke> ToStrokes(IEnumerable<SerializableMapDrawingLine> lines)
+    {
+        return lines
+            .Where(line => line.mapPoints.Count >= 2)
+            .Select(line => new Stroke(line.isEraser, line.mapPoints.Select(Place).ToList()))
+            .ToList();
     }
 
     /// <summary>
@@ -127,7 +203,7 @@ internal sealed class MapPen(NMapDrawings drawings, Action<PenStroke>? onStroke 
     {
         drawings.BeginLineLocal(stroke.Points[0].ToGodot(), stroke.Erases ? DrawingMode.Erasing : DrawingMode.Drawing);
 
-        foreach (Vector2 place in stroke.Points.Skip(1))
+        foreach (System.Numerics.Vector2 place in stroke.Points.Skip(1))
             drawings.UpdateCurrentLinePositionLocal(place.ToGodot());
 
         drawings.StopLineLocal();
@@ -136,10 +212,9 @@ internal sealed class MapPen(NMapDrawings drawings, Action<PenStroke>? onStroke 
     /// <summary>
     ///     Undoes the game's own sum for a saved point. The game draws at half size.
     /// </summary>
-    private Vector2 Place(Godot.Vector2 saved)
+    private System.Numerics.Vector2 Place(Vector2 saved)
     {
-        Godot.Vector2 half = (saved * new Godot.Vector2(960, drawings.Size.Y))
-            + new Godot.Vector2(drawings.Size.X * 0.5f, 0);
+        Vector2 half = (saved * new Vector2(960, drawings.Size.Y)) + new Vector2(drawings.Size.X * 0.5f, 0);
         return (half * 2).ToLayout();
     }
 }
