@@ -45,7 +45,9 @@ public sealed record Piece(Step Step, IReadOnlyList<Mark> Marks)
 /// <param name="ringOf">The space round a room.</param>
 /// <param name="rooms">Every room of the map.</param>
 /// <param name="inParty">Whether the run is multiplayer.</param>
-/// <param name="own">Your strokes, live and erased, oldest first.</param>
+/// <param name="own">
+///     Your strokes, live and erased, oldest first.
+/// </param>
 /// <param name="others">Other players' live strokes.</param>
 public sealed class Sketch
 (
