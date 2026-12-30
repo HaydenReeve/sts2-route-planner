@@ -492,7 +492,7 @@ internal sealed class PlannerScreen
         else
             (view, preview) = (planner.Look(), false);
 
-        Redraw missing = pen.Missing(nodes, view.Plan);
+        Redraw missing = pen.Missing(nodes, view.Plan, preview);
         lines.Show(nodes, planner, view, missing.Drawn);
         tags.Show(nodes, view, !preview);
         legend.Show(
@@ -520,7 +520,7 @@ internal sealed class PlannerScreen
         if (!pen.HasMore)
             Show();
         else if (nodes is not null && planner is not null && view?.Plan is not null && !steppedAside)
-            lines.Show(nodes, planner, view, pen.Missing(nodes, view.Plan).Drawn);
+            lines.Show(nodes, planner, view, pen.Missing(nodes, view.Plan, true).Drawn);
     }
 
     /// <summary>

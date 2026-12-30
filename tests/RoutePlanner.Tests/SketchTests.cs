@@ -250,7 +250,7 @@ public sealed class SketchTests
     public void RubsOutTheLoopThatThePlayerIsInside()
     {
         Draw();
-        List<PenStroke> loop = made.Where(old => old.Row == last.Row - 1).SkipLast(3).ToList();
+        List<PenStroke> loop = made.Where(old => old.Row == last.Row - 1).SkipLast(2).ToList();
         planner.Move(new RoomMap(rooms, fire));
         Draw();
         loop.Count.ShouldBeGreaterThan(3);
@@ -265,7 +265,7 @@ public sealed class SketchTests
     /// </summary>
     private static List<Mark> Loose(Piece piece)
     {
-        return piece.Marks.SkipLast(3).ToList();
+        return piece.Marks.SkipLast(2).ToList();
     }
 
     private bool IsRubbedOut(PenStroke old)

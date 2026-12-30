@@ -40,12 +40,14 @@ internal sealed class RoutePen
     ///     What has to change on the map before it shows this plan, and nothing that this pen drew for an
     ///     older one. Without a plan, only the older ones have to go.
     /// </summary>
-    public Redraw Missing(MapNodes nodes, Plan? plan)
+    public Redraw Missing(MapNodes nodes, Plan? plan, bool preview = false)
     {
+        (List<Stroke> own, List<Stroke> others) = pen.ReadStrokes(!preview && plan is not null && nodes.InParty);
         IReadOnlyList<Piece> pieces = plan is null
             ? []
-            : new Sketch(plan, room => RingOf(nodes, room), [.. nodes.Points.Keys]).Pieces();
-        return Redraw.For(pieces, pen.OwnStrokes(), made, nodes.Map.Here.Row);
+            : new Sketch(plan, room => RingOf(nodes, room), [.. nodes.Points.Keys], nodes.InParty, own, others)
+                .Pieces();
+        return Redraw.For(pieces, own, made, nodes.Map.Here.Row);
     }
 
     /// <summary>
@@ -80,6 +82,7 @@ internal sealed class RoutePen
     {
         Stop();
         made.Clear();
+        pen.ClearCache();
     }
 
     /// <summary>Leaves the rest of the plan undrawn.</summary>
