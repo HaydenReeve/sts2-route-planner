@@ -145,7 +145,7 @@ public static class Scribble
 
     /// <summary>
     ///     A loose circle round a room, as strokes that each start where the last one ends. It sweeps 390
-    ///     to 720 degrees, so some rooms get little more than one turn and others nearly two.
+    ///     to 720 degrees, which is between one turn and two.
     /// </summary>
     public static IReadOnlyList<IReadOnlyList<Vector2>> Circle(Ring ring, int seed, int variant = 0)
     {

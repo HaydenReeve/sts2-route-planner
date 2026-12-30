@@ -98,8 +98,8 @@ public sealed record Loop(Vector2 Middle, IReadOnlyList<Vector2> Outline) : ISha
     }
 
     /// <summary>
-    ///     Shifts the outline outward (positive) or inward (negative) along its normal, keeping clear of
-    ///     inside and outside rooms.
+    ///     Shifts the outline outward (positive) or inward (negative) along its normal. It keeps clear of
+    ///     the rooms on both sides.
     /// </summary>
     public Loop Offset(float distance, IReadOnlyList<Vector2> inside, IReadOnlyList<Vector2> outside)
     {
