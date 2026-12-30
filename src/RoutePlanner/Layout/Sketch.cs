@@ -106,7 +106,7 @@ public sealed class Sketch
             if (!inParty || (local.Count == 0 && remote.Count == 0))
             {
                 rings[room] = baseRing;
-                circles[room] = Scribble.Circle(baseRing, seed, inParty);
+                circles[room] = Scribble.Circle(baseRing, seed);
                 continue;
             }
 
@@ -115,7 +115,7 @@ public sealed class Sketch
                 .Select(variant =>
                     {
                         Ring varied = Scribble.Vary(baseRing, seed, variant);
-                        return (varied, Scribble.Circle(varied, seed, true, variant));
+                        return (varied, Scribble.Circle(varied, seed, variant));
                     }
                 )
                 .ToList();

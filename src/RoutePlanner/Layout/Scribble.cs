@@ -6,8 +6,8 @@ using System.Numerics;
 namespace RoutePlanner.Layout;
 
 /// <summary>
-///     Works out the pen strokes that look drawn by hand: a wobbly curve between two rooms, two loose
-///     circles round a room, and one loose loop round several. The same seed always gives the same
+///     Works out the pen strokes that look drawn by hand: a wobbly curve between two rooms, a loose
+///     circle round a room, and one loose loop round several. The same seed always gives the same
 ///     stroke.
 /// </summary>
 public static class Scribble
@@ -144,38 +144,34 @@ public static class Scribble
     }
 
     /// <summary>
-    ///     A loose circle round a room, as strokes that each start where the last one ends. Full circles
-    ///     sweep 700 to 745 degrees; light circles sweep 390 to 560 degrees to cut clutter.
+    ///     A loose circle round a room, as strokes that each start where the last one ends. It sweeps 390
+    ///     to 560 degrees, so only part of it goes round twice.
     /// </summary>
-    public static IReadOnlyList<IReadOnlyList<Vector2>> Circle(Ring ring, int seed, bool light = false, int variant = 0)
+    public static IReadOnlyList<IReadOnlyList<Vector2>> Circle(Ring ring, int seed, int variant = 0)
     {
         // A large ring needs more points to look round, and less wobble to keep its distance.
         bool large = ring.Across > WIDEST_SMALL_RING;
         float calm = large ? 0.4f : 1;
         Random random = new(variant == 0 ? seed : seed + (variant * 97));
-        int strokes = light ? large ? 4 : 2 : large ? 6 : 3;
+        // The mod knows its circles by their points, so keep the order of these random draws.
         float first = variant == 0 ? Between(-2.4f, -1.2f) : Between(-MathF.PI, MathF.PI);
-        // Draw degrees before direction so variant 0 preserves the original RNG sequence.
-        float degrees = light ? Between(390, 560) : Between(700, 745);
+        float degrees = Between(390, 560);
         float direction = variant == 0 ? Side(0.75f) : variant % 2 == 1 ? -1 : 1;
         float turn = degrees * (MathF.PI / 180) * direction;
-        float lean = light ? Between(-0.65f, 0.65f) : Between(-0.6f, 0.6f);
-        float leanSpan = light ? 0.65f : 1.2f;
+        float lean = Between(-0.65f, 0.65f);
         (float slow, float quick) = (Turn(random), Turn(random));
         float slowWeight = variant == 0 ? 0.0315f : Between(0.026f, 0.040f);
         float quickWeight = variant == 0 ? 0.02f : Between(0.015f, 0.026f);
-        float spread = (light ? Between(0.05f, 0.10f) : Between(0.1f, 0.15f)) * Side();
-        Vector2 drift = light
-            ? new Vector2(Between(1.8f, 3.5f) * Side(), Between(1.8f, 3.5f) * Side())
-            : new Vector2(Between(3, 5) * Side(), Between(3, 5) * Side());
+        float spread = Between(0.05f, 0.10f) * Side();
+        Vector2 drift = new(Between(1.8f, 3.5f) * Side(), Between(1.8f, 3.5f) * Side());
 
-        return Strokes(strokes, Place);
+        return Strokes(large ? 4 : 2, Place);
 
         Vector2 Place(float share)
         {
             float middle = share - 0.5f;
             float angle = first + (turn * share);
-            float tilt = lean + (middle * leanSpan);
+            float tilt = lean + (middle * 0.65f);
             float wobble = (slowWeight * MathF.Cos(angle + slow)) + (quickWeight * MathF.Cos((angle * 1.6f) + quick));
             float size = 1 + (wobble * calm) + (spread * middle);
             Vector2 flat = new(ring.Across * MathF.Cos(angle - tilt), ring.Down * MathF.Sin(angle - tilt));

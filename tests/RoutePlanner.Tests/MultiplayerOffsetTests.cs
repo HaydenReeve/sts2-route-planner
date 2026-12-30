@@ -12,7 +12,7 @@ using Xunit;
 namespace RoutePlanner.Tests;
 
 /// <summary>
-///     Tests dynamic multiplayer route-drawing offsets across solo identity, dodging, erasing,
+///     Tests dynamic multiplayer route-drawing offsets across solo drawing, dodging, erasing,
 ///     stacking, latching, repair, rub-out, and loop safety.
 /// </summary>
 public sealed class MultiplayerOffsetTests
@@ -59,11 +59,12 @@ public sealed class MultiplayerOffsetTests
         IReadOnlyList<Piece> solo = new Sketch(plan, RingOf, lineRooms.Keys).Pieces();
         IReadOnlyList<Piece> clearCoOp = new Sketch(plan, RingOf, lineRooms.Keys, true).Pieces();
 
-        // Solo stays on the default double-circle drawing (3 strokes normal, 6 boss).
-        solo[0].Marks.Count(mark => mark.From is null).ShouldBe(3);
-        solo[^1].Marks.Count(mark => mark.From is null).ShouldBe(6);
+        // Solo draws the same points as clear co-op, with each circle on its centred ring.
+        solo
+            .SelectMany(piece => piece.Marks)
+            .SelectMany(mark => mark.Points)
+            .ShouldBe(clearCoOp.SelectMany(piece => piece.Marks).SelectMany(mark => mark.Points));
 
-        // Clear co-op uses the lighter varied wrap (2 strokes normal, 4 boss) on the centred ring.
         clearCoOp[0].Marks.Count(mark => mark.From is null).ShouldBe(2);
         clearCoOp[^1].Marks.Count(mark => mark.From is null).ShouldBe(4);
         Mark firstLine = clearCoOp[0].Marks.First(mark => mark.From is not null);

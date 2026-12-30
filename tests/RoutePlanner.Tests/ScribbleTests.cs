@@ -102,18 +102,18 @@ public sealed class ScribbleTests
     }
 
     [Fact]
-    public void DrawsLightVariedCoOpCirclesThatClearTheRoomIcon()
+    public void DrawsLightVariedCirclesThatClearTheRoomIcon()
     {
         foreach (Ring baseRing in new[] { second, boss })
         {
             int expectedStrokes = baseRing == boss ? 4 : 2;
-            IReadOnlyList<IReadOnlyList<Vector2>> firstCircle = Scribble.Circle(baseRing, SEED, true);
+            IReadOnlyList<IReadOnlyList<Vector2>> firstCircle = Scribble.Circle(baseRing, SEED);
             firstCircle.Count.ShouldBe(expectedStrokes);
 
             for (int variant = 0; variant <= 6; variant++)
             {
                 Ring varied = Scribble.Vary(baseRing, SEED, variant);
-                IReadOnlyList<IReadOnlyList<Vector2>> circle = Scribble.Circle(varied, SEED, true, variant);
+                IReadOnlyList<IReadOnlyList<Vector2>> circle = Scribble.Circle(varied, SEED, variant);
                 circle.Count.ShouldBe(expectedStrokes);
                 circle.ShouldAllBe(stroke => stroke.Count == Scribble.POINTS);
                 circle.Zip(circle.Skip(1)).ShouldAllBe(pair => pair.First.Last() == pair.Second.First());
@@ -124,7 +124,7 @@ public sealed class ScribbleTests
 
                 if (variant > 0)
                 {
-                    Scribble.Circle(varied, SEED, true, variant).ShouldBe(circle);
+                    Scribble.Circle(varied, SEED, variant).ShouldBe(circle);
                     circle[0].ShouldNotBe(firstCircle[0]);
                 }
             }
