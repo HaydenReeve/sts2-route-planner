@@ -132,6 +132,36 @@ public sealed class ScribbleTests
     }
 
     [Fact]
+    public void StartsCirclesOnAnySideAndTurnsEitherWay()
+    {
+        foreach (Ring ring in new[] { second, boss })
+        {
+            List<List<Vector2>> circles = Enumerable
+                .Range(0, 200)
+                .Select(seed => Scribble.Circle(ring, seed).SelectMany(stroke => stroke))
+                .Select(points => points.Select(point => point - ring.Middle).ToList())
+                .ToList();
+            List<float> turns = circles.Select(Turns).ToList();
+
+            circles.Select(points => (points[0].X > 0, points[0].Y > 0)).Distinct().Count().ShouldBe(4);
+            turns.ShouldContain(turn => turn < 0);
+            turns.ShouldContain(turn => turn > 0);
+            turns.ShouldAllBe(turn => Math.Abs(turn) > 1);
+            turns.ShouldContain(turn => Math.Abs(turn) > 1.75f);
+        }
+
+        static float Turns(List<Vector2> points)
+        {
+            return points.Zip(points.Skip(1), Angle).Sum() / MathF.Tau;
+        }
+
+        static float Angle(Vector2 from, Vector2 to)
+        {
+            return MathF.Atan2((from.X * to.Y) - (from.Y * to.X), Vector2.Dot(from, to));
+        }
+    }
+
+    [Fact]
     public void KeepsOffsetLinesJoinedAfterGameRounding()
     {
         Vector2 off = new(1.4f, -0.2f);

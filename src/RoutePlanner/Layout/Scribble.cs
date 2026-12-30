@@ -145,7 +145,7 @@ public static class Scribble
 
     /// <summary>
     ///     A loose circle round a room, as strokes that each start where the last one ends. It sweeps 390
-    ///     to 560 degrees, so only part of it goes round twice.
+    ///     to 720 degrees, so some rooms get little more than one turn and others nearly two.
     /// </summary>
     public static IReadOnlyList<IReadOnlyList<Vector2>> Circle(Ring ring, int seed, int variant = 0)
     {
@@ -154,9 +154,9 @@ public static class Scribble
         float calm = large ? 0.4f : 1;
         Random random = new(variant == 0 ? seed : seed + (variant * 97));
         // The mod knows its circles by their points, so keep the order of these random draws.
-        float first = variant == 0 ? Between(-2.4f, -1.2f) : Between(-MathF.PI, MathF.PI);
-        float degrees = Between(390, 560);
-        float direction = variant == 0 ? Side(0.75f) : variant % 2 == 1 ? -1 : 1;
+        float first = Between(-MathF.PI, MathF.PI);
+        float degrees = Between(390, 720);
+        float direction = variant == 0 ? Side() : variant % 2 == 1 ? -1 : 1;
         float turn = degrees * (MathF.PI / 180) * direction;
         float lean = Between(-0.65f, 0.65f);
         (float slow, float quick) = (Turn(random), Turn(random));
@@ -171,13 +171,11 @@ public static class Scribble
         {
             float middle = share - 0.5f;
             float angle = first + (turn * share);
-            float tilt = lean + (middle * 0.65f);
+            float tilt = large ? 0 : lean + (middle * 0.65f);
             float wobble = (slowWeight * MathF.Cos(angle + slow)) + (quickWeight * MathF.Cos((angle * 1.6f) + quick));
             float size = 1 + (wobble * calm) + (spread * middle);
             Vector2 flat = new(ring.Across * MathF.Cos(angle - tilt), ring.Down * MathF.Sin(angle - tilt));
-            return ring.Middle
-                + Vector2.Transform(flat * size, Matrix3x2.CreateRotation(large ? 0 : tilt))
-                + (drift * middle * 2);
+            return ring.Middle + Vector2.Transform(flat * size, Matrix3x2.CreateRotation(tilt)) + (drift * middle * 2);
         }
 
         float Between(float least, float most)
@@ -185,9 +183,9 @@ public static class Scribble
             return float.Lerp(least, most, random.NextSingle());
         }
 
-        float Side(float chance = 0.5f)
+        float Side()
         {
-            return random.NextSingle() < chance ? 1 : -1;
+            return random.NextSingle() < 0.5f ? 1 : -1;
         }
     }
 
