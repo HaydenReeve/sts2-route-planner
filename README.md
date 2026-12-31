@@ -1,7 +1,7 @@
 # Route Planner
 
 <p align="center">
-  <img src="assets/readme/hero.webp" width="100%" alt="The title Route Planner beside the map and its legend. The 2 under Rest and the 1 under Elite are picked, and red pen marks the one route that fits.">
+  <img src="assets/readme/hero.webp" width="100%" alt="The Route Planner title, and a map legend with 1 rest and 1 merchant picked. Red pen draws the route, looping two rooms.">
 </p>
 
 A Slay the Spire 2 mod that shows every route with the rooms you want. It draws your chosen route on the map, and stamps your own pictures there too.
