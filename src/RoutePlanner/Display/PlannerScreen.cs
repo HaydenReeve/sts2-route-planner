@@ -261,7 +261,6 @@ internal sealed class PlannerScreen
         if (ring.Room is not null && !ring.CanShow)
             PutRingAway();
 
-        // The last stroke brings the sidebar up to date.
         if (pen.Tick(delta) && !pen.HasMore)
             Show();
 
@@ -283,7 +282,6 @@ internal sealed class PlannerScreen
             Show();
         }
 
-        // Auto move waits for the pen and the stickers to finish.
         if (AutoMove.IsOn
             && !pen.HasMore
             && !stickers.IsBusy
@@ -460,7 +458,6 @@ internal sealed class PlannerScreen
 
         Redraw missing = pen.Missing(nodes, view.Plan, preview);
         bool isDrawn = missing.Rubout.Count + missing.Missing.Count == 0;
-        // Draw route takes the planning marks off until the picks change. A preview shows its own marks.
         bool isPlanned = !preview && pen.ShowsPlan;
 
         if (isPlanned)
@@ -477,7 +474,6 @@ internal sealed class PlannerScreen
             isPlanned ? view.Lit : missing.Drawn,
             new MapMode(
                 preview,
-                // A plan that is already drawn can still have its marks taken off.
                 !preview && !pen.HasMore && (!isDrawn || (view.Plan is not null && !isPlanned)),
                 nodes.InParty,
                 StepsByFocus,

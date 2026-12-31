@@ -104,14 +104,13 @@ internal sealed class MapNodes
     }
 
     /// <summary>
-    ///     Whether the map is open for the player's presses: nothing covers or moves it, and no pen is
-    ///     out.
+    ///     Whether the map is open for the player's presses: nothing covers it, it has stopped sliding
+    ///     past at the start of an act, and no pen is out.
     /// </summary>
     public static bool IsFree(NMapScreen screen)
     {
         return ActiveScreenContext.Instance.IsCurrent(screen)
             && !screen.IsTraveling
-            // The map slides past at the start of an act.
             && openingOf(screen)?.IsRunning() != true
             && screen.Drawings.GetLocalDrawingMode() == DrawingMode.None;
     }

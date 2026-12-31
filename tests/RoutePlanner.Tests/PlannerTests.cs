@@ -175,7 +175,6 @@ public sealed class PlannerTests
         planner.Toggle(new Ask(RoomKind.Monster, 0));
         planner.OnlyNext(false).ShouldBeNull();
 
-        // Opening the map again changes nothing.
         planner.Move(planner.Map);
         planner.OnlyNext(false).ShouldBeNull();
     }
