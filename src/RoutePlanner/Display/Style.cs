@@ -37,7 +37,6 @@ internal static class Style
     public static readonly Color Danger = new("b3201a");
     public static readonly Color Cream = new("fffaec");
     public static readonly Color EliteHalo = new("c41814");
-    public static readonly Color Pinned = new("185caa");
     public static readonly Color Gold = new("f0b13c");
     private static readonly Color paper = new("d5e8ea");
     private static readonly Color parchment = new("b69a72");

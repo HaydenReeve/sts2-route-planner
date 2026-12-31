@@ -16,7 +16,8 @@ namespace RoutePlanner.Display;
 
 /// <summary>
 ///     The ring that the right stick moves over the rooms the player can't enter yet. The game's own
-///     focus doesn't move with it, and a room in focus loses its frame while the ring shows.
+///     focus doesn't move with it, and a room in focus loses its frame while the ring shows. It goes
+///     round the ring of a kept room, so both can show at once.
 /// </summary>
 internal sealed class StickRing
 {
@@ -130,9 +131,8 @@ internal sealed class StickRing
         if (point is null)
             return;
 
-        // This fits between the room's halo and the ring of a kept room.
         Vector2 centre = MapView.CentreOf(point);
-        float radius = MapView.WidthOf(point) * 0.7f;
+        float radius = MapView.WidthOf(point) * 0.85f;
         layer.DrawArc(centre, radius, 0, Mathf.Tau, 60, Style.Ink, 11, true);
         layer.DrawArc(centre, radius, 0, Mathf.Tau, 60, Style.Gold, 7, true);
 
