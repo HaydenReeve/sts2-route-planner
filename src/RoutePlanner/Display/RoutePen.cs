@@ -25,6 +25,12 @@ internal sealed class RoutePen
 
     private IReadOnlySet<Spot> rooms = new HashSet<Spot>();
 
+    /// <summary>
+    ///     Whether the player had their plan drawn, and has kept to it since. The drawing can still be on
+    ///     its way.
+    /// </summary>
+    public bool ShowsPlan { get; private set; }
+
     public bool IsDown => pen.IsDown;
 
     public bool HasMore => pen.HasMore;
@@ -59,7 +65,7 @@ internal sealed class RoutePen
     /// </param>
     public void Start(MapNodes nodes, Plan? plan, IReadOnlySet<Spot> onTheWay)
     {
-        rooms = onTheWay;
+        (rooms, ShowsPlan) = (onTheWay, plan is not null);
         Redraw redraw = Missing(nodes, plan);
         pen.DrawNow(redraw.Rubout);
         pen.Take(redraw.Missing);
@@ -71,7 +77,10 @@ internal sealed class RoutePen
     /// </summary>
     public void OnMoved(Spot here)
     {
-        pen.Change(stroke => rooms.Contains(here) && stroke.Row >= here.Row, []);
+        if (rooms.Contains(here))
+            pen.Change(stroke => stroke.Row >= here.Row, []);
+        else
+            Stop();
     }
 
     /// <summary>
@@ -87,6 +96,7 @@ internal sealed class RoutePen
     /// <summary>Leaves the rest of the plan undrawn.</summary>
     public void Stop()
     {
+        ShowsPlan = false;
         pen.Take([]);
     }
 

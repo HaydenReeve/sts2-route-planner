@@ -161,7 +161,7 @@ internal sealed class LegendPanel
     /// <param name="planner">What the player has picked.</param>
     /// <param name="view">The routes to count.</param>
     /// <param name="drawn">
-    ///     The lit steps that already have a pen stroke.
+    ///     The lit steps that have no line of their own, because the pen shows them.
     /// </param>
     /// <param name="mode">What the map is doing now.</param>
     public void Show(Planner planner, RouteView view, IReadOnlySet<Step> drawn, MapMode mode)

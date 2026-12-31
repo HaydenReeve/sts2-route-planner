@@ -49,6 +49,8 @@ A controller reaches the numbers, the buttons, and the later rooms.
 
 Once your picks leave two splits or fewer, **Draw route** draws your plan with your map pen. It circles each room you've settled on, and puts a loose loop around each part that is still open.
 
+The lit lines, the rings, and the tags then leave the map, so that only the drawing is on it. Change a pick to bring them back. Pointing at a number shows them for as long as you point.
+
 <img src="assets/readme/draw.webp" width="640" alt="A red drawing on the map. Settled rooms have a circle, and a loop goes round each of two open parts.">
 
 In a party, the button says **Draw for party**. Your friends should see normal pen lines in your colour, without having the mod.

@@ -53,7 +53,6 @@ internal sealed class PlannerScreen
     /// </summary>
     private bool tookSelect;
 
-    private RouteView? view;
     private int visited;
 
     public static bool StepsByFocus => NControllerManager.Instance?.IsUsingDirectionalNavigation == true;
@@ -154,7 +153,7 @@ internal sealed class PlannerScreen
     }
 
     /// <summary>
-    ///     Brings the planner's own line back where a pen stroke is gone.
+    ///     Reads the strokes again, because the plan may no longer be on the map in full.
     /// </summary>
     public void OnDrawingsChanged()
     {
@@ -262,8 +261,9 @@ internal sealed class PlannerScreen
         if (ring.Room is not null && !ring.CanShow)
             PutRingAway();
 
-        if (pen.Tick(delta))
-            ShowDrawing();
+        // The last stroke brings the sidebar up to date.
+        if (pen.Tick(delta) && !pen.HasMore)
+            Show();
 
         // The eraser can cut the route too, and the game doesn't remove a line before the next frame.
         if (stickers.Tick(delta, !pen.HasMore))
@@ -304,8 +304,8 @@ internal sealed class PlannerScreen
         tags.SetVisible(false);
 
         // The dimmed rooms would show in the picture too.
-        if (nodes is not null && planner is not null)
-            lines.Show(nodes, planner, new Planner(planner.Map).Look(), new HashSet<Step>());
+        if (nodes is not null)
+            ShowPlainMap(nodes);
     }
 
     /// <summary>
@@ -444,6 +444,7 @@ internal sealed class PlannerScreen
         if (nodes is null || planner is null || steppedAside || !screen.IsInsideTree())
             return;
 
+        RouteView view;
         bool preview = true;
 
         if (hoveredAsk is
@@ -458,15 +459,25 @@ internal sealed class PlannerScreen
             (view, preview) = (planner.Look(), false);
 
         Redraw missing = pen.Missing(nodes, view.Plan, preview);
-        lines.Show(nodes, planner, view, missing.Drawn);
-        tags.Show(nodes, view, !preview);
+        bool isDrawn = missing.Rubout.Count + missing.Missing.Count == 0;
+        // The planning is over once the plan is drawn. A preview starts it again while it lasts.
+        bool isPlanned = !preview && (pen.ShowsPlan || (view.Plan is not null && isDrawn));
+
+        if (isPlanned)
+            ShowPlainMap(nodes);
+        else
+        {
+            lines.Show(nodes, planner, view, missing.Drawn);
+            tags.Show(nodes, view, !preview);
+        }
+
         legend.Show(
             planner,
             view,
-            missing.Drawn,
+            isPlanned ? view.Lit : missing.Drawn,
             new MapMode(
                 preview,
-                !preview && !pen.HasMore && missing.Rubout.Count + missing.Missing.Count > 0,
+                !preview && !pen.HasMore && !isDrawn,
                 nodes.InParty,
                 StepsByFocus,
                 NControllerManager.Instance?.InputType == InputType.Controller,
@@ -476,15 +487,13 @@ internal sealed class PlannerScreen
     }
 
     /// <summary>
-    ///     Takes the planner's own line away where the pen has just been. The last stroke also brings the
-    ///     sidebar and the tags up to date.
+    ///     Takes every planning mark off the map, and leaves the drawings.
     /// </summary>
-    private void ShowDrawing()
+    private void ShowPlainMap(MapNodes its)
     {
-        if (!pen.HasMore)
-            Show();
-        else if (nodes is not null && planner is not null && view?.Plan is not null && !steppedAside)
-            lines.Show(nodes, planner, view, pen.Missing(nodes, view.Plan, true).Drawn);
+        Planner nothingPicked = new(its.Map);
+        lines.Show(its, nothingPicked, nothingPicked.Look(), new HashSet<Step>());
+        tags.Show(its, nothingPicked.Look(), false);
     }
 
     /// <summary>
