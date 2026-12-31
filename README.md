@@ -61,7 +61,7 @@ The eraser follows only the lines that the mod drew. Where the eraser cuts acros
 
 ## Move on without a click
 
-Press **Auto** in the legend, and the mod enters the next room when the game opens the map and only one line leads on. In a solo run, it also follows your picks through a fork once only one route fits them.
+Press **Auto** in the legend. When only one line leads on, the mod enters the next room as soon as you could click it yourself. In a solo run, it also follows your picks through a fork once only one route fits them.
 
 Auto is off each time the game starts. You still move yourself when:
 
@@ -69,7 +69,7 @@ Auto is off each time the game starts. You still move yourself when:
 - The next step would use free travel.
 - You changed your picks at this fork, or the last move put one of them out of reach.
 
-In a party, Auto casts your normal vote. It never votes at a fork.
+In a party, Auto casts your normal vote for the next room, and pings it once if others still have to vote. It never votes at a fork.
 
 ## Stamp stickers
 
@@ -92,7 +92,7 @@ In a party, your friends should see a sticker as normal pen lines, without havin
 
 The mod is built to work when you are the only player in the party who has it.
 
-Its manifest sets `affects_gameplay` to `false`. The mod sends only pen lines, which you could draw yourself. A sticker goes out as pen lines too, and the picture itself stays on your PC.
+Its manifest sets `affects_gameplay` to `false`. The mod sends only what you could do by hand: pen lines, and the vote and ping from **Auto**. A sticker goes out as pen lines too, and the picture itself stays on your PC.
 
 ## Languages
 

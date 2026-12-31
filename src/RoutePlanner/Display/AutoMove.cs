@@ -1,7 +1,5 @@
 using System;
 
-using Godot;
-
 using HarmonyLib;
 
 using MegaCrit.Sts2.Core.Nodes.Screens;
@@ -24,8 +22,7 @@ internal sealed class AutoMove(NMapScreen screen)
     /// <summary>
     ///     Whether the game opened the map because the room is done, and the mod hasn't clicked since. The
     ///     player can also open the map from the top bar, during a fight or with rewards left to take, and
-    ///     that doesn't count. The mod clicks once, because the game can take a moment to act and a second
-    ///     click could ping the room.
+    ///     that doesn't count. The mod moves the player once for each opening.
     /// </summary>
     private bool isDue;
 
@@ -42,10 +39,21 @@ internal sealed class AutoMove(NMapScreen screen)
         isDue = byGame;
     }
 
+    /// <summary>
+    ///     Clicks the room as soon as the game would let the player click it. In a party, a second click
+    ///     then pings the room for the others. The first click has set the vote by then, on a client too,
+    ///     so the second one can't vote. The game drops the second click when the first one already moves
+    ///     the party.
+    /// </summary>
     /// <param name="next">The only room to go to.</param>
     public void Tick(NMapPoint next)
     {
         if (!isDue || !CanClick(next))
+            return;
+
+        click(next);
+
+        if (!MapNodes.HasVoted(screen))
             return;
 
         isDue = false;
@@ -53,17 +61,16 @@ internal sealed class AutoMove(NMapScreen screen)
     }
 
     /// <summary>
-    ///     Whether clicking this room would move the player now. The mod leaves a room alone after a vote,
-    ///     because a second vote would ping it. With a controller, the game ignores a press on a room that
-    ///     is off the screen.
+    ///     Whether the player could click this room now to move there. In the slide at the start of an
+    ///     act, the room is off the screen at first. After a vote the mod doesn't start another move,
+    ///     because a click would ping the same room or change the vote to another.
     /// </summary>
     private bool CanClick(NMapPoint point)
     {
         return screen.IsTravelEnabled
-            && MapNodes.IsFree(screen)
+            && MapNodes.TakesClicks(screen)
             && point.IsEnabled
-            && (screen.IsNodeOnScreen(point) || !PlannerScreen.StepsByFocus)
-            && Input.GetMouseButtonMask() == 0
+            && screen.IsNodeOnScreen(point)
             && !HasRewardsLeft()
             && !MapNodes.HasVoted(screen);
     }

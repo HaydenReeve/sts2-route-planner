@@ -104,14 +104,22 @@ internal sealed class MapNodes
     }
 
     /// <summary>
-    ///     Whether the map is open for the player's presses. No pen is out, and nothing covers or moves
-    ///     the map, such as its slide at the start of an act.
+    ///     Whether the player can press what is on the map, and the map has finished its slide at the
+    ///     start of an act.
     /// </summary>
     public static bool IsFree(NMapScreen screen)
     {
+        return TakesClicks(screen) && openingOf(screen)?.IsRunning() != true;
+    }
+
+    /// <summary>
+    ///     Whether no screen covers the map, no travel is under way, and no pen is out. The slide at the
+    ///     start of an act doesn't count, because the game takes clicks during it.
+    /// </summary>
+    public static bool TakesClicks(NMapScreen screen)
+    {
         return ActiveScreenContext.Instance.IsCurrent(screen)
             && !screen.IsTraveling
-            && openingOf(screen)?.IsRunning() != true
             && screen.Drawings.GetLocalDrawingMode() == DrawingMode.None;
     }
 

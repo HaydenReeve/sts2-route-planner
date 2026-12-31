@@ -283,8 +283,7 @@ internal sealed class PlannerScreen
         }
 
         if (AutoMove.IsOn
-            && !pen.HasMore
-            && !stickers.IsBusy
+            && !stickers.IsOpen
             && !steppedAside
             && onlyNext is
                 { } next)
