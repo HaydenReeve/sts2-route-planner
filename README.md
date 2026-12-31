@@ -47,29 +47,29 @@ A controller reaches the numbers, the buttons, and the later rooms.
 
 ## Draw the route
 
-Once your picks leave two splits or fewer, **Draw route** draws your plan with your map pen. It circles each room you've settled on, and puts a loose loop around each part that is still open.
+Once your picks leave two splits or fewer, press **Draw** and your map pen draws your plan. It circles each room you've settled on, and puts a loose loop around each part that is still open.
 
 The lit routes, the rings around the rooms you clicked, and the tags then leave the map until you change a pick. Your drawing stays, and pointing at another number still previews its routes.
 
 <img src="assets/readme/draw.webp" width="640" alt="A red drawing on the map. Settled rooms have a circle, and a loop goes round each of two open parts.">
 
-In a party, the button says **Draw for party**. Your friends should see normal pen lines in your colour, without having the mod.
+In a party, your friends should see normal pen lines in your colour, without having the mod.
 
-Change your picks and press the button again. The mod rubs out the old lines ahead of you that no longer fit, then draws the new ones. When more than two splits are left, such as after **Clear**, the button says **Rub out route** and only removes the old lines.
+Change your picks and press the button again. The mod rubs out the old lines ahead of you that no longer fit, then draws the new ones. When more than two splits are left, such as after **Clear**, the button says **Erase** and only removes the old lines.
 
 The eraser follows only the lines that the mod drew. Where the eraser cuts across one of your own marks, the pen redraws that mark at once.
 
 ## Move on without a click
 
-Press **Auto move** in the legend, and the mod enters the next room when the game opens the map and only one line leads on. In a solo run, it also follows your picks through a fork once only one route fits them.
+Press **Auto** in the legend, and the mod enters the next room when the game opens the map and only one line leads on. In a solo run, it also follows your picks through a fork once only one route fits them.
 
-Auto move is off each time the game starts. You still move yourself when:
+Auto is off each time the game starts. You still move yourself when:
 
 - You opened the map from the top bar, or left rewards behind.
 - The next step would use free travel.
 - You changed your picks at this fork, or the last move put one of them out of reach.
 
-In a party, Auto move casts your normal vote. It never votes at a fork.
+In a party, Auto casts your normal vote. It never votes at a fork.
 
 ## Stamp stickers
 
