@@ -41,16 +41,6 @@ public sealed record Phrases
     public required string TooManyRoutes { get; init; }
 
     /// <summary>
-    ///     The button that fits the act on one screen.
-    /// </summary>
-    public required string WholeAct { get; init; }
-
-    /// <summary>
-    ///     The same button once it does, which brings the usual map back.
-    /// </summary>
-    public required string ScrollMap { get; init; }
-
-    /// <summary>
     ///     The button that takes back the last pick.
     /// </summary>
     public required string Undo { get; init; }

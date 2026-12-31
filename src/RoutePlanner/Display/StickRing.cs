@@ -33,8 +33,6 @@ internal sealed class StickRing
         [MegaInput.altRight] = Push.Right,
     };
 
-    private readonly WholeActView act;
-
     /// <summary>
     ///     A <see cref="Node2D"/> for the reason that <see cref="RouteLines"/> gives.
     /// </summary>
@@ -66,9 +64,9 @@ internal sealed class StickRing
     /// <summary>The room that has the game's own focus.</summary>
     public NMapPoint? Focused => screen.GetViewport()?.GuiGetFocusOwner() as NMapPoint;
 
-    public StickRing(NMapScreen screen, WholeActView act)
+    public StickRing(NMapScreen screen)
     {
-        (this.screen, this.act) = (screen, act);
+        this.screen = screen;
         screen.GetNode<Control>("TheMap").AddChild(layer);
         layer.Draw += () => Guard.Run(Draw);
     }
@@ -91,7 +89,7 @@ internal sealed class StickRing
     {
         this.point = point;
         Focused?.GetNode<NSelectionReticle>("%SelectionReticle").OnDeselect();
-        Redraw();
+        layer.QueueRedraw();
     }
 
     /// <summary>
@@ -118,12 +116,6 @@ internal sealed class StickRing
     public void Forget()
     {
         point = null;
-        Redraw();
-    }
-
-    public void Redraw()
-    {
-        layer.Scale = new Vector2(1, 1 / act.Squash);
         layer.QueueRedraw();
     }
 
@@ -139,8 +131,8 @@ internal sealed class StickRing
             return;
 
         // This fits between the room's halo and the ring of a kept room.
-        Vector2 centre = act.CentreOf(point);
-        float radius = act.WidthOf(point) * 0.7f;
+        Vector2 centre = MapView.CentreOf(point);
+        float radius = MapView.WidthOf(point) * 0.7f;
         layer.DrawArc(centre, radius, 0, Mathf.Tau, 60, Style.Ink, 11, true);
         layer.DrawArc(centre, radius, 0, Mathf.Tau, 60, Style.Gold, 7, true);
 

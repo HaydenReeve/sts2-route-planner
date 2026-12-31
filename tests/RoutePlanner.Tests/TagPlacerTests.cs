@@ -24,15 +24,13 @@ public sealed class TagPlacerTests(ITestOutputHelper output)
     /// <summary>
     ///     The game's own numbers, from <c>NMapScreen.LayOutPoints</c>.
     /// </summary>
-    private const float COLUMN = 150, TAG_WIDTH = 118, TAG_HEIGHT = 36;
+    private const float COLUMN = 150, ROOM = 96, TAG_WIDTH = 118, TAG_HEIGHT = 36;
 
     [Theory]
-    [InlineData("the normal map", 1f, 96f, 1920f)]
-    [InlineData("the whole act", 0.39f, 50f, 1920f)]
-    [InlineData("the normal map at 16:10", 1f, 96f, 1728f)]
-    [InlineData("the whole act at 16:10", 0.39f, 50f, 1728f)]
-    [InlineData("the normal map at 4:3", 1f, 96f, 1680f)]
-    public void KeepsTagsOffRoomsLitLinesAndTheLegend(string name, float squash, float room, float screen)
+    [InlineData("16:9", 1920f)]
+    [InlineData("16:10", 1728f)]
+    [InlineData("4:3", 1680f)]
+    public void KeepsTagsOffRoomsLitLinesAndTheLegend(string name, float screen)
     {
         using JsonDocument page = PageTests.OpenRecording();
         // The legend's paper covers the map from here.
@@ -44,7 +42,7 @@ public sealed class TagPlacerTests(ITestOutputHelper output)
         foreach (JsonElement map in page.RootElement.EnumerateArray())
         {
             Planner planner = new(PageTests.Read(map.GetProperty("nodes")));
-            Dictionary<Spot, Vector2> places = LayOut(map, squash, screen / 2, jitter);
+            Dictionary<Spot, Vector2> places = LayOut(map, screen / 2, jitter);
 
             foreach (JsonElement step in map.GetProperty("steps").EnumerateArray())
             {
@@ -54,7 +52,7 @@ public sealed class TagPlacerTests(ITestOutputHelper output)
                 TagPlacer placer = TagPlacer.For(screen);
 
                 foreach ((Spot spot, Vector2 place) in places)
-                    placer.AvoidRoom(place, room * (view.LitRooms.Contains(spot) ? 0.9f : 0.75f));
+                    placer.AvoidRoom(place, ROOM * (view.LitRooms.Contains(spot) ? 0.9f : 0.75f));
 
                 foreach (Step line in planner.Map.Steps)
                     placer.AvoidLine(places[line.From], places[line.To], view.Lit.Contains(line));
@@ -78,7 +76,7 @@ public sealed class TagPlacerTests(ITestOutputHelper output)
                     tags++;
                     underLegend += tag.X + tag.Width > paper ? 1 : 0;
                     far += DistanceToLine(tag, places[exit.From], places[exit.To]) > 60 ? 1 : 0;
-                    onRooms += places.Values.Any(place => tag.Shared(Box.Around(place, room * 0.65f, room * 0.65f)) > 0)
+                    onRooms += places.Values.Any(place => tag.Shared(Box.Around(place, ROOM * 0.65f, ROOM * 0.65f)) > 0)
                         ? 1
                         : 0;
                     onLines += view.Lit.Any(line => Crosses(tag, places[line.From], places[line.To])) ? 1 : 0;
@@ -99,7 +97,7 @@ public sealed class TagPlacerTests(ITestOutputHelper output)
         (far / (double)tags).ShouldBeLessThan(0.05);
     }
 
-    private static Dictionary<Spot, Vector2> LayOut(JsonElement map, float squash, float middle, Random jitter)
+    private static Dictionary<Spot, Vector2> LayOut(JsonElement map, float middle, Random jitter)
     {
         int rows = map.GetProperty("rows").GetInt32();
         float row = ((2325f - (56 * rows)) / (rows - 1)) + 56;
@@ -118,7 +116,7 @@ public sealed class TagPlacerTests(ITestOutputHelper output)
                     (1252 - (spot.Row * row)) + (shake * jitter.Next(-25, 26))
                 ),
             };
-            places[spot] = place with { Y = place.Y * squash };
+            places[spot] = place;
         }
 
         return places;

@@ -14,7 +14,6 @@ namespace RoutePlanner.Display;
 /// </summary>
 internal sealed class RoutePen
 {
-    private readonly WholeActView act;
     private readonly NMapDrawings drawings;
 
     /// <summary>
@@ -30,9 +29,9 @@ internal sealed class RoutePen
 
     public bool HasMore => pen.HasMore;
 
-    public RoutePen(NMapScreen screen, WholeActView act)
+    public RoutePen(NMapScreen screen)
     {
-        (drawings, this.act) = (screen.Drawings, act);
+        drawings = screen.Drawings;
         pen = new MapPen(drawings, Remember);
     }
 
@@ -109,8 +108,8 @@ internal sealed class RoutePen
     private Ring RingOf(MapNodes nodes, Spot room)
     {
         NMapPoint point = nodes.Points[room];
-        Vector2 middle = (WholeActView.PlaceOf(point) - drawings.Position).ToLayout();
-        float width = act.FullWidthOf(point);
+        Vector2 middle = (MapView.CentreOf(point) - drawings.Position).ToLayout();
+        float width = MapView.WidthOf(point);
         return point switch
         {
             NNormalMapPoint => new Ring(middle, width * 0.53f, width * 0.48f),

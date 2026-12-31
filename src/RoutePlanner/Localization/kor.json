@@ -3,8 +3,6 @@
   "RoutesFit": "맞는 경로: {0}/{1}",
   "Preview": "미리 보기: {0}/{1}",
   "TooManyRoutes": "경로가 너무 많아 셀 수 없음",
-  "WholeAct": "막 전체",
-  "ScrollMap": "스크롤",
   "Undo": "되돌리기",
   "Clear": "초기화",
   "DrawRoute": "경로 그리기",

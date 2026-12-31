@@ -16,9 +16,6 @@ namespace RoutePlanner.Display;
 ///     What the map is doing while the sidebar shows its numbers.
 /// </summary>
 /// <param name="Preview">Whether the routes are only hovered.</param>
-/// <param name="WholeAct">
-///     Whether the player asked for the whole act.
-/// </param>
 /// <param name="CanDraw">
 ///     Whether the pen has something to draw, and isn't already drawing.
 /// </param>
@@ -35,7 +32,7 @@ namespace RoutePlanner.Display;
 ///     The room inside the right stick's ring, or nothing while the ring is away.
 /// </param>
 internal readonly record struct MapMode
-    (bool Preview, bool WholeAct, bool CanDraw, bool InParty, bool ByFocus, bool HasStick, Spot? Ring);
+    (bool Preview, bool CanDraw, bool InParty, bool ByFocus, bool HasStick, Spot? Ring);
 
 /// <summary>
 ///     Adds the numbers to the game's own legend. Its rows keep their names, tooltips, and
@@ -98,19 +95,10 @@ internal sealed class LegendPanel
     private readonly TextureRect sidebar;
     private readonly Label status;
     private readonly Button undo;
-    private readonly Button wholeAct;
 
     private RoomMap? numbered;
 
-    public LegendPanel(
-        NMapScreen screen,
-        Action<Ask> pick,
-        Action<Ask?> hover,
-        Action undo,
-        Action clear,
-        Action wholeAct,
-        Action draw
-    )
+    public LegendPanel(NMapScreen screen, Action<Ask> pick, Action<Ask?> hover, Action undo, Action clear, Action draw)
     {
         (this.pick, this.hover) = (pick, hover);
 
@@ -139,14 +127,8 @@ internal sealed class LegendPanel
 
             status = Add(legend, Style.Text("", NUMBER_SIZE, Style.Blue, new Rect2(LEFT - 12, 91, WIDTH + 24, 30)));
             status.HorizontalAlignment = HorizontalAlignment.Center;
-            Button[] picking = AddButtons(
-                legend,
-                578,
-                (112, wholeAct, [phrases.WholeAct, phrases.ScrollMap]),
-                (71, undo, [phrases.Undo]),
-                (71, clear, [phrases.Clear])
-            );
-            (this.wholeAct, this.undo, this.clear) = (picking[0], picking[1], picking[2]);
+            Button[] picking = AddButtons(legend, 578, (131, undo, [phrases.Undo]), (131, clear, [phrases.Clear]));
+            (this.undo, this.clear) = (picking[0], picking[1]);
             this.draw = AddButtons(
                 legend,
                 614,
@@ -198,7 +180,6 @@ internal sealed class LegendPanel
             planner.Picks.Any ? string.Format(phrases.RoutesFit, view.Fitting.Count, all) :
             Phrases.Count(phrases.RoutesAhead, all);
         status.AddThemeFontSizeOverride("font_size", Style.SizeFor(status.Text, NUMBER_SIZE, WIDTH + 24));
-        wholeAct.Text = mode.WholeAct ? phrases.ScrollMap : phrases.WholeAct;
         // Without a plan, the pen can only have an older one to rub out.
         draw.Text = mode.CanDraw && view.Plan is null ? phrases.RubOutRoute :
             mode.InParty ? phrases.DrawForParty : phrases.DrawRoute;
@@ -363,7 +344,7 @@ internal sealed class LegendPanel
                     ? [names[i], .. numbers[kind].Values]
                     : new[] { names[i] }
             )
-            .Append([wholeAct, undo, clear])
+            .Append([undo, clear])
             .Append([draw])
             .ToList();
 

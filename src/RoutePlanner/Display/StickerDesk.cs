@@ -68,12 +68,12 @@ internal sealed class StickerDesk
 
     private bool IsOpen => tray.IsOpen || placer.IsOn;
 
-    public StickerDesk(NMapScreen screen, WholeActView act)
+    public StickerDesk(NMapScreen screen)
     {
         this.screen = screen;
         goBack = () => wentBack = true;
         pen = new MapPen(screen.Drawings);
-        placer = new StickerPlacer(screen, act, Put);
+        placer = new StickerPlacer(screen, Put);
         tray = new StickerTray(screen, Toggle, Pick, Discard, () => _ = Paste(), RubOutLast);
     }
 

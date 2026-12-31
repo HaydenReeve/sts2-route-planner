@@ -25,7 +25,6 @@ internal sealed class PlannerScreen
     /// </summary>
     public const float DRAG_DISTANCE = 20f;
 
-    private readonly WholeActView act;
     private readonly LegendPanel legend;
     private readonly RouteLines lines;
     private readonly RoutePen pen;
@@ -41,7 +40,6 @@ internal sealed class PlannerScreen
     private int drawingsWait;
 
     private Ask? hoveredAsk;
-    private Spot? hoveredRoom;
 
     private MapNodes? nodes;
     private Planner? planner;
@@ -56,20 +54,6 @@ internal sealed class PlannerScreen
     private RouteView? view;
     private int visited;
 
-    /// <summary>
-    ///     Only the player's own press of the button changes this.
-    /// </summary>
-    private bool wantsWholeAct;
-
-    public bool ShowsWholeAct => act.Shown;
-
-    public Transform2D Parchment => act.Parchment;
-
-    /// <summary>
-    ///     Whether the planner is drawing now, and already gives the right places.
-    /// </summary>
-    public bool HoldsPen => pen.IsDown || stickers.IsDrawing;
-
     public static bool StepsByFocus => NControllerManager.Instance?.IsUsingDirectionalNavigation == true;
 
     private bool IsDrawing => screen.Drawings.GetLocalDrawingMode() != DrawingMode.None;
@@ -78,25 +62,19 @@ internal sealed class PlannerScreen
     {
         this.screen = screen;
         share = screen.GetNode<NMapShareButton>("%ShareButton");
-        act = new WholeActView(screen);
         legend = new LegendPanel(
             screen,
             ask => Change(() => planner!.Toggle(ask)),
             Hover,
             () => Change(() => planner!.Undo()),
             () => Change(() => planner!.Clear()),
-            () =>
-            {
-                wantsWholeAct = !wantsWholeAct;
-                Show();
-            },
             DrawRoute
         );
-        pen = new RoutePen(screen, act);
-        lines = new RouteLines(screen, act);
-        tags = new Tags(screen, act, Take);
-        stickers = new StickerDesk(screen, act);
-        ring = new StickRing(screen, act);
+        pen = new RoutePen(screen);
+        lines = new RouteLines(screen);
+        tags = new Tags(screen, Take);
+        stickers = new StickerDesk(screen);
+        ring = new StickRing(screen);
     }
 
     /// <summary>
@@ -112,7 +90,6 @@ internal sealed class PlannerScreen
         pen.Forget();
         stickers.Forget();
         stickers.Close();
-        act.Forget();
         lines.Forget();
         ring.Forget();
     }
@@ -125,23 +102,18 @@ internal sealed class PlannerScreen
         if (its != screen)
             return;
 
-        (planner, wantsWholeAct, hoveredAsk, hoveredRoom) = (null, false, null, null);
+        (planner, hoveredAsk) = (null, null);
         Refresh();
 
         if (nodes is null)
             return;
 
-        act.Take(nodes.Points.Values);
         stickers.OnMapSet(nodes);
 
         foreach ((Spot spot, NMapPoint point) in nodes.Points)
         {
-            if (point is not NNormalMapPoint)
-                continue;
-
-            point.GuiInput += input => Guard.Run(() => OnRoomInput(spot, point, input));
-            point.Focused += _ => Guard.Run(() => Hover(spot));
-            point.Unfocused += _ => Guard.Run(() => Hover((Spot?)null));
+            if (point is NNormalMapPoint)
+                point.GuiInput += input => Guard.Run(() => OnRoomInput(spot, point, input));
         }
     }
 
@@ -150,11 +122,8 @@ internal sealed class PlannerScreen
     /// </summary>
     public void OnOpened(NMapScreen its)
     {
-        if (its != screen)
-            return;
-
-        act.HoldScroll();
-        Refresh();
+        if (its == screen)
+            Refresh();
     }
 
     /// <summary>
@@ -167,20 +136,11 @@ internal sealed class PlannerScreen
     }
 
     /// <summary>
-    ///     Shrinks the start room again after it sets its own size.
-    /// </summary>
-    public void OnStartRoomSized(NAncientMapPoint point)
-    {
-        if (act.Shown)
-            act.Resize(point);
-    }
-
-    /// <summary>
     ///     Brings the planner's own line back where a pen stroke is gone.
     /// </summary>
     public void OnDrawingsChanged()
     {
-        if (!HoldsPen)
+        if (!pen.IsDown && !stickers.IsDrawing)
             drawingsWait = 2;
     }
 
@@ -304,13 +264,6 @@ internal sealed class PlannerScreen
             tags.SetVisible(true);
             Show();
         }
-
-        if (!act.Tick(delta, wantsWholeAct && !steppedAside && !MapNodes.IsOpening(screen)))
-            return;
-
-        lines.Redraw();
-        ring.Redraw();
-        tags.Show(nodes, view!, true);
     }
 
     /// <summary>
@@ -320,7 +273,6 @@ internal sealed class PlannerScreen
     {
         steppedAside = true;
         stickers.Close();
-        act.Leave();
         lines.SetVisible(false);
         tags.SetVisible(false);
 
@@ -340,7 +292,6 @@ internal sealed class PlannerScreen
         // A sticker covers the map and blocks the back button. Take it away first.
         stickers.Remove();
         _ = LeaveLegend();
-        act.Leave();
         lines.Remove();
         ring.Remove();
         tags.Remove();
@@ -381,7 +332,7 @@ internal sealed class PlannerScreen
         if (planner.Picks != before)
             pen.Stop();
 
-        (hoveredAsk, hoveredRoom) = (null, null);
+        hoveredAsk = null;
         Show();
     }
 
@@ -416,21 +367,6 @@ internal sealed class PlannerScreen
         Show();
     }
 
-    private void Hover(Spot? room)
-    {
-        // A controller always has a room in focus, and a hover on the scrolling map would light it on every drag.
-        if (room is
-                { } spot
-            && (!act.Shown || IsDrawing || planner?.Map.IsAhead(spot) != true || StepsByFocus))
-            room = null;
-
-        if (hoveredRoom == room)
-            return;
-
-        hoveredRoom = room;
-        Show();
-    }
-
     /// <summary>
     ///     Moves the ring to the next room in one direction. Down from the lowest later room puts the ring
     ///     away, and focuses the room below if the player can enter it.
@@ -454,7 +390,7 @@ internal sealed class PlannerScreen
         if (point is NNormalMapPoint && !point.IsEnabled && planner.Map.IsAhead(room))
         {
             ring.Show(point);
-            act.ScrollTo(room.Row);
+            MapView.ScrollTo(screen, room.Row);
             Show();
         }
         else if (ring.Room is not null && push == Push.Down)
@@ -462,7 +398,7 @@ internal sealed class PlannerScreen
             if (point.IsEnabled)
                 point.TryGrabFocus();
 
-            act.ScrollTo(room.Row);
+            MapView.ScrollTo(screen, room.Row);
             PutRingAway();
         }
     }
@@ -485,8 +421,8 @@ internal sealed class PlannerScreen
                 { } ask
             && planner.Picks.CountOf(ask.Kind) != ask.Count)
             view = planner.LookAt(ask);
-        else if ((ring.Room ?? hoveredRoom) is
-                 { } room
+        else if (ring.Room is
+                     { } room
                  && !planner.Picks.Pins.Contains(new Pin(room)))
             view = planner.LookAt(room);
         else
@@ -501,7 +437,6 @@ internal sealed class PlannerScreen
             missing.Drawn,
             new MapMode(
                 preview,
-                wantsWholeAct,
                 !preview && !pen.HasMore && missing.Rubout.Count + missing.Missing.Count > 0,
                 nodes.InParty,
                 StepsByFocus,

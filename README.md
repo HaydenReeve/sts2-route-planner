@@ -20,7 +20,7 @@ Each room type except Treasure has a row of numbers under it in the legend, and 
 
 | You do | The map shows |
 | --- | --- |
-| Point at a number, or with the mouse at a later room in **Whole act** | A preview of the routes that have it |
+| Point at a number | A preview of the routes that have it |
 | Click a number | Only the routes with exactly that many of that room |
 | Click a later room | Only the routes through that room |
 | Click a tag on a side path | The routes that leave there, with the rest sites and elites on the tag |
@@ -31,10 +31,6 @@ The line under **Legend** counts the routes, such as "12 of 95 routes fit". A gr
 Tags appear once you pick something. Each one marks a side path with fewer elites.
 
 Until you pick a number of elites, elite rooms on the lit routes glow red. Red lines lead to the ones that you can't avoid, and **Last way off** marks the last side path before them.
-
-**Whole act** fits the act on one screen. **Scroll map** brings the usual map back.
-
-![The whole act on one screen, with the 12 routes that fit lit from the first room to the boss.](assets/readme/whole-act.webp)
 
 ## Use a controller
 
@@ -103,7 +99,6 @@ The planner works from the map alone, so it can't know what happens inside a roo
 - A pen line can go missing on a friend's screen, or an old one can stay there, when the connection drops a message. Rubbing out a long route or a detailed sticker sends many messages at once.
 - If you erase part of a sticker or a drawn route by hand, a short piece can stay when the mod rubs out the rest. The game's own eraser removes it.
 - The mod forgets which lines it drew when you restart the game or reload the run, so it can't rub them out. That includes stickers. The game's own button for clearing drawings still removes them.
-- With a controller in **Whole act**, friends see your cursor slightly out of place.
 - After an error, the planner switches itself off until you restart the game. The game's own map keeps working.
 
 ## Install

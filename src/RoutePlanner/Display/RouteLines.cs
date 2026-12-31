@@ -3,7 +3,6 @@ using System.Linq;
 
 using Godot;
 
-using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 
 using RoutePlanner.Layout;
@@ -18,8 +17,6 @@ internal sealed class RouteLines
 {
     private const float DIMMED_ROOM = 0.36f;
 
-    private readonly WholeActView act;
-
     /// <summary>
     ///     A <see cref="Control"/> stops drawing once its own box leaves the screen, whatever it draws
     ///     outside that box. The map scrolls, so this is a <see cref="Node2D"/>.
@@ -33,9 +30,8 @@ internal sealed class RouteLines
     private Planner? planner;
     private RouteView? view;
 
-    public RouteLines(NMapScreen screen, WholeActView act)
+    public RouteLines(NMapScreen screen)
     {
-        this.act = act;
         paths = screen.GetNode<Control>("TheMap/Paths");
         Control map = screen.GetNode<Control>("TheMap");
         map.AddChild(layer);
@@ -63,12 +59,6 @@ internal sealed class RouteLines
             point.Modulate = new Color(Colors.White, dim ? DIMMED_ROOM : 1f);
         }
 
-        Redraw();
-    }
-
-    public void Redraw()
-    {
-        layer.Scale = new Vector2(1, 1 / act.Squash);
         layer.QueueRedraw();
     }
 
@@ -99,20 +89,6 @@ internal sealed class RouteLines
         if (nodes is null || planner is null || view is null)
             return;
 
-        ActModel colours = nodes.Act;
-        HashSet<Step> walked = nodes.Visited.Zip(nodes.Visited.Skip(1), (from, to) => new Step(from, to)).ToHashSet();
-
-        if (act.Shown)
-        {
-            Color plain = new(colours.MapUntraveledColor, view.Lit.Count > 0 ? 0.3f : 0.85f);
-
-            foreach (Step step in nodes.Map.Steps.Where(step => !walked.Contains(step) && !view.Lit.Contains(step)))
-                Line(step, plain, 5, 8);
-
-            foreach (Step step in walked)
-                Line(step, colours.MapTraveledColor, 8);
-        }
-
         foreach (Step step in view.Lit.Except(drawn))
             Line(step, Style.Cream, 15);
 
@@ -131,7 +107,18 @@ internal sealed class RouteLines
         foreach (Pin pin in planner.Picks.Pins.Where(pin => pin.From is null))
         {
             if (nodes.Points.TryGetValue(pin.Room, out NMapPoint? point))
-                layer.DrawArc(act.CentreOf(point), act.WidthOf(point) * 0.82f, 0, Mathf.Tau, 40, Style.Pinned, 6, true);
+            {
+                layer.DrawArc(
+                    MapView.CentreOf(point),
+                    MapView.WidthOf(point) * 0.82f,
+                    0,
+                    Mathf.Tau,
+                    40,
+                    Style.Pinned,
+                    6,
+                    true
+                );
+            }
         }
     }
 
@@ -142,10 +129,10 @@ internal sealed class RouteLines
             return;
 
         RoomLine line = RoomLine.Between(
-            act.CentreOf(from).ToLayout(),
-            act.CentreOf(to).ToLayout(),
-            act.WidthOf(from) * 0.5f,
-            act.WidthOf(to) * 0.5f
+            MapView.CentreOf(from).ToLayout(),
+            MapView.CentreOf(to).ToLayout(),
+            MapView.WidthOf(from) * 0.5f,
+            MapView.WidthOf(to) * 0.5f
         );
         (Vector2 start, Vector2 end) = (line.Start.ToGodot(), line.End.ToGodot());
 
@@ -168,10 +155,10 @@ internal sealed class RouteLines
             return;
 
         // The game swells the rooms you can step to next.
-        float width = act.WidthOf(point) * (point.IsEnabled ? 1.55f : 1.22f);
+        float width = MapView.WidthOf(point) * (point.IsEnabled ? 1.55f : 1.22f);
         bool warn = view!.WarnsOfElites && planner!.Map.KindOf(spot) == RoomKind.Elite;
         Color color = warn ? Style.EliteHalo : Style.Cream;
-        layer.DrawSetTransform(act.CentreOf(point), point.GetNode<Control>("%IconContainer").Rotation);
+        layer.DrawSetTransform(MapView.CentreOf(point), point.GetNode<Control>("%IconContainer").Rotation);
         layer.DrawTextureRect(outline, new Rect2(-width / 2, -width / 2, width, width), false, color);
         layer.DrawSetTransform(Vector2.Zero);
     }

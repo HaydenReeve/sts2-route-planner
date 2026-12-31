@@ -8,7 +8,6 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Map;
-using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
 using MegaCrit.Sts2.Core.Runs;
@@ -38,8 +37,6 @@ internal sealed class MapNodes
 
     public IReadOnlyList<Spot> Visited { get; }
 
-    public ActModel Act { get; }
-
     public RoomMap Map { get; }
 
     /// <summary>Whether anyone else plays this run.</summary>
@@ -52,7 +49,6 @@ internal sealed class MapNodes
     {
         Points = points.ToDictionary(point => At(point.Key), point => point.Value);
         Visited = run.VisitedMapCoords.Select(At).ToList();
-        Act = run.Act;
         InParty = run.Players.Count > 1;
         PenColor = LocalContext.GetMe(run)?.Character.MapDrawingColor ?? Style.Danger;
 
