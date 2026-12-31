@@ -49,7 +49,7 @@ A controller reaches the numbers, the buttons, and the later rooms.
 
 Once your picks leave two splits or fewer, **Draw route** draws your plan with your map pen. It circles each room you've settled on, and puts a loose loop around each part that is still open.
 
-The lit lines, the rings, and the tags then leave the map, so that only the drawing is on it. Change a pick to bring them back. Pointing at a number shows them for as long as you point.
+The lit routes, the rings around the rooms you clicked, and the tags then leave the map, and the drawings stay. Change a pick to bring the planning marks back. Pointing at another number still previews its routes.
 
 <img src="assets/readme/draw.webp" width="640" alt="A red drawing on the map. Settled rooms have a circle, and a loop goes round each of two open parts.">
 
@@ -61,16 +61,15 @@ The eraser follows only the lines that the mod drew. Where the eraser cuts acros
 
 ## Move on without a click
 
-Press **Auto move** in the legend, and the mod enters the next room for you when only one line leads on. It moves as soon as the game opens the map after a room. In a solo run, it also follows your picks through a fork once they leave one route.
+Press **Auto move** in the legend, and the mod enters the next room for you when only one line leads on. It moves as soon as the game opens the map after a room. In a solo run, it also follows your picks through a fork once only one route fits them.
 
-It's off each time the game starts. You still move yourself when:
+Auto move is off each time the game starts. You still move yourself when:
 
 - You opened the map from the top bar, or left rewards behind.
-- You changed your picks at this fork.
-- The last move broke your plan.
 - The next step would use free travel.
+- You changed your picks at this fork, or the last move put one of them out of reach.
 
-In a party, it casts your normal vote. It never votes at a fork.
+In a party, Auto move casts your normal vote. It never votes at a fork.
 
 ## Stamp stickers
 

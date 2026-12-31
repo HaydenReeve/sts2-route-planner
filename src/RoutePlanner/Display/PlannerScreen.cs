@@ -283,7 +283,7 @@ internal sealed class PlannerScreen
             Show();
         }
 
-        // The route's drawing ends before the player leaves for the next room.
+        // Auto move waits for the pen and the stickers to finish.
         if (AutoMove.IsOn
             && !pen.HasMore
             && !stickers.IsBusy
@@ -460,8 +460,8 @@ internal sealed class PlannerScreen
 
         Redraw missing = pen.Missing(nodes, view.Plan, preview);
         bool isDrawn = missing.Rubout.Count + missing.Missing.Count == 0;
-        // The planning is over once the plan is drawn. A preview starts it again while it lasts.
-        bool isPlanned = !preview && (pen.ShowsPlan || (view.Plan is not null && isDrawn));
+        // Draw route takes the planning marks off until the picks change. A preview shows its own marks.
+        bool isPlanned = !preview && pen.ShowsPlan;
 
         if (isPlanned)
             ShowPlainMap(nodes);
@@ -477,7 +477,8 @@ internal sealed class PlannerScreen
             isPlanned ? view.Lit : missing.Drawn,
             new MapMode(
                 preview,
-                !preview && !pen.HasMore && !isDrawn,
+                // A plan that is already drawn can still have its marks taken off.
+                !preview && !pen.HasMore && (!isDrawn || (view.Plan is not null && !isPlanned)),
                 nodes.InParty,
                 StepsByFocus,
                 NControllerManager.Instance?.InputType == InputType.Controller,

@@ -22,9 +22,10 @@ internal sealed class AutoMove(NMapScreen screen)
         = AccessTools.MethodDelegate<Action<NMapPoint>>(AccessTools.Method(typeof(NMapPoint), "OnRelease"));
 
     /// <summary>
-    ///     Whether the game opened the map because the room is done, and nothing has been clicked since.
-    ///     The player can also open it from the top bar, during a fight or with rewards left to take. The
-    ///     game can take a moment to act on a click, and a second one could ping the room.
+    ///     Whether the game opened the map because the room is done, and the mod hasn't clicked since. The
+    ///     player can also open the map from the top bar, during a fight or with rewards left to take, and
+    ///     that doesn't count. The mod clicks once, because the game can take a moment to act and a second
+    ///     click could ping the room.
     /// </summary>
     private bool isDue;
 
@@ -52,9 +53,9 @@ internal sealed class AutoMove(NMapScreen screen)
     }
 
     /// <summary>
-    ///     Whether a click on this room would move the player, and nobody needs them elsewhere. A second
-    ///     vote for a room would ping it, so a vote also ends this. With a controller, the game ignores a
-    ///     press on a room that is off the screen.
+    ///     Whether clicking this room would move the player now. A second vote would ping the room, so the
+    ///     mod leaves it alone after a vote. With a controller, the game ignores a press on a room that is
+    ///     off the screen.
     /// </summary>
     private bool CanClick(NMapPoint point)
     {

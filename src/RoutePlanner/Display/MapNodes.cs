@@ -104,14 +104,6 @@ internal sealed class MapNodes
     }
 
     /// <summary>
-    ///     Whether the map is still sliding past at the start of an act.
-    /// </summary>
-    public static bool IsOpening(NMapScreen screen)
-    {
-        return openingOf(screen)?.IsRunning() ?? false;
-    }
-
-    /// <summary>
     ///     Whether the map is open for the player's presses: nothing covers or moves it, and no pen is
     ///     out.
     /// </summary>
@@ -119,7 +111,8 @@ internal sealed class MapNodes
     {
         return ActiveScreenContext.Instance.IsCurrent(screen)
             && !screen.IsTraveling
-            && !IsOpening(screen)
+            // The map slides past at the start of an act.
+            && openingOf(screen)?.IsRunning() != true
             && screen.Drawings.GetLocalDrawingMode() == DrawingMode.None;
     }
 

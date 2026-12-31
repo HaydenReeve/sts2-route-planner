@@ -47,7 +47,7 @@ public sealed class Planner(RoomMap map)
 
         return next is
                 { } spot
-            && Map.HasLine(new Step(Map.Here, spot))
+            && Map.Steps.Contains(new Step(Map.Here, spot))
                 ? spot
                 : null;
     }

@@ -65,7 +65,6 @@ public sealed class FocusOrderTests
         Order.Up(REST, 0).ShouldBe((LAST, 1));
     }
 
-    /// <summary>A row can have nothing to press.</summary>
     [Fact]
     public void PassesOverARowWithNothingToPress()
     {
