@@ -14,9 +14,10 @@ namespace RoutePlanner.Tests;
 public sealed class PhrasesTests
 {
     /// <summary>
-    ///     These can be the same as in English: a unit, and two numbers with a dash.
+    ///     These can be the same as in English: a unit, two numbers with a dash, and a word that many
+    ///     languages share.
     /// </summary>
-    private static readonly string[] shared = [nameof(Phrases.Seconds), nameof(Phrases.Range)];
+    private static readonly string[] shared = [nameof(Phrases.Seconds), nameof(Phrases.Range), nameof(Phrases.Auto)];
 
     /// <summary>
     ///     The languages a player can choose in the game, as of v0.115.0. The game also has Arabic, and

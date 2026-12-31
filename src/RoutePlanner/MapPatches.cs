@@ -3,15 +3,12 @@
 // ReSharper disable InconsistentNaming
 
 using System;
-using System.Collections.Generic;
-using System.Reflection;
 
 using Godot;
 
 using HarmonyLib;
 
 using MegaCrit.Sts2.Core.Logging;
-using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.Reaction;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
@@ -95,6 +92,12 @@ internal static class SetMapPatch
 [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen.Open))]
 internal static class MapOpenPatch
 {
+    public static void Prefix(NMapScreen __instance, bool isOpenedFromTopBar)
+    {
+        if (!__instance.IsOpen)
+            Guard.Run(() => Guard.Planner?.BeforeOpen(__instance, !isOpenedFromTopBar));
+    }
+
     public static void Postfix(NMapScreen __instance)
     {
         Guard.Run(() => Guard.Planner?.OnOpened(__instance));
@@ -192,50 +195,6 @@ internal static class LegendHotkeyPatch
     }
 }
 
-/// <summary>
-///     The game moves the map to its scroll position each frame, so it waits while the whole act
-///     shows.
-/// </summary>
-[HarmonyPatch(typeof(NMapScreen), "UpdateScrollPosition")]
-internal static class MapScrollPatch
-{
-    public static bool Prefix()
-    {
-        if (Guard.Planner is not
-            {
-                ShowsWholeAct: true,
-            })
-            return true;
-
-        // The game does this here too, so other players' cursors stay on the map.
-        NGame.Instance?.RemoteCursorContainer.ForceUpdateAllCursors();
-        return false;
-    }
-}
-
-/// <summary>
-///     Every pen starts and moves its line through these two, and the game then sends the same place
-///     to the other players. In the whole-act view that place is wrong until it is corrected here.
-/// </summary>
-[HarmonyPatch]
-internal static class PenPatch
-{
-    public static IEnumerable<MethodBase> TargetMethods()
-    {
-        yield return AccessTools.Method(typeof(NMapDrawings), nameof(NMapDrawings.BeginLineLocal));
-        yield return AccessTools.Method(typeof(NMapDrawings), nameof(NMapDrawings.UpdateCurrentLinePositionLocal));
-    }
-
-    public static void Prefix(NMapDrawings __instance, ref Vector2 position)
-    {
-        if (Guard.Planner is
-            {
-                ShowsWholeAct: true, HoldsPen: false,
-            })
-            position = WholeActView.CorrectPlace(__instance.GetGlobalTransform(), position);
-    }
-}
-
 /// <summary>Tells the planner when a stroke ends.</summary>
 [HarmonyPatch(typeof(NMapDrawings), nameof(NMapDrawings.StopLineLocal))]
 internal static class StrokePatch
@@ -255,36 +214,6 @@ internal static class ClearPatch
     public static void Postfix()
     {
         Guard.Run(() => Guard.Planner?.OnDrawingsCleared());
-    }
-}
-
-/// <summary>
-///     The game sends the player's cursor to the others as a place on the map, which needs the same
-///     correction.
-/// </summary>
-[HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen.GetNetPositionFromScreenPosition))]
-internal static class CursorPatch
-{
-    public static void Prefix(ref Vector2 screenPosition)
-    {
-        if (Guard.Planner is
-            {
-                ShowsWholeAct: true,
-            } planner)
-            screenPosition = WholeActView.PrepareForGame(planner.Parchment, screenPosition);
-    }
-}
-
-/// <summary>
-///     The start room sets its own size each frame while it is the next step, after the map screen's
-///     turn.
-/// </summary>
-[HarmonyPatch(typeof(NAncientMapPoint), nameof(NAncientMapPoint._Process))]
-internal static class StartRoomPatch
-{
-    public static void Postfix(NAncientMapPoint __instance)
-    {
-        Guard.Run(() => Guard.Planner?.OnStartRoomSized(__instance));
     }
 }
 

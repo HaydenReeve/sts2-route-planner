@@ -12,6 +12,12 @@ public sealed class Planner(RoomMap map)
 {
     private readonly Stack<Picks> undo = [];
 
+    /// <summary>
+    ///     Whether the plan leaves the next step to the player: they changed it in this room, or the last
+    ///     move left a kept room out of reach.
+    /// </summary>
+    private bool isUnsettled;
+
     public RoomMap Map { get; private set; } = map;
 
     public Picks Picks { get; private set; } = Picks.None;
@@ -22,6 +28,29 @@ public sealed class Planner(RoomMap map)
     public IReadOnlyList<Ask> Dropped { get; private set; } = [];
 
     public bool CanUndo => undo.Count > 0;
+
+    /// <summary>
+    ///     The room to step to when there is no choice left: the only one, or the next on the one route
+    ///     that fits the picks. At a fork, a party's vote stays the player's own. Flying can use up a
+    ///     relic, so that stays the player's choice too.
+    /// </summary>
+    public Spot? OnlyNext(bool inParty)
+    {
+        Spot? next = Map.NextFrom(Map.Here) is [{ } only] ? only :
+            !inParty
+            && !isUnsettled
+            && Dropped.Count == 0
+            && Look() is
+            {
+                Lit.Count: > 0, Fitting: [{ } route],
+            } ? route.Rooms[1] : null;
+
+        return next is
+                { } spot
+            && Map.Steps.Contains(new Step(Map.Here, spot))
+                ? spot
+                : null;
+    }
 
     public RouteView Look()
     {
@@ -75,7 +104,7 @@ public sealed class Planner(RoomMap map)
     public void Undo()
     {
         if (undo.TryPop(out Picks? before))
-            (Picks, Dropped) = (before, []);
+            (Picks, Dropped, isUnsettled) = (before, [], true);
     }
 
     public void Clear()
@@ -85,28 +114,36 @@ public sealed class Planner(RoomMap map)
     }
 
     /// <summary>
-    ///     Follows the player into another room. A number asked for counts the rooms ahead, so the room
-    ///     they enter comes off it.
+    ///     Follows the player into another room. A number asked for counts the rooms ahead, so a room they
+    ///     move on to comes off it.
     /// </summary>
-    public void Move(RoomMap map)
+    /// <param name="map">The act's map to plan from.</param>
+    /// <param name="entered">
+    ///     Whether the player has entered a room since the last map. An act's map starts from its first
+    ///     room before the player enters it, so entering that room leaves <see cref="RoomMap.Here"/>
+    ///     unchanged.
+    /// </param>
+    public void Move(RoomMap map, bool entered = false)
     {
-        bool moved = map.Here != Map.Here;
+        bool isElsewhere = map.Here != Map.Here;
+        bool moved = isElsewhere || entered;
         Map = map;
 
         if (moved)
         {
             undo.Clear();
 
-            if (map.KindOf(map.Here) is
+            if (isElsewhere
+                && map.KindOf(map.Here) is
                     { } kind
-                && Picks.CountOf(kind) is > 0 and
-                    { } count)
+                && Picks.CountOf(kind) is > 0 and var count)
                 Picks = Picks.With(new Ask(kind, count - 1));
         }
 
         IReadOnlyList<Ask> before = Dropped;
         ImmutableList<Pin> ahead = Picks.Pins.RemoveAll(pin => pin.Room == map.Here);
         Picks = Picks with { Pins = [.. RouteView.Usable(map, Picks with { Pins = ahead })] };
+        isUnsettled = Picks.Pins.Count < ahead.Count || (!moved && isUnsettled);
         DropWhatNoRouteHas();
 
         // Opening the map reads the run again, and the player may not have seen this yet.
@@ -117,7 +154,7 @@ public sealed class Planner(RoomMap map)
     private void Change(Picks picks)
     {
         undo.Push(Picks);
-        Picks = picks;
+        (Picks, isUnsettled) = (picks, true);
         DropWhatNoRouteHas();
     }
 

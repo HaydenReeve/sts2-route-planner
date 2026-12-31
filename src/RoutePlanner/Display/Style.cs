@@ -37,7 +37,6 @@ internal static class Style
     public static readonly Color Danger = new("b3201a");
     public static readonly Color Cream = new("fffaec");
     public static readonly Color EliteHalo = new("c41814");
-    public static readonly Color Pinned = new("185caa");
     public static readonly Color Gold = new("f0b13c");
     private static readonly Color paper = new("d5e8ea");
     private static readonly Color parchment = new("b69a72");
@@ -163,6 +162,14 @@ internal static class Style
         Put(button, place);
         Paint(button, false);
         return button;
+    }
+
+    /// <summary>
+    ///     Keeps a faint plate under a button that isn't available, so that a set of them stays whole.
+    /// </summary>
+    public static void KeepPlate(Button button)
+    {
+        button.AddThemeStyleboxOverride("disabled", Box(new Color(Colors.White, 0.15f)));
     }
 
     public static float WidthOf(string text, int size)

@@ -1,7 +1,7 @@
 # Route Planner
 
 <p align="center">
-  <img src="assets/readme/hero.webp" width="100%" alt="The map and its legend, with the numbers for rest sites and elites picked. Lit lines mark each route that fits.">
+  <img src="assets/readme/hero.webp" width="100%" alt="The Route Planner title, and a map legend with 1 rest and 1 merchant picked. Red pen draws the route, looping two rooms.">
 </p>
 
 A Slay the Spire 2 mod that shows every route with the rooms you want. It draws your chosen route on the map, and stamps your own pictures there too.
@@ -20,9 +20,9 @@ Each room type except Treasure has a row of numbers under it in the legend, and 
 
 | You do | The map shows |
 | --- | --- |
-| Point at a number, or with the mouse at a later room in **Whole act** | A preview of the routes that have it |
+| Point at a number | A preview of the routes that have it |
 | Click a number | Only the routes with exactly that many of that room |
-| Click a later room | Only the routes through that room |
+| Click a later room | Only the routes through that room, with a solid ring around it |
 | Click a tag on a side path | The routes that leave there, with the rest sites and elites on the tag |
 | Click **Undo** or **Clear** | Your picks as they were before the last change, or no picks |
 
@@ -31,10 +31,6 @@ The line under **Legend** counts the routes, such as "12 of 95 routes fit". A gr
 Tags appear once you pick something. Each one marks a side path with fewer elites.
 
 Until you pick a number of elites, elite rooms on the lit routes glow red. Red lines lead to the ones that you can't avoid, and **Last way off** marks the last side path before them.
-
-**Whole act** fits the act on one screen. **Scroll map** brings the usual map back.
-
-![The whole act on one screen, with the 12 routes that fit lit from the first room to the boss.](assets/readme/whole-act.webp)
 
 ## Use a controller
 
@@ -51,15 +47,29 @@ A controller reaches the numbers, the buttons, and the later rooms.
 
 ## Draw the route
 
-Once your picks leave two splits or fewer, **Draw route** draws your plan with your map pen. It circles each room you've settled on, and puts a loose loop around each part that is still open.
+Once your picks leave two splits or fewer, press **Draw** and your map pen draws your plan. It circles each room you've settled on, and puts a loose loop around each part that is still open.
 
-<img src="assets/readme/draw.webp" width="640" alt="A red drawing on the map. Settled rooms have a circle, and a loop goes round each of two open parts.">
+The lit routes, the rings around the rooms you clicked, and the tags then leave the map until you change a pick. Your drawing stays, and pointing at another number still previews its routes.
 
-In a party, the button says **Draw for party**. Your friends should see normal pen lines in your colour, without having the mod.
+<img src="assets/readme/draw.webp" width="640" alt="A route drawn on the map in red pen, beside the legend. Settled rooms have a circle, and a loop goes round each of two open parts.">
 
-Change your picks and press the button again. The mod rubs out the old lines ahead of you that no longer fit, then draws the new ones. When more than two splits are left, such as after **Clear**, the button says **Rub out route** and only removes the old lines.
+In a party, your friends should see normal pen lines in your colour, without having the mod.
+
+Change your picks and press the button again. The mod rubs out the old lines ahead of you that no longer fit, then draws the new ones. When more than two splits are left, such as after **Clear**, the button says **Erase**. It then only removes the old lines.
 
 The eraser follows only the lines that the mod drew. Where the eraser cuts across one of your own marks, the pen redraws that mark at once.
+
+## Move on without a click
+
+While **Auto** is on in the legend and only one line leads on, the mod enters the next room the moment you could click it yourself. In a solo run, it also follows your picks through a fork once only one route fits them.
+
+Auto is off each time the game starts. You still move yourself when:
+
+- You opened the map from the top bar, or left rewards behind.
+- The next step would use free travel.
+- You changed your picks at this fork, or the last move put one of them out of reach.
+
+In a party, Auto casts your normal vote for the next room, and pings it once if others still have to vote. It never votes at a fork.
 
 ## Stamp stickers
 
@@ -82,7 +92,7 @@ In a party, your friends should see a sticker as normal pen lines, without havin
 
 The mod is built to work when you are the only player in the party who has it.
 
-Its manifest sets `affects_gameplay` to `false`. The mod sends only pen lines, which you could draw yourself. A sticker goes out as pen lines too, and the picture itself stays on your PC.
+Its manifest sets `affects_gameplay` to `false`. The mod sends only what you could do by hand: pen lines, and the vote and ping from **Auto**. A sticker goes out as pen lines too, and the picture itself stays on your PC.
 
 ## Languages
 
@@ -103,7 +113,6 @@ The planner works from the map alone, so it can't know what happens inside a roo
 - A pen line can go missing on a friend's screen, or an old one can stay there, when the connection drops a message. Rubbing out a long route or a detailed sticker sends many messages at once.
 - If you erase part of a sticker or a drawn route by hand, a short piece can stay when the mod rubs out the rest. The game's own eraser removes it.
 - The mod forgets which lines it drew when you restart the game or reload the run, so it can't rub them out. That includes stickers. The game's own button for clearing drawings still removes them.
-- With a controller in **Whole act**, friends see your cursor slightly out of place.
 - After an error, the planner switches itself off until you restart the game. The game's own map keeps working.
 
 ## Install

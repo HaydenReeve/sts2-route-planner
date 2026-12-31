@@ -11,7 +11,7 @@ namespace RoutePlanner.Tests;
 
 /// <summary>
 ///     The legend as a controller meets it: two rows with numbers, a row with only a name, and two
-///     rows of buttons.
+///     rows of two buttons.
 /// </summary>
 public sealed class FocusOrderTests
 {
@@ -20,7 +20,7 @@ public sealed class FocusOrderTests
     private readonly List<List<Stop>> rows =
     [
         [Stop.Name, Open(16), Open(51), Open(86)], [Stop.Name, Open(16), Open(51), Open(86), Open(121)],
-        [Stop.Name], [Open(56), Open(155), Open(234)], [Open(76), Open(215)],
+        [Stop.Name], [Open(66), Open(205)], [Open(66), Open(205)],
     ];
 
     private FocusOrder Order => new(rows);
@@ -33,7 +33,7 @@ public sealed class FocusOrderTests
         for (int i = 0; i < rows.Count; i++)
             seen.Add(Order.Down(seen[^1].Item1, seen[^1].Item2));
 
-        seen.ShouldBe([(REST, 0), (ELITE, 0), (TREASURE, 0), (BUTTONS, 0), (LAST, 0), (REST, 3)]);
+        seen.ShouldBe([(REST, 0), (ELITE, 0), (TREASURE, 0), (BUTTONS, 0), (LAST, 0), (REST, 2)]);
     }
 
     [Fact]
@@ -41,7 +41,7 @@ public sealed class FocusOrderTests
     {
         Order.Up(REST, 0).ShouldBe((LAST, 0));
         Order.Up(REST, 3).ShouldBe((LAST, 0));
-        Order.Up(LAST, 1).ShouldBe((BUTTONS, 2));
+        Order.Up(LAST, 1).ShouldBe((BUTTONS, 1));
     }
 
     [Fact]
@@ -65,9 +65,6 @@ public sealed class FocusOrderTests
         Order.Up(REST, 0).ShouldBe((LAST, 1));
     }
 
-    /// <summary>
-    ///     The last row has only the button that draws the route, which is closed until there is one.
-    /// </summary>
     [Fact]
     public void PassesOverARowWithNothingToPress()
     {
@@ -75,9 +72,9 @@ public sealed class FocusOrderTests
         Close(LAST, 1);
 
         Order.Up(REST, 0).ShouldBe((BUTTONS, 0));
-        Order.Down(BUTTONS, 2).ShouldBe((REST, 3));
+        Order.Down(BUTTONS, 1).ShouldBe((REST, 3));
         Order.Up(LAST, 0).ShouldBe((BUTTONS, 0));
-        Order.Down(LAST, 0).ShouldBe((REST, 3));
+        Order.Down(LAST, 0).ShouldBe((REST, 2));
     }
 
     [Fact]
@@ -107,7 +104,7 @@ public sealed class FocusOrderTests
         Close(BUTTONS, 1);
 
         Order.Left(BUTTONS, 1).ShouldBe(0);
-        Order.Right(BUTTONS, 1).ShouldBe(2);
+        Order.Right(BUTTONS, 1).ShouldBe(1);
         Order.Down(BUTTONS, 1).ShouldBe((LAST, 1));
     }
 

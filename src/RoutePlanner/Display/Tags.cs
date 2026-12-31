@@ -23,14 +23,11 @@ internal sealed class Tags
     private const float HEIGHT = 36f;
     private const float CAP_HEIGHT = 24f;
 
-    private readonly WholeActView act;
-
     /// <summary>
     ///     A <see cref="Node2D"/> for the same reason as the layer in <see cref="RouteLines"/>.
     /// </summary>
     private readonly Node2D layer = new() { Name = "RoutePlannerTags" };
 
-    private readonly TextureRect marker;
     private readonly NMapScreen screen;
     private readonly Action<Step, Route> take;
 
@@ -44,23 +41,19 @@ internal sealed class Tags
     /// </summary>
     private Button? stale;
 
-    public Tags(NMapScreen screen, WholeActView act, Action<Step, Route> take)
+    public Tags(NMapScreen screen, Action<Step, Route> take)
     {
-        (this.screen, this.act, this.take) = (screen, act, take);
-        marker = screen.GetNode<TextureRect>("TheMap/MapMarker");
+        (this.screen, this.take) = (screen, take);
         screen.GetNode<Control>("TheMap").AddChild(layer);
-        layer.Draw += () => Guard.Run(DrawMarker);
     }
 
     /// <summary>
-    ///     Rebuilds every tag. They wait while the map is moving. A preview's tags let the mouse through,
-    ///     because one could land on the room being hovered and end its own preview.
+    ///     Rebuilds every tag. A preview's tags let the mouse through, because one could land on the room
+    ///     being hovered and end its own preview.
     /// </summary>
     public void Show(MapNodes nodes, RouteView view, bool clickable)
     {
         this.nodes = nodes;
-        layer.Scale = new Godot.Vector2(1, 1 / act.Squash);
-        layer.QueueRedraw();
 
         foreach (Node old in layer.GetChildren())
         {
@@ -77,7 +70,7 @@ internal sealed class Tags
             old.QueueFree();
         }
 
-        if (!act.Settled || view.Lit.Count == 0)
+        if (view.Lit.Count == 0)
             return;
 
         TagPlacer placer = Avoid(nodes, view);
@@ -170,7 +163,7 @@ internal sealed class Tags
                     { } plan ? plan.Rooms.Contains(spot) ? 1.25f : 1.7f :
                 point.IsEnabled ? 1.1f :
                 lit ? 0.9f : 0.75f;
-            placer.AvoidRoom(Middle(spot), act.WidthOf(point) * share);
+            placer.AvoidRoom(Middle(spot), MapView.WidthOf(point) * share);
         }
 
         foreach (Step step in nodes.Map.Steps.Union(view.Lit))
@@ -190,22 +183,6 @@ internal sealed class Tags
 
     private Vector2 Middle(Spot spot)
     {
-        return act.CentreOf(nodes!.Points[spot]).ToLayout();
-    }
-
-    /// <summary>
-    ///     The game's marker would look pressed flat, so this draws it at its own shape.
-    /// </summary>
-    private void DrawMarker()
-    {
-        if (!act.Shown || nodes is null || !marker.Visible || marker.Texture is null || nodes.Visited.Count == 0)
-            return;
-
-        if (!nodes.Points.TryGetValue(nodes.Visited[^1], out NMapPoint? here))
-            return;
-
-        Godot.Vector2 size = marker.Size * 0.6f;
-        Godot.Vector2 tip = act.CentreOf(here) + new Godot.Vector2(0, -act.WidthOf(here) * 0.4f);
-        layer.DrawTextureRect(marker.Texture, new Rect2(tip - new Godot.Vector2(size.X / 2, size.Y), size), false);
+        return MapView.CentreOf(nodes!.Points[spot]).ToLayout();
     }
 }

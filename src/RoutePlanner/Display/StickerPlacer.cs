@@ -65,7 +65,6 @@ internal sealed class StickerPlacer
     /// </summary>
     private static readonly int[] sizes = [80, 110, 140, 170, 210, 260, 320, 420, 520, 640];
 
-    private readonly WholeActView act;
     private readonly Control cover = new() { Name = "RoutePlannerStickerCover", Visible = false };
     private readonly Label detailText = Style.Text("", HINT_TEXT, Style.Cream, new Rect2());
     private readonly NMapDrawings drawings;
@@ -156,14 +155,13 @@ internal sealed class StickerPlacer
     public bool HasFocus => cover.HasFocus();
 
     /// <param name="screen">The map screen.</param>
-    /// <param name="act">The view of the map.</param>
     /// <param name="stamp">
     ///     Takes the strokes and the place of their middle when the player puts the sticker down. It also
     ///     stops this.
     /// </param>
-    public StickerPlacer(NMapScreen screen, WholeActView act, Action<IReadOnlyList<IReadOnlyList<Place>>, Place> stamp)
+    public StickerPlacer(NMapScreen screen, Action<IReadOnlyList<IReadOnlyList<Place>>, Place> stamp)
     {
-        (this.screen, this.act, this.stamp) = (screen, act, stamp);
+        (this.screen, this.stamp) = (screen, stamp);
         drawings = screen.Drawings;
         (time, timeText) = Style.Note(18);
         turn = () => Guard.Run(() => Turn(1));
@@ -376,7 +374,7 @@ internal sealed class StickerPlacer
 
         Vector2 wanted = middle + (way * SPEED * delta);
         middle = wanted.Clamp(Vector2.Zero, cover.Size);
-        act.ScrollBy(middle.Y - wanted.Y);
+        MapView.ScrollBy(screen, middle.Y - wanted.Y);
 
         int side = Math.Sign(Input.GetAxis(MegaInput.altLeft, MegaInput.altRight));
         bool isNew = side != turnSide;

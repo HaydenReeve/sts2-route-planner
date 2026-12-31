@@ -8,7 +8,6 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Map;
-using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
 using MegaCrit.Sts2.Core.Runs;
@@ -38,8 +37,6 @@ internal sealed class MapNodes
 
     public IReadOnlyList<Spot> Visited { get; }
 
-    public ActModel Act { get; }
-
     public RoomMap Map { get; }
 
     /// <summary>Whether anyone else plays this run.</summary>
@@ -52,7 +49,6 @@ internal sealed class MapNodes
     {
         Points = points.ToDictionary(point => At(point.Key), point => point.Value);
         Visited = run.VisitedMapCoords.Select(At).ToList();
-        Act = run.Act;
         InParty = run.Players.Count > 1;
         PenColor = LocalContext.GetMe(run)?.Character.MapDrawingColor ?? Style.Danger;
 
@@ -108,23 +104,33 @@ internal sealed class MapNodes
     }
 
     /// <summary>
-    ///     Whether the map is still sliding past at the start of an act.
-    /// </summary>
-    public static bool IsOpening(NMapScreen screen)
-    {
-        return openingOf(screen)?.IsRunning() ?? false;
-    }
-
-    /// <summary>
-    ///     Whether the map is open for the player's presses: nothing covers or moves it, and no pen is
-    ///     out.
+    ///     Whether the player can press what is on the map, and the map has finished its slide at the
+    ///     start of an act.
     /// </summary>
     public static bool IsFree(NMapScreen screen)
     {
+        return TakesClicks(screen) && openingOf(screen)?.IsRunning() != true;
+    }
+
+    /// <summary>
+    ///     Whether the map is the top screen, the party stands still, and the pens are away. The slide at
+    ///     the start of an act doesn't count, because the game accepts clicks during it.
+    /// </summary>
+    public static bool TakesClicks(NMapScreen screen)
+    {
         return ActiveScreenContext.Instance.IsCurrent(screen)
             && !screen.IsTraveling
-            && !IsOpening(screen)
             && screen.Drawings.GetLocalDrawingMode() == DrawingMode.None;
+    }
+
+    /// <summary>
+    ///     Whether the player has voted for a room to go to.
+    /// </summary>
+    public static bool HasVoted(NMapScreen screen)
+    {
+        return runOf(screen) is
+                { } run
+            && RunManager.Instance.MapSelectionSynchronizer.GetVote(LocalContext.GetMe(run)!) is not null;
     }
 
     public static Spot At(MapCoord coord)
