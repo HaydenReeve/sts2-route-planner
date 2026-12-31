@@ -53,9 +53,9 @@ internal sealed class AutoMove(NMapScreen screen)
     }
 
     /// <summary>
-    ///     Whether clicking this room would move the player now. A second vote would ping the room, so the
-    ///     mod leaves it alone after a vote. With a controller, the game ignores a press on a room that is
-    ///     off the screen.
+    ///     Whether clicking this room would move the player now. The mod leaves a room alone after a vote,
+    ///     because a second vote would ping it. With a controller, the game ignores a press on a room that
+    ///     is off the screen.
     /// </summary>
     private bool CanClick(NMapPoint point)
     {

@@ -109,8 +109,8 @@ internal sealed class RouteLines
     }
 
     /// <summary>
-    ///     Rings the kept rooms, just wide enough to cover the ends of their lines and to fit inside the
-    ///     ring of the right stick.
+    ///     Rings the kept rooms. Each ring covers the ends of the room's lines, and fits inside the ring
+    ///     of the right stick.
     /// </summary>
     private void Rings(Color color, float width)
     {
