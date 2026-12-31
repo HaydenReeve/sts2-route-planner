@@ -22,7 +22,7 @@ Each room type except Treasure has a row of numbers under it in the legend, and 
 | --- | --- |
 | Point at a number | A preview of the routes that have it |
 | Click a number | Only the routes with exactly that many of that room |
-| Click a later room | Only the routes through that room |
+| Click a later room | Only the routes through that room, with a solid ring around it |
 | Click a tag on a side path | The routes that leave there, with the rest sites and elites on the tag |
 | Click **Undo** or **Clear** | Your picks as they were before the last change, or no picks |
 
@@ -49,7 +49,7 @@ A controller reaches the numbers, the buttons, and the later rooms.
 
 Once your picks leave two splits or fewer, **Draw route** draws your plan with your map pen. It circles each room you've settled on, and puts a loose loop around each part that is still open.
 
-The lit routes, the rings around the rooms you clicked, and the tags then leave the map, and the drawings stay. Change a pick to bring the planning marks back. Pointing at another number still previews its routes.
+The lit routes, the rings around the rooms you clicked, and the tags then leave the map until you change a pick. Your drawing stays, and pointing at another number still previews its routes.
 
 <img src="assets/readme/draw.webp" width="640" alt="A red drawing on the map. Settled rooms have a circle, and a loop goes round each of two open parts.">
 
