@@ -1,7 +1,7 @@
 # Route Planner
 
 <p align="center">
-  <img src="assets/readme/hero.webp" width="100%" alt="The map and its legend, with the numbers for rest sites and elites picked. Lit lines mark each route that fits.">
+  <img src="assets/readme/hero.webp" width="100%" alt="The title Route Planner beside the map and its legend. The 2 under Rest and the 1 under Elite are picked, and red pen marks the one route that fits.">
 </p>
 
 A Slay the Spire 2 mod that shows every route with the rooms you want. It draws your chosen route on the map, and stamps your own pictures there too.
@@ -51,7 +51,7 @@ Once your picks leave two splits or fewer, press **Draw** and your map pen draws
 
 The lit routes, the rings around the rooms you clicked, and the tags then leave the map until you change a pick. Your drawing stays, and pointing at another number still previews its routes.
 
-<img src="assets/readme/draw.webp" width="640" alt="A red drawing on the map. Settled rooms have a circle, and a loop goes round each of two open parts.">
+<img src="assets/readme/draw.webp" width="640" alt="A route drawn on the map in red pen, beside the legend. Settled rooms have a circle, and a loop goes round each of two open parts.">
 
 In a party, your friends should see normal pen lines in your colour, without having the mod.
 
