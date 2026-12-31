@@ -123,6 +123,16 @@ internal sealed class MapNodes
             && screen.Drawings.GetLocalDrawingMode() == DrawingMode.None;
     }
 
+    /// <summary>
+    ///     Whether the player has voted for a room to go to.
+    /// </summary>
+    public static bool HasVoted(NMapScreen screen)
+    {
+        return runOf(screen) is
+                { } run
+            && RunManager.Instance.MapSelectionSynchronizer.GetVote(LocalContext.GetMe(run)!) is not null;
+    }
+
     public static Spot At(MapCoord coord)
     {
         return new Spot(coord.col, coord.row);

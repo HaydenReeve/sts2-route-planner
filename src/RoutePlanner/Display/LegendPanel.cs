@@ -82,6 +82,7 @@ internal sealed class LegendPanel
 
     private static readonly int rowsWithNumbers = order.Count(row => row.Kind is not null);
 
+    private readonly Button autoMove;
     private readonly Button clear;
     private readonly Button draw;
     private readonly Label hint;
@@ -98,7 +99,15 @@ internal sealed class LegendPanel
 
     private RoomMap? numbered;
 
-    public LegendPanel(NMapScreen screen, Action<Ask> pick, Action<Ask?> hover, Action undo, Action clear, Action draw)
+    public LegendPanel(
+        NMapScreen screen,
+        Action<Ask> pick,
+        Action<Ask?> hover,
+        Action undo,
+        Action clear,
+        Action draw,
+        Action autoMove
+    )
     {
         (this.pick, this.hover) = (pick, hover);
 
@@ -129,11 +138,13 @@ internal sealed class LegendPanel
             status.HorizontalAlignment = HorizontalAlignment.Center;
             Button[] picking = AddButtons(legend, 578, (131, undo, [phrases.Undo]), (131, clear, [phrases.Clear]));
             (this.undo, this.clear) = (picking[0], picking[1]);
-            this.draw = AddButtons(
+            Button[] moving = AddButtons(
                 legend,
                 614,
-                (153, draw, [phrases.DrawRoute, phrases.DrawForParty, phrases.RubOutRoute])
-            )[0];
+                (153, draw, [phrases.DrawRoute, phrases.DrawForParty, phrases.RubOutRoute]),
+                (109, autoMove, [phrases.AutoMove])
+            );
+            (this.draw, this.autoMove) = (moving[0], moving[1]);
             // Map Guide puts its settings button in the bottom right corner, under the third line of this.
             hint = Add(legend, Style.Text("", TEXT_SIZE, Style.Blue, new Rect2(LEFT, 650, WIDTH, HINT_HEIGHT)));
             hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -186,6 +197,7 @@ internal sealed class LegendPanel
         draw.Disabled = !mode.CanDraw;
         undo.Disabled = !planner.CanUndo;
         clear.Disabled = !planner.Picks.Any;
+        Style.Paint(autoMove, AutoMove.IsOn);
         hint.Text = Hint(planner, view, drawn, mode);
         ShrinkHint();
 
@@ -345,7 +357,7 @@ internal sealed class LegendPanel
                     : new[] { names[i] }
             )
             .Append([undo, clear])
-            .Append([draw])
+            .Append([draw, autoMove])
             .ToList();
 
         foreach (Button button in stops.SelectMany(row => row).OfType<Button>())

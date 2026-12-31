@@ -29,6 +29,14 @@ public sealed class PlannerTests
         new Room(enemy, RoomKind.Monster, [boss]), new Room(boss, null, []),
     }.ToDictionary(room => room.Spot);
 
+    /// <summary>
+    ///     The shop leads to both second rooms here.
+    /// </summary>
+    private static readonly Dictionary<Spot, Room> twoForks = new(rooms)
+    {
+        [shop] = new Room(shop, RoomKind.Shop, [elite, enemy]),
+    };
+
     [Fact]
     public void AnAskedRoomComesOffTheNumberOnceYouEnterIt()
     {
@@ -126,6 +134,77 @@ public sealed class PlannerTests
         planner.Picks.Pins.ShouldBe([new Pin(elite)]);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheOnlyLineAheadLeavesNoChoice(bool inParty)
+    {
+        Planner planner = new(new RoomMap(rooms, start));
+        planner.OnlyNext(inParty).ShouldBeNull();
+
+        planner.Move(new RoomMap(rooms, shop));
+        planner.OnlyNext(inParty).ShouldBe(enemy);
+        planner.Move(new RoomMap(rooms, enemy));
+        planner.OnlyNext(inParty).ShouldBe(boss);
+        planner.Move(new RoomMap(rooms, boss));
+        planner.OnlyNext(inParty).ShouldBeNull();
+    }
+
+    [Fact]
+    public void AtAForkAPlanLeadsOnlyASoloPlayer()
+    {
+        Planner planner = AtSecondFork(new Ask(RoomKind.Elite, 1));
+
+        planner.OnlyNext(false).ShouldBe(elite);
+        planner.OnlyNext(true).ShouldBeNull();
+    }
+
+    /// <summary>
+    ///     A pick can be a slip or the first of several, and a move can't be taken back.
+    /// </summary>
+    [Fact]
+    public void ANewPickLeavesThisForkToThePlayer()
+    {
+        Planner planner = AtSecondFork(new Ask(RoomKind.Elite, 1));
+
+        planner.Clear();
+        planner.Undo();
+        planner.Look().Fitting.Count.ShouldBe(1);
+        planner.OnlyNext(false).ShouldBeNull();
+
+        planner.Toggle(new Ask(RoomKind.Monster, 0));
+        planner.OnlyNext(false).ShouldBeNull();
+
+        // Opening the map again changes nothing.
+        planner.Move(planner.Map);
+        planner.OnlyNext(false).ShouldBeNull();
+    }
+
+    [Fact]
+    public void ABrokenPlanLeadsNowhere()
+    {
+        Planner lostNumber = AtSecondFork(new Ask(RoomKind.Monster, 0), new Ask(RoomKind.RestSite, 1));
+        lostNumber.Look().Fitting.Count.ShouldBe(1);
+        lostNumber.OnlyNext(false).ShouldBeNull();
+
+        Planner lostRoom = new(new RoomMap(twoForks, start));
+        lostRoom.Toggle(new Ask(RoomKind.Monster, 0));
+        lostRoom.Toggle(fire);
+        lostRoom.Move(new RoomMap(twoForks, shop));
+        lostRoom.Look().Fitting.Count.ShouldBe(1);
+        lostRoom.OnlyNext(false).ShouldBeNull();
+    }
+
+    /// <summary>
+    ///     From the campfire, a line leads to the elite, and only flying leads to the enemy.
+    /// </summary>
+    [Fact]
+    public void FlyingStaysThePlayersChoice()
+    {
+        new Planner(new RoomMap(rooms, fire, [elite], true)).OnlyNext(false).ShouldBe(elite);
+        new Planner(new RoomMap(rooms, fire, [enemy], true)).OnlyNext(false).ShouldBeNull();
+    }
+
     [Fact]
     public void UndoBringsBackWhatClearTookAway()
     {
@@ -136,5 +215,19 @@ public sealed class PlannerTests
         planner.Undo();
 
         planner.Picks.CountOf(RoomKind.Elite).ShouldBe(1);
+    }
+
+    /// <summary>
+    ///     Walks from the start into the shop, with these numbers asked for on the way.
+    /// </summary>
+    private static Planner AtSecondFork(params Ask[] asks)
+    {
+        Planner planner = new(new RoomMap(twoForks, start));
+
+        foreach (Ask ask in asks)
+            planner.Toggle(ask);
+
+        planner.Move(new RoomMap(twoForks, shop));
+        return planner;
     }
 }

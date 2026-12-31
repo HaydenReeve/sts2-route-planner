@@ -8,6 +8,7 @@
   "DrawRoute": "Traccia percorso",
   "DrawForParty": "Traccia per tutti",
   "RubOutRoute": "Cancella percorso",
+  "AutoMove": "Autoavanza",
   "KeepRoom": "Premi il pulsante sull’anello per tenere questa stanza.",
   "LetRoomGo": "Premi il pulsante sull’anello per non tenere più questa stanza.",
   "CanFly": "Puoi volare. Il conteggio parte da ogni prossima stanza possibile.",

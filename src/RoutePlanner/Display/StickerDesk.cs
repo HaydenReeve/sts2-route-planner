@@ -66,6 +66,11 @@ internal sealed class StickerDesk
     /// </summary>
     public bool IsDrawing => pen.IsDown;
 
+    /// <summary>
+    ///     Whether the player or the pen has something to do before the next room.
+    /// </summary>
+    public bool IsBusy => IsOpen || pen.HasMore;
+
     private bool IsOpen => tray.IsOpen || placer.IsOn;
 
     public StickerDesk(NMapScreen screen)

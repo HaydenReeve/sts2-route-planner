@@ -57,6 +57,19 @@ Change your picks and press the button again. The mod rubs out the old lines ahe
 
 The eraser follows only the lines that the mod drew. Where the eraser cuts across one of your own marks, the pen redraws that mark at once.
 
+## Move on without a click
+
+Press **Auto move** in the legend, and the mod enters the next room for you when only one line leads on. It moves as soon as the game opens the map after a room. In a solo run, it also follows your picks through a fork once they leave one route.
+
+It's off each time the game starts. You still move yourself when:
+
+- You opened the map from the top bar, or left rewards behind.
+- You changed your picks at this fork.
+- The last move broke your plan.
+- The next step would use free travel.
+
+In a party, it casts your normal vote. It never votes at a fork.
+
 ## Stamp stickers
 
 The button beside the map's pen buttons opens a tray of your own pictures. The mod draws the one you pick with your map pen, in your colour.

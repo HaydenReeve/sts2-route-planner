@@ -92,6 +92,12 @@ internal static class SetMapPatch
 [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen.Open))]
 internal static class MapOpenPatch
 {
+    public static void Prefix(NMapScreen __instance, bool isOpenedFromTopBar)
+    {
+        if (!__instance.IsOpen)
+            Guard.Run(() => Guard.Planner?.BeforeOpen(__instance, !isOpenedFromTopBar));
+    }
+
     public static void Postfix(NMapScreen __instance)
     {
         Guard.Run(() => Guard.Planner?.OnOpened(__instance));

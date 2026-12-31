@@ -25,6 +25,7 @@ internal sealed class PlannerScreen
     /// </summary>
     public const float DRAG_DISTANCE = 20f;
 
+    private readonly AutoMove autoMove;
     private readonly LegendPanel legend;
     private readonly RouteLines lines;
     private readonly RoutePen pen;
@@ -42,6 +43,7 @@ internal sealed class PlannerScreen
     private Ask? hoveredAsk;
 
     private MapNodes? nodes;
+    private Spot? onlyNext;
     private Planner? planner;
     private Vector2 pressedAt;
     private bool steppedAside;
@@ -68,8 +70,14 @@ internal sealed class PlannerScreen
             Hover,
             () => Change(() => planner!.Undo()),
             () => Change(() => planner!.Clear()),
-            DrawRoute
+            DrawRoute,
+            () =>
+            {
+                AutoMove.IsOn = !AutoMove.IsOn;
+                Show();
+            }
         );
+        autoMove = new AutoMove(screen);
         pen = new RoutePen(screen);
         lines = new RouteLines(screen);
         tags = new Tags(screen, Take);
@@ -115,6 +123,16 @@ internal sealed class PlannerScreen
             if (point is NNormalMapPoint)
                 point.GuiInput += input => Guard.Run(() => OnRoomInput(spot, point, input));
         }
+    }
+
+    /// <param name="its">The screen that opens.</param>
+    /// <param name="byGame">
+    ///     Whether the game opens it because the room is done.
+    /// </param>
+    public void BeforeOpen(NMapScreen its, bool byGame)
+    {
+        if (its == screen)
+            autoMove.OnOpening(byGame);
     }
 
     /// <summary>
@@ -264,6 +282,15 @@ internal sealed class PlannerScreen
             tags.SetVisible(true);
             Show();
         }
+
+        // The route's drawing ends before the player leaves for the next room.
+        if (AutoMove.IsOn
+            && !pen.HasMore
+            && !stickers.IsBusy
+            && !steppedAside
+            && onlyNext is
+                { } next)
+            autoMove.Tick(nodes.Points[next]);
     }
 
     /// <summary>
@@ -315,6 +342,7 @@ internal sealed class PlannerScreen
         if (visited != before)
             pen.OnMoved(nodes.Map.Here);
 
+        onlyNext = planner.OnlyNext(nodes.InParty);
         // A new map replaces every number, and the hovered one with them.
         hoveredAsk = null;
         ring.Hide();
@@ -323,7 +351,7 @@ internal sealed class PlannerScreen
 
     private void Change(Action change)
     {
-        if (planner is null)
+        if (nodes is null || planner is null)
             return;
 
         Picks before = planner.Picks;
@@ -332,6 +360,7 @@ internal sealed class PlannerScreen
         if (planner.Picks != before)
             pen.Stop();
 
+        onlyNext = planner.OnlyNext(nodes.InParty);
         hoveredAsk = null;
         Show();
     }
