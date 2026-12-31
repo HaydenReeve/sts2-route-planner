@@ -114,13 +114,14 @@ public sealed class Planner(RoomMap map)
     }
 
     /// <summary>
-    ///     Follows the player into another room. A number asked for counts the rooms ahead, so a room
-    ///     they move on to comes off it.
+    ///     Follows the player into another room. A number asked for counts the rooms ahead, so a room they
+    ///     move on to comes off it.
     /// </summary>
     /// <param name="map">The act's map to plan from.</param>
     /// <param name="entered">
-    ///     Whether the player has entered a room since the last map. An act's map starts from its first room
-    ///     before the player enters it, so entering that room leaves <see cref="RoomMap.Here" /> unchanged.
+    ///     Whether the player has entered a room since the last map. An act's map starts from its first
+    ///     room before the player enters it, so entering that room leaves <see cref="RoomMap.Here"/>
+    ///     unchanged.
     /// </param>
     public void Move(RoomMap map, bool entered = false)
     {
@@ -135,8 +136,7 @@ public sealed class Planner(RoomMap map)
             if (isElsewhere
                 && map.KindOf(map.Here) is
                     { } kind
-                && Picks.CountOf(kind) is > 0 and
-                    { } count)
+                && Picks.CountOf(kind) is > 0 and var count)
                 Picks = Picks.With(new Ask(kind, count - 1));
         }
 
