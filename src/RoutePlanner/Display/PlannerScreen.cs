@@ -335,7 +335,7 @@ internal sealed class PlannerScreen
         if (planner is null)
             planner = new Planner(nodes.Map);
         else
-            planner.Move(nodes.Map);
+            planner.Move(nodes.Map, visited != before);
 
         if (visited != before)
             pen.OnMoved(nodes.Map.Here);

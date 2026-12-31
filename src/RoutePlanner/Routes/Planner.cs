@@ -114,19 +114,26 @@ public sealed class Planner(RoomMap map)
     }
 
     /// <summary>
-    ///     Follows the player into another room. A number asked for counts the rooms ahead, so the room
-    ///     they enter comes off it.
+    ///     Follows the player into another room. A number asked for counts the rooms ahead, so a room
+    ///     they move on to comes off it.
     /// </summary>
-    public void Move(RoomMap map)
+    /// <param name="map">The act's map to plan from.</param>
+    /// <param name="entered">
+    ///     Whether the player has entered a room since the last map. An act's map starts from its first room
+    ///     before the player enters it, so entering that room leaves <see cref="RoomMap.Here" /> unchanged.
+    /// </param>
+    public void Move(RoomMap map, bool entered = false)
     {
-        bool moved = map.Here != Map.Here;
+        bool isElsewhere = map.Here != Map.Here;
+        bool moved = isElsewhere || entered;
         Map = map;
 
         if (moved)
         {
             undo.Clear();
 
-            if (map.KindOf(map.Here) is
+            if (isElsewhere
+                && map.KindOf(map.Here) is
                     { } kind
                 && Picks.CountOf(kind) is > 0 and
                     { } count)

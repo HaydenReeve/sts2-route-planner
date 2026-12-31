@@ -179,6 +179,25 @@ public sealed class PlannerTests
         planner.OnlyNext(false).ShouldBeNull();
     }
 
+    /// <summary>
+    ///     Entering an act's first room settles the plan and leaves picked numbers unchanged, because no
+    ///     route counts that room.
+    /// </summary>
+    [Fact]
+    public void EnteringTheFirstRoomSettlesThePlan()
+    {
+        Dictionary<Spot, Room> fightFirst = new(rooms) { [start] = new Room(start, RoomKind.Monster, [fire, shop]) };
+        RoomMap map = new(fightFirst, start);
+        Planner planner = new(map);
+        planner.Toggle(new Ask(RoomKind.Monster, 1));
+        planner.OnlyNext(false).ShouldBeNull();
+
+        planner.Move(map, true);
+
+        planner.OnlyNext(false).ShouldBe(shop);
+        planner.Picks.CountOf(RoomKind.Monster).ShouldBe(1);
+    }
+
     [Fact]
     public void ABrokenPlanLeadsNowhere()
     {
