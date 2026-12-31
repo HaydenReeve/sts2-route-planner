@@ -17,7 +17,7 @@ namespace RoutePlanner.Display;
 /// </summary>
 /// <param name="Preview">Whether the routes are only hovered.</param>
 /// <param name="CanDraw">
-///     Whether the pen has something to draw, and isn't already drawing.
+///     Whether Draw route has something to do, which includes taking the marks off a drawn plan.
 /// </param>
 /// <param name="InParty">
 ///     Whether other players would see the drawing.

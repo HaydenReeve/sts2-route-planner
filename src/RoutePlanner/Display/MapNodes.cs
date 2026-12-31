@@ -104,8 +104,8 @@ internal sealed class MapNodes
     }
 
     /// <summary>
-    ///     Whether the map is open for the player's presses: nothing covers it, it has stopped sliding
-    ///     past at the start of an act, and no pen is out.
+    ///     Whether the map is open for the player's presses: no pen is out, and nothing covers or moves
+    ///     the map, such as its slide at the start of an act.
     /// </summary>
     public static bool IsFree(NMapScreen screen)
     {
