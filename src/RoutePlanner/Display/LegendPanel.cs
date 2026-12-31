@@ -17,7 +17,7 @@ namespace RoutePlanner.Display;
 /// </summary>
 /// <param name="Preview">Whether the routes are only hovered.</param>
 /// <param name="CanDraw">
-///     Whether Draw route has something to do, which includes taking the marks off a drawn plan.
+///     Whether Draw has something to do, which includes taking the marks off a drawn plan.
 /// </param>
 /// <param name="InParty">
 ///     Whether other players would see the drawing.
@@ -61,6 +61,13 @@ internal sealed class LegendPanel
     private const float GAP = 3f;
 
     /// <summary>
+    ///     The gap between the four buttons under the rows, both ways.
+    /// </summary>
+    private const float APART = 4f;
+
+    private const float BUTTON_WIDTH = (WIDTH - APART) / 2;
+
+    /// <summary>
     ///     Room for four lines, which end above the paper's torn edge.
     /// </summary>
     private const float HINT_HEIGHT = 114f;
@@ -97,7 +104,20 @@ internal sealed class LegendPanel
     private readonly Label status;
     private readonly Button undo;
 
+    /// <summary>
+    ///     What a press on Draw does now, where its one word leaves that open.
+    /// </summary>
+    private string? aboutDraw;
+
     private RoomMap? numbered;
+
+    /// <summary>
+    ///     The button under the mouse or the focus, if it is one of the four under the rows. The mouse can
+    ///     rest on one while the player steers without it, and that one doesn't count.
+    /// </summary>
+    private Button? pointed;
+
+    private string usualHint = "";
 
     public LegendPanel(
         NMapScreen screen,
@@ -136,19 +156,34 @@ internal sealed class LegendPanel
 
             status = Add(legend, Style.Text("", NUMBER_SIZE, Style.Blue, new Rect2(LEFT - 12, 91, WIDTH + 24, 30)));
             status.HorizontalAlignment = HorizontalAlignment.Center;
-            Button[] picking = AddButtons(legend, 578, (131, undo, [phrases.Undo]), (131, clear, [phrases.Clear]));
-            (this.undo, this.clear) = (picking[0], picking[1]);
-            Button[] moving = AddButtons(
-                legend,
-                614,
-                (153, draw, [phrases.DrawRoute, phrases.DrawForParty, phrases.RubOutRoute]),
-                (109, autoMove, [phrases.AutoMove])
+            string[] texts = [phrases.Undo, phrases.Clear, phrases.Draw, phrases.Erase, phrases.Auto];
+            int size = Style.SizeFor(
+                TEXT_SIZE,
+                smaller => texts.All(text => Style.WidthOf(text, smaller) <= BUTTON_WIDTH - 8)
             );
-            (this.draw, this.autoMove) = (moving[0], moving[1]);
+            this.undo = AddButton(0, 0, phrases.Undo, undo);
+            this.clear = AddButton(1, 0, phrases.Clear, clear);
+            this.draw = AddButton(0, 1, phrases.Draw, draw);
+            this.autoMove = AddButton(1, 1, phrases.Auto, autoMove);
             // Map Guide puts its settings button in the bottom right corner, under the third line of this.
             hint = Add(legend, Style.Text("", TEXT_SIZE, Style.Blue, new Rect2(LEFT, 650, WIDTH, HINT_HEIGHT)));
             hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             hint.VerticalAlignment = VerticalAlignment.Top;
+
+            Button AddButton(int column, int row, string text, Action pressed)
+            {
+                Rect2 place = new(
+                    LEFT + (column * (BUTTON_WIDTH + APART)),
+                    578 + (row * (32 + APART)),
+                    BUTTON_WIDTH,
+                    32
+                );
+                Button button = Add(legend, Style.Button(text, size, place));
+                Style.KeepPlate(button);
+                Style.Listen(button, pressed);
+                ListenForPointing(button, () => Point(button), () => Point(null));
+                return button;
+            }
         }
         catch
         {
@@ -192,14 +227,20 @@ internal sealed class LegendPanel
             Phrases.Count(phrases.RoutesAhead, all);
         status.AddThemeFontSizeOverride("font_size", Style.SizeFor(status.Text, NUMBER_SIZE, WIDTH + 24));
         // Without a plan, the pen can only have an older one to rub out.
-        draw.Text = mode.CanDraw && view.Plan is null ? phrases.RubOutRoute :
-            mode.InParty ? phrases.DrawForParty : phrases.DrawRoute;
+        draw.Text = mode.CanDraw && view.Plan is null ? phrases.Erase : phrases.Draw;
         draw.Disabled = !mode.CanDraw;
         undo.Disabled = !planner.CanUndo;
         clear.Disabled = !planner.Picks.Any;
         Style.Paint(autoMove, AutoMove.IsOn);
-        hint.Text = Hint(planner, view, drawn, mode);
-        ShrinkHint();
+        aboutDraw = draw.Disabled ? null :
+            view.Plan is null ? phrases.AboutErase :
+            mode.InParty ? phrases.AboutParty : null;
+        usualHint = Hint(planner, view, drawn, mode);
+
+        if (mode.ByFocus && pointed?.HasFocus() != true)
+            pointed = null;
+
+        ShowHint();
 
         // A preview closes some numbers only while it lasts. The focus order waits for it to end.
         if (!mode.Preview)
@@ -237,11 +278,31 @@ internal sealed class LegendPanel
         }
     }
 
-    /// <summary>
-    ///     Gives the hint a smaller size when it has too many lines.
-    /// </summary>
-    private void ShrinkHint()
+    private static void ListenForPointing(Button button, Action enter, Action leave)
     {
+        button.MouseEntered += () => Guard.Run(enter);
+        button.FocusEntered += () => Guard.Run(enter);
+        button.MouseExited += () => Guard.Run(leave);
+        button.FocusExited += () => Guard.Run(leave);
+    }
+
+    /// <summary>
+    ///     A button also reports the mouse leaving while the game takes the whole screen down.
+    /// </summary>
+    private void Point(Button? button)
+    {
+        pointed = button;
+
+        if (hint.IsInsideTree())
+            ShowHint();
+    }
+
+    /// <summary>
+    ///     Explains the pointed button, or else the map. Too many lines get a smaller size.
+    /// </summary>
+    private void ShowHint()
+    {
+        hint.Text = (pointed == autoMove ? phrases.AboutAuto : pointed == draw ? aboutDraw : null) ?? usualHint;
         int size = Style.SizeFor(TEXT_SIZE, Fits);
         hint.AddThemeFontSizeOverride("font_size", size);
 
@@ -324,22 +385,9 @@ internal sealed class LegendPanel
                     new Rect2(i * (width + GAP), 43, width, 31)
                 );
                 Style.Listen(button, () => pick(ask));
-                button.MouseEntered += Enter;
-                button.FocusEntered += Enter;
-                button.MouseExited += Leave;
-                button.FocusExited += Leave;
+                ListenForPointing(button, () => hover(button.Disabled ? null : ask), () => hover(null));
                 row.AddChild(button);
                 numbers[kind][ask.Count] = button;
-
-                void Enter()
-                {
-                    Guard.Run(() => hover(button.Disabled ? null : ask));
-                }
-
-                void Leave()
-                {
-                    Guard.Run(() => hover(null));
-                }
             }
         }
     }
@@ -479,36 +527,6 @@ internal sealed class LegendPanel
             .X;
         float left = Math.Min(NAME_LEFT + width + 14, WIDTH - 50);
         return Add(row, Style.Text("", 26, Style.Ink, new Rect2(left, 2, WIDTH - left, 40)));
-    }
-
-    /// <summary>
-    ///     Adds a row of buttons, each with room for every text that it can show. When those texts don't
-    ///     fit the row, they all shrink.
-    /// </summary>
-    private Button[] AddButtons(Control parent, float top, params (float Width, Action Pressed, string[] Texts)[] row)
-    {
-        // The gap between two buttons, and the least room around a text.
-        const float APART = 8, AROUND = 8;
-        float[] usual = row.Select(its => its.Width).ToArray();
-        float room = WIDTH - (APART * (row.Length - 1));
-        int size = Style.SizeFor(TEXT_SIZE, smaller => Needed(smaller).Sum() <= room);
-        IReadOnlyList<float> widths = ButtonRow.Widths(usual, Needed(size), room);
-        Button[] buttons = new Button[row.Length];
-        float left = LEFT;
-
-        for (int i = 0; i < row.Length; i++)
-        {
-            buttons[i] = Add(parent, Style.Button(row[i].Texts[0], size, new Rect2(left, top, widths[i], 32)));
-            Style.Listen(buttons[i], row[i].Pressed);
-            left += widths[i] + APART;
-        }
-
-        return buttons;
-
-        float[] Needed(int textSize)
-        {
-            return row.Select(its => its.Texts.Max(text => Style.WidthOf(text, textSize)) + AROUND).ToArray();
-        }
     }
 
     private T Add<T>(Control parent, T child) where T : Control

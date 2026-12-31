@@ -164,6 +164,14 @@ internal static class Style
         return button;
     }
 
+    /// <summary>
+    ///     Keeps a faint plate under a button that isn't available, so that a set of them stays whole.
+    /// </summary>
+    public static void KeepPlate(Button button)
+    {
+        button.AddThemeStyleboxOverride("disabled", Box(new Color(Colors.White, 0.15f)));
+    }
+
     public static float WidthOf(string text, int size)
     {
         return Font.GetMultilineStringSize(text, HorizontalAlignment.Left, -1, size).X;

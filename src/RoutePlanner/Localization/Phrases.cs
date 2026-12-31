@@ -51,22 +51,30 @@ public sealed record Phrases
     /// <summary>
     ///     The button that draws the plan with the map pen.
     /// </summary>
-    public required string DrawRoute { get; init; }
-
-    /// <summary>
-    ///     The same button when other players see the drawing.
-    /// </summary>
-    public required string DrawForParty { get; init; }
+    public required string Draw { get; init; }
 
     /// <summary>
     ///     The same button when it only erases an older drawing.
     /// </summary>
-    public required string RubOutRoute { get; init; }
+    public required string Erase { get; init; }
 
     /// <summary>
     ///     The switch for moving on without a click.
     /// </summary>
-    public required string AutoMove { get; init; }
+    public required string Auto { get; init; }
+
+    /// <summary>
+    ///     Says that other players see the drawing, while the player points at Draw.
+    /// </summary>
+    public required string AboutParty { get; init; }
+
+    /// <summary>
+    ///     Says what that button does while it only erases.
+    /// </summary>
+    public required string AboutErase { get; init; }
+
+    /// <summary>Says what the switch does.</summary>
+    public required string AboutAuto { get; init; }
 
     /// <summary>
     ///     What a press does while the right stick's ring is on a room.
