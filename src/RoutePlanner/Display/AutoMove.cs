@@ -11,7 +11,7 @@ using MegaCrit.Sts2.Core.Nodes.Screens.Overlays;
 namespace RoutePlanner.Display;
 
 /// <summary>
-///     Clicks the next room for the player as soon as there is only one way to go.
+///     Clicks the next room for the player when there is only one way to go.
 /// </summary>
 internal sealed class AutoMove(NMapScreen screen)
 {
