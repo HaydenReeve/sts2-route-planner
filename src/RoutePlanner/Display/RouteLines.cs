@@ -16,7 +16,6 @@ namespace RoutePlanner.Display;
 internal sealed class RouteLines
 {
     private const float DIMMED_ROOM = 0.36f;
-    private const float KEPT_RING = 0.7f;
 
     /// <summary>
     ///     A <see cref="Control"/> stops drawing once its own box leaves the screen, whatever it draws
@@ -105,13 +104,30 @@ internal sealed class RouteLines
         foreach (Spot spot in view.LitRooms.Except(drawn.Select(step => step.To)))
             Halo(spot);
 
-        foreach (Pin pin in planner.Picks.Pins.Where(pin => pin.From is null))
+        Rings(Style.Cream, 15);
+        Rings(Style.Ink, 7);
+    }
+
+    /// <summary>
+    ///     Rings the kept rooms, just wide enough to cover the ends of their lines and to fit inside the
+    ///     ring of the right stick.
+    /// </summary>
+    private void Rings(Color color, float width)
+    {
+        foreach (Pin pin in planner!.Picks.Pins.Where(pin => pin.From is null))
         {
-            if (nodes.Points.TryGetValue(pin.Room, out NMapPoint? point))
+            if (nodes!.Points.TryGetValue(pin.Room, out NMapPoint? point))
             {
-                float radius = MapView.WidthOf(point) * KEPT_RING;
-                layer.DrawArc(MapView.CentreOf(point), radius, 0, Mathf.Tau, 60, Style.Cream, 15, true);
-                layer.DrawArc(MapView.CentreOf(point), radius, 0, Mathf.Tau, 60, Style.Ink, 7, true);
+                layer.DrawArc(
+                    MapView.CentreOf(point),
+                    MapView.WidthOf(point) * 0.58f,
+                    0,
+                    Mathf.Tau,
+                    60,
+                    color,
+                    width,
+                    true
+                );
             }
         }
     }
@@ -125,8 +141,8 @@ internal sealed class RouteLines
         RoomLine line = RoomLine.Between(
             MapView.CentreOf(from).ToLayout(),
             MapView.CentreOf(to).ToLayout(),
-            ClearOf(step.From, from),
-            ClearOf(step.To, to)
+            MapView.WidthOf(from) * 0.5f,
+            MapView.WidthOf(to) * 0.5f
         );
         (Vector2 start, Vector2 end) = (line.Start.ToGodot(), line.End.ToGodot());
 
@@ -134,12 +150,6 @@ internal sealed class RouteLines
             layer.DrawDashedLine(start, end, color, width, dash, true, true);
         else
             layer.DrawLine(start, end, color, width, true);
-    }
-
-    private float ClearOf(Spot spot, NMapPoint point)
-    {
-        bool kept = planner!.Picks.Pins.Contains(new Pin(spot));
-        return MapView.WidthOf(point) * (kept ? KEPT_RING : 0.5f);
     }
 
     private void Halo(Spot spot)
