@@ -113,8 +113,8 @@ internal sealed class MapNodes
     }
 
     /// <summary>
-    ///     Whether no screen covers the map, no travel is under way, and no pen is out. The slide at the
-    ///     start of an act doesn't count, because the game takes clicks during it.
+    ///     Whether the map is the top screen, the party stands still, and the pens are away. The slide at
+    ///     the start of an act doesn't count, because the game accepts clicks during it.
     /// </summary>
     public static bool TakesClicks(NMapScreen screen)
     {

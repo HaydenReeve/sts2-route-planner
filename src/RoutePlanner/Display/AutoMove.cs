@@ -40,7 +40,7 @@ internal sealed class AutoMove(NMapScreen screen)
     }
 
     /// <summary>
-    ///     Clicks the room as soon as the game would let the player click it. In a party, a second click
+    ///     Clicks the room on the first frame that the player could click it. In a party, a second click
     ///     then pings the room for the others. The first click has set the vote by then, on a client too,
     ///     so the second one can't vote. The game drops the second click when the first one already moves
     ///     the party.

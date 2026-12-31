@@ -61,7 +61,7 @@ The eraser follows only the lines that the mod drew. Where the eraser cuts acros
 
 ## Move on without a click
 
-Press **Auto** in the legend. When only one line leads on, the mod enters the next room as soon as you could click it yourself. In a solo run, it also follows your picks through a fork once only one route fits them.
+While **Auto** is on in the legend and only one line leads on, the mod enters the next room the moment you could click it yourself. In a solo run, it also follows your picks through a fork once only one route fits them.
 
 Auto is off each time the game starts. You still move yourself when:
 
