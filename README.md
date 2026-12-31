@@ -55,7 +55,7 @@ The lit routes, the rings around the rooms you clicked, and the tags then leave 
 
 In a party, your friends should see normal pen lines in your colour, without having the mod.
 
-Change your picks and press the button again. The mod rubs out the old lines ahead of you that no longer fit, then draws the new ones. When more than two splits are left, such as after **Clear**, the button says **Erase** and only removes the old lines.
+Change your picks and press the button again. The mod rubs out the old lines ahead of you that no longer fit, then draws the new ones. When more than two splits are left, such as after **Clear**, the button says **Erase**. It then only removes the old lines.
 
 The eraser follows only the lines that the mod drew. Where the eraser cuts across one of your own marks, the pen redraws that mark at once.
 
