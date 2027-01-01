@@ -78,7 +78,6 @@ internal sealed class PlannerScreen
             () =>
             {
                 AutoMove.IsOn = !AutoMove.IsOn;
-                vote = null;
                 Change(() => planner!.Settle());
             }
         );
@@ -331,10 +330,9 @@ internal sealed class PlannerScreen
     }
 
     /// <summary>
-    ///     Tells the planner about a new vote for a room that Auto wouldn't go to, because only the player
-    ///     casts one. The game takes a vote back when they buy something at the shop, and Auto would then
-    ///     vote for its own room. While the party travels, the old vote can outlast the move to the next
-    ///     room, so it doesn't count.
+    ///     Tells the planner about a new vote for a room that Auto wouldn't go to, so the player cast
+    ///     it by hand. While the party travels, the old vote can outlast the move to the next room, so it
+    ///     doesn't count.
     /// </summary>
     private void NoteVote()
     {

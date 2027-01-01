@@ -20,7 +20,7 @@ public sealed class Planner(RoomMap map)
 
     /// <summary>
     ///     The room the player voted for by hand here, if any. Auto goes to no other room until they move
-    ///     on or press Auto, even once the game takes that vote back.
+    ///     on or press Auto, even once the game takes that vote back after a purchase at the shop.
     /// </summary>
     public Spot? VotedByHand { get; set; }
 
@@ -56,7 +56,7 @@ public sealed class Planner(RoomMap map)
                 : null;
     }
 
-    /// <summary>Ends every wait at this fork.</summary>
+    /// <summary>Ends both waits at this fork.</summary>
     public void Settle()
     {
         (isUnsettled, VotedByHand) = (false, null);

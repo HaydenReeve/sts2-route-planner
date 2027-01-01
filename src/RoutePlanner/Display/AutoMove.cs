@@ -40,16 +40,25 @@ internal sealed class AutoMove(NMapScreen screen)
     }
 
     /// <summary>
-    ///     Clicks the room on the first frame that the player could click it. In a party, a second click
-    ///     then pings the room for the others. The first click has set the vote by then, on a client too,
-    ///     so the second one can't vote. The game drops the second click when the first one already moves
-    ///     the party.
+    ///     Clicks the room on the first frame that the player could click it. The player may have scrolled
+    ///     away to pick a later room, so the map first scrolls back to it. In a party, a second click then
+    ///     pings the room for the others. The first click has set the vote by then, on a client too, so
+    ///     the second one can't vote. The game drops the second click when the first one already moves the
+    ///     party.
     /// </summary>
     /// <param name="next">The only room to go to.</param>
     public void Tick(NMapPoint next)
     {
         if (!isDue || !CanClick(next))
             return;
+
+        if (!screen.IsNodeOnScreen(next))
+        {
+            if (MapNodes.IsFree(screen))
+                MapView.ScrollTo(screen, next.Point.coord.row);
+
+            return;
+        }
 
         click(next);
 
@@ -61,16 +70,15 @@ internal sealed class AutoMove(NMapScreen screen)
     }
 
     /// <summary>
-    ///     Whether the player could click this room now to move there. In the slide at the start of an
-    ///     act, the room is off the screen at first. After a vote the mod doesn't start another move,
-    ///     because a click would ping the same room or change the vote to another.
+    ///     Whether the player could click this room now to move there, once it is on the screen. After a
+    ///     vote the mod doesn't start another move, because a click would ping the same room or change the
+    ///     vote to another.
     /// </summary>
     private bool CanClick(NMapPoint point)
     {
         return screen.IsTravelEnabled
             && MapNodes.TakesClicks(screen)
             && point.IsEnabled
-            && screen.IsNodeOnScreen(point)
             && !HasRewardsLeft()
             && MapNodes.VoteOf(screen) is null;
     }

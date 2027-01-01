@@ -130,7 +130,9 @@ internal sealed class MapNodes
     {
         return runOf(screen) is
                 { } run
-            && RunManager.Instance.MapSelectionSynchronizer.GetVote(LocalContext.GetMe(run)!) is
+            && LocalContext.GetMe(run) is
+                { } me
+            && RunManager.Instance.MapSelectionSynchronizer.GetVote(me) is
                 { } vote
                 ? At(vote.coord)
                 : null;
