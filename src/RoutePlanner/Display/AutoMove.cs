@@ -2,9 +2,7 @@ using System;
 
 using HarmonyLib;
 
-using MegaCrit.Sts2.Core.Nodes.Screens;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
-using MegaCrit.Sts2.Core.Nodes.Screens.Overlays;
 
 namespace RoutePlanner.Display;
 
@@ -20,9 +18,10 @@ internal sealed class AutoMove(NMapScreen screen)
         = AccessTools.MethodDelegate<Action<NMapPoint>>(AccessTools.Method(typeof(NMapPoint), "OnRelease"));
 
     /// <summary>
-    ///     Whether the game opened the map because the room is done, and the mod hasn't clicked since. The
-    ///     player can also open the map from the top bar, during a fight or with rewards left to take, and
-    ///     that doesn't count. The mod moves the player once for each opening.
+    ///     Whether the game opened the map because the room is done, and the mod hasn't clicked since.
+    ///     Pressing Skip or Proceed ends a room, even with rewards left to take. The player can also open
+    ///     the map from the top bar, during a fight or with rewards left to take, and that doesn't count.
+    ///     The mod moves the player once for each opening.
     /// </summary>
     private bool isDue;
 
@@ -40,7 +39,8 @@ internal sealed class AutoMove(NMapScreen screen)
     }
 
     /// <summary>
-    ///     Clicks the room on the first frame that the player could click it. In a party, a second click
+    ///     Clicks the room on the first frame that the player could click it. If the player has scrolled
+    ///     away to pick a later room, the map first scrolls back to this one. In a party, a second click
     ///     then pings the room for the others. The first click has set the vote by then, on a client too,
     ///     so the second one can't vote. The game drops the second click when the first one already moves
     ///     the party.
@@ -51,9 +51,17 @@ internal sealed class AutoMove(NMapScreen screen)
         if (!isDue || !CanClick(next))
             return;
 
+        if (!screen.IsNodeOnScreen(next))
+        {
+            if (MapNodes.IsFree(screen))
+                MapView.ScrollTo(screen, next.Point.coord.row);
+
+            return;
+        }
+
         click(next);
 
-        if (!MapNodes.HasVoted(screen))
+        if (MapNodes.VoteOf(screen) is null)
             return;
 
         isDue = false;
@@ -61,28 +69,15 @@ internal sealed class AutoMove(NMapScreen screen)
     }
 
     /// <summary>
-    ///     Whether the player could click this room now to move there. In the slide at the start of an
-    ///     act, the room is off the screen at first. After a vote the mod doesn't start another move,
-    ///     because a click would ping the same room or change the vote to another.
+    ///     Whether the player could click this room now to move there, once it is on the screen. After a
+    ///     vote the mod doesn't start another move, because a click would ping the same room or change the
+    ///     vote to another.
     /// </summary>
     private bool CanClick(NMapPoint point)
     {
         return screen.IsTravelEnabled
             && MapNodes.TakesClicks(screen)
             && point.IsEnabled
-            && screen.IsNodeOnScreen(point)
-            && !HasRewardsLeft()
-            && !MapNodes.HasVoted(screen);
-    }
-
-    /// <summary>
-    ///     Skipping the rewards opens the map as if the room were done, and keeps their screen behind it.
-    /// </summary>
-    private static bool HasRewardsLeft()
-    {
-        return NOverlayStack.Instance?.Peek() is not (null or NRewardsScreen
-        {
-            IsComplete: true,
-        });
+            && MapNodes.VoteOf(screen) is null;
     }
 }

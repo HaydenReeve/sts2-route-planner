@@ -124,13 +124,18 @@ internal sealed class MapNodes
     }
 
     /// <summary>
-    ///     Whether the player has voted for a room to go to.
+    ///     The room the player has voted to go to, if any.
     /// </summary>
-    public static bool HasVoted(NMapScreen screen)
+    public static Spot? VoteOf(NMapScreen screen)
     {
         return runOf(screen) is
                 { } run
-            && RunManager.Instance.MapSelectionSynchronizer.GetVote(LocalContext.GetMe(run)!) is not null;
+            && LocalContext.GetMe(run) is
+                { } me
+            && RunManager.Instance.MapSelectionSynchronizer.GetVote(me) is
+                { } vote
+                ? At(vote.coord)
+                : null;
     }
 
     public static Spot At(MapCoord coord)

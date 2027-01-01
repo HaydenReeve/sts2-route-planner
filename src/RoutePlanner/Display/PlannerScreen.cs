@@ -55,6 +55,11 @@ internal sealed class PlannerScreen
 
     private int visited;
 
+    /// <summary>
+    ///     The player's vote when the mod last looked.
+    /// </summary>
+    private Spot? vote;
+
     public static bool StepsByFocus => NControllerManager.Instance?.IsUsingDirectionalNavigation == true;
 
     private bool IsDrawing => screen.Drawings.GetLocalDrawingMode() != DrawingMode.None;
@@ -73,7 +78,7 @@ internal sealed class PlannerScreen
             () =>
             {
                 AutoMove.IsOn = !AutoMove.IsOn;
-                Show();
+                Change(() => planner!.Settle());
             }
         );
         autoMove = new AutoMove(screen);
@@ -282,6 +287,8 @@ internal sealed class PlannerScreen
             Show();
         }
 
+        NoteVote();
+
         if (AutoMove.IsOn
             && !stickers.IsOpen
             && !steppedAside
@@ -322,6 +329,22 @@ internal sealed class PlannerScreen
         legend.Remove();
     }
 
+    /// <summary>
+    ///     Tells the planner about a new vote for a room that Auto wouldn't go to, so the player cast it
+    ///     by hand. While the party travels, the old vote can outlast the move to the next room, so it
+    ///     doesn't count.
+    /// </summary>
+    private void NoteVote()
+    {
+        Spot? before = vote;
+
+        if (!screen.IsTraveling)
+            vote = MapNodes.VoteOf(screen);
+
+        if (vote is not null && vote != before && vote != onlyNext)
+            Change(() => planner!.VotedByHand = vote);
+    }
+
     private void Refresh()
     {
         int before = visited;
@@ -339,7 +362,7 @@ internal sealed class PlannerScreen
         if (visited != before)
             pen.OnMoved(nodes.Map.Here);
 
-        onlyNext = planner.OnlyNext(nodes.InParty);
+        onlyNext = planner.OnlyNext();
         // A new map replaces every number, and the hovered one with them.
         hoveredAsk = null;
         ring.Hide();
@@ -357,7 +380,7 @@ internal sealed class PlannerScreen
         if (planner.Picks != before)
             pen.Stop();
 
-        onlyNext = planner.OnlyNext(nodes.InParty);
+        onlyNext = planner.OnlyNext();
         hoveredAsk = null;
         Show();
     }
