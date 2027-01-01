@@ -73,7 +73,7 @@ internal sealed class PlannerScreen
             () =>
             {
                 AutoMove.IsOn = !AutoMove.IsOn;
-                Show();
+                Change(() => planner!.Settle());
             }
         );
         autoMove = new AutoMove(screen);
@@ -339,7 +339,7 @@ internal sealed class PlannerScreen
         if (visited != before)
             pen.OnMoved(nodes.Map.Here);
 
-        onlyNext = planner.OnlyNext(nodes.InParty);
+        onlyNext = planner.OnlyNext();
         // A new map replaces every number, and the hovered one with them.
         hoveredAsk = null;
         ring.Hide();
@@ -357,7 +357,7 @@ internal sealed class PlannerScreen
         if (planner.Picks != before)
             pen.Stop();
 
-        onlyNext = planner.OnlyNext(nodes.InParty);
+        onlyNext = planner.OnlyNext();
         hoveredAsk = null;
         Show();
     }

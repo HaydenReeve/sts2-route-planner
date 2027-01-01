@@ -134,29 +134,71 @@ public sealed class PlannerTests
         planner.Picks.Pins.ShouldBe([new Pin(elite)]);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void TheOnlyLineAheadLeavesNoChoice(bool inParty)
+    [Fact]
+    public void TheOnlyLineAheadLeavesNoChoice()
     {
         Planner planner = new(new RoomMap(rooms, start));
-        planner.OnlyNext(inParty).ShouldBeNull();
+        planner.OnlyNext().ShouldBeNull();
 
         planner.Move(new RoomMap(rooms, shop));
-        planner.OnlyNext(inParty).ShouldBe(enemy);
+        planner.OnlyNext().ShouldBe(enemy);
         planner.Move(new RoomMap(rooms, enemy));
-        planner.OnlyNext(inParty).ShouldBe(boss);
+        planner.OnlyNext().ShouldBe(boss);
         planner.Move(new RoomMap(rooms, boss));
-        planner.OnlyNext(inParty).ShouldBeNull();
+        planner.OnlyNext().ShouldBeNull();
     }
 
     [Fact]
-    public void AtAForkAPlanLeadsOnlyASoloPlayer()
+    public void AtAForkTheOneFittingRouteLeads()
     {
-        Planner planner = AtSecondFork(new Ask(RoomKind.Elite, 1));
+        AtSecondFork(new Ask(RoomKind.Elite, 1)).OnlyNext().ShouldBe(elite);
+    }
 
-        planner.OnlyNext(false).ShouldBe(elite);
-        planner.OnlyNext(true).ShouldBeNull();
+    [Fact]
+    public void AtAForkTwoFittingRoutesLeadNowhere()
+    {
+        Planner planner = AtSecondFork(new Ask(RoomKind.RestSite, 0));
+
+        planner.Look().Fitting.Count.ShouldBe(2);
+        planner.OnlyNext().ShouldBeNull();
+    }
+
+    /// <summary>
+    ///     A pick that no route has is let go of, which leaves both ways open.
+    /// </summary>
+    [Fact]
+    public void AtAForkAPickThatNoRouteFitsLeadsNowhere()
+    {
+        Planner planner = AtSecondFork(new Ask(RoomKind.Elite, 2));
+
+        planner.Settle();
+
+        planner.OnlyNext().ShouldBeNull();
+    }
+
+    [Fact]
+    public void SettlingFollowsAPickMadeAtThisFork()
+    {
+        Planner planner = new(new RoomMap(twoForks, shop));
+        planner.Toggle(new Ask(RoomKind.Elite, 1));
+        planner.OnlyNext().ShouldBeNull();
+
+        planner.Settle();
+        planner.OnlyNext().ShouldBe(elite);
+
+        planner.Move(planner.Map);
+        planner.OnlyNext().ShouldBe(elite);
+    }
+
+    [Fact]
+    public void APickAfterSettlingWaitsAgain()
+    {
+        Planner planner = new(new RoomMap(twoForks, shop));
+        planner.Settle();
+
+        planner.Toggle(new Ask(RoomKind.Elite, 1));
+
+        planner.OnlyNext().ShouldBeNull();
     }
 
     /// <summary>
@@ -170,13 +212,13 @@ public sealed class PlannerTests
         planner.Clear();
         planner.Undo();
         planner.Look().Fitting.Count.ShouldBe(1);
-        planner.OnlyNext(false).ShouldBeNull();
+        planner.OnlyNext().ShouldBeNull();
 
         planner.Toggle(new Ask(RoomKind.Monster, 0));
-        planner.OnlyNext(false).ShouldBeNull();
+        planner.OnlyNext().ShouldBeNull();
 
         planner.Move(planner.Map);
-        planner.OnlyNext(false).ShouldBeNull();
+        planner.OnlyNext().ShouldBeNull();
     }
 
     /// <summary>
@@ -190,11 +232,11 @@ public sealed class PlannerTests
         RoomMap map = new(fightFirst, start);
         Planner planner = new(map);
         planner.Toggle(new Ask(RoomKind.Monster, 1));
-        planner.OnlyNext(false).ShouldBeNull();
+        planner.OnlyNext().ShouldBeNull();
 
         planner.Move(map, true);
 
-        planner.OnlyNext(false).ShouldBe(shop);
+        planner.OnlyNext().ShouldBe(shop);
         planner.Picks.CountOf(RoomKind.Monster).ShouldBe(1);
     }
 
@@ -203,14 +245,17 @@ public sealed class PlannerTests
     {
         Planner lostNumber = AtSecondFork(new Ask(RoomKind.Monster, 0), new Ask(RoomKind.RestSite, 1));
         lostNumber.Look().Fitting.Count.ShouldBe(1);
-        lostNumber.OnlyNext(false).ShouldBeNull();
+        lostNumber.OnlyNext().ShouldBeNull();
+        lostNumber.Settle();
+        lostNumber.OnlyNext().ShouldBe(elite);
+        lostNumber.Dropped.ShouldNotBeEmpty();
 
         Planner lostRoom = new(new RoomMap(twoForks, start));
         lostRoom.Toggle(new Ask(RoomKind.Monster, 0));
         lostRoom.Toggle(fire);
         lostRoom.Move(new RoomMap(twoForks, shop));
         lostRoom.Look().Fitting.Count.ShouldBe(1);
-        lostRoom.OnlyNext(false).ShouldBeNull();
+        lostRoom.OnlyNext().ShouldBeNull();
     }
 
     /// <summary>
@@ -219,8 +264,8 @@ public sealed class PlannerTests
     [Fact]
     public void FlyingStaysThePlayersChoice()
     {
-        new Planner(new RoomMap(rooms, fire, [elite], true)).OnlyNext(false).ShouldBe(elite);
-        new Planner(new RoomMap(rooms, fire, [enemy], true)).OnlyNext(false).ShouldBeNull();
+        new Planner(new RoomMap(rooms, fire, [elite], true)).OnlyNext().ShouldBe(elite);
+        new Planner(new RoomMap(rooms, fire, [enemy], true)).OnlyNext().ShouldBeNull();
     }
 
     [Fact]

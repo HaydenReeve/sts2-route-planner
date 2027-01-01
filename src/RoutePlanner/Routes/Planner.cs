@@ -14,7 +14,7 @@ public sealed class Planner(RoomMap map)
 
     /// <summary>
     ///     Whether the plan leaves the next step to the player: they changed it in this room, or the last
-    ///     move left a kept room out of reach.
+    ///     move put a pick out of reach.
     /// </summary>
     private bool isUnsettled;
 
@@ -31,15 +31,12 @@ public sealed class Planner(RoomMap map)
 
     /// <summary>
     ///     The room to step to when there is no choice left: the only one, or the next on the one route
-    ///     that fits the picks. At a fork, a party's vote stays the player's own. Flying can use up a
-    ///     relic, so that stays the player's choice too.
+    ///     that fits the picks. Flying can use up a relic, so that stays the player's choice.
     /// </summary>
-    public Spot? OnlyNext(bool inParty)
+    public Spot? OnlyNext()
     {
         Spot? next = Map.NextFrom(Map.Here) is [{ } only] ? only :
-            !inParty
-            && !isUnsettled
-            && Dropped.Count == 0
+            !isUnsettled
             && Look() is
             {
                 Lit.Count: > 0, Fitting: [{ } route],
@@ -101,6 +98,14 @@ public sealed class Planner(RoomMap map)
         );
     }
 
+    /// <summary>
+    ///     Takes the plan as it stands, because the player has asked to follow it.
+    /// </summary>
+    public void Settle()
+    {
+        isUnsettled = false;
+    }
+
     public void Undo()
     {
         if (undo.TryPop(out Picks? before))
@@ -143,8 +148,8 @@ public sealed class Planner(RoomMap map)
         IReadOnlyList<Ask> before = Dropped;
         ImmutableList<Pin> ahead = Picks.Pins.RemoveAll(pin => pin.Room == map.Here);
         Picks = Picks with { Pins = [.. RouteView.Usable(map, Picks with { Pins = ahead })] };
-        isUnsettled = Picks.Pins.Count < ahead.Count || (!moved && isUnsettled);
         DropWhatNoRouteHas();
+        isUnsettled = Picks.Pins.Count < ahead.Count || Dropped.Count > 0 || (!moved && isUnsettled);
 
         // Opening the map reads the run again, and the player may not have seen this yet.
         if (!moved && Dropped.Count == 0)
