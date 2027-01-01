@@ -147,7 +147,6 @@ The route counting sits apart from the code that touches the game, so tests can 
 - `assets/workshop/` holds the Steam Workshop text, image, and gallery.
 - `scripts/` holds the Steam Workshop upload script.
 - `.config/` holds the local .NET tool manifest.
-- `.githooks/` holds the leak guard that checks commits and pushes.
 - `.github/` holds the workflows, shared check versions, and Dependabot settings.
 - `artifacts/` receives build output and stays out of git.
 
@@ -174,7 +173,7 @@ To run the tools locally, install the .NET 9 SDK for the build and the .NET 10 S
 
 ## Contributing
 
-A leak guard blocks commits and pushes that contain personal or machine-specific data. Set it up once in each clone with the [hooks README](.githooks/README.md).
+A leak guard blocks commits and pushes that contain personal or machine-specific data. Set it up once in each clone with the [hooks README](https://github.com/HaydenReeve/.github/blob/main/.githooks/README.md#setup).
 
 The shared checks read every pull request. A leak, a failing unit test, or new text that breaks the prose rules blocks the merge.
 
