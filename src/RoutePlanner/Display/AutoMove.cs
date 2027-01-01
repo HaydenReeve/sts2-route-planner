@@ -53,7 +53,7 @@ internal sealed class AutoMove(NMapScreen screen)
 
         click(next);
 
-        if (!MapNodes.HasVoted(screen))
+        if (MapNodes.VoteOf(screen) is null)
             return;
 
         isDue = false;
@@ -72,7 +72,7 @@ internal sealed class AutoMove(NMapScreen screen)
             && point.IsEnabled
             && screen.IsNodeOnScreen(point)
             && !HasRewardsLeft()
-            && !MapNodes.HasVoted(screen);
+            && MapNodes.VoteOf(screen) is null;
     }
 
     /// <summary>

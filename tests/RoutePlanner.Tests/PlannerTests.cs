@@ -164,18 +164,23 @@ public sealed class PlannerTests
     }
 
     /// <summary>
-    ///     A pick that no route has is let go of, which leaves both ways open.
+    ///     The planner lets go of a pick that no route has, which leaves both ways open.
     /// </summary>
     [Fact]
     public void AtAForkAPickThatNoRouteFitsLeadsNowhere()
     {
-        Planner planner = AtSecondFork(new Ask(RoomKind.Elite, 2));
+        Planner planner = new(new RoomMap(twoForks, shop));
+        planner.Toggle(new Ask(RoomKind.RestSite, 1));
+        planner.Dropped.ShouldNotBeEmpty();
 
-        planner.Settle();
+        planner.IsUnsettled = false;
 
         planner.OnlyNext().ShouldBeNull();
     }
 
+    /// <summary>
+    ///     Pressing Auto settles the plan, and a later pick or vote for another room unsettles it.
+    /// </summary>
     [Fact]
     public void SettlingFollowsAPickMadeAtThisFork()
     {
@@ -183,21 +188,14 @@ public sealed class PlannerTests
         planner.Toggle(new Ask(RoomKind.Elite, 1));
         planner.OnlyNext().ShouldBeNull();
 
-        planner.Settle();
+        planner.IsUnsettled = false;
         planner.OnlyNext().ShouldBe(elite);
 
         planner.Move(planner.Map);
         planner.OnlyNext().ShouldBe(elite);
-    }
 
-    [Fact]
-    public void APickAfterSettlingWaitsAgain()
-    {
-        Planner planner = new(new RoomMap(twoForks, shop));
-        planner.Settle();
-
-        planner.Toggle(new Ask(RoomKind.Elite, 1));
-
+        planner.Toggle(new Ask(RoomKind.Monster, 0));
+        planner.Look().Fitting.Count.ShouldBe(1);
         planner.OnlyNext().ShouldBeNull();
     }
 
@@ -246,7 +244,10 @@ public sealed class PlannerTests
         Planner lostNumber = AtSecondFork(new Ask(RoomKind.Monster, 0), new Ask(RoomKind.RestSite, 1));
         lostNumber.Look().Fitting.Count.ShouldBe(1);
         lostNumber.OnlyNext().ShouldBeNull();
-        lostNumber.Settle();
+        lostNumber.Move(lostNumber.Map);
+        lostNumber.OnlyNext().ShouldBeNull();
+        lostNumber.IsUnsettled = false;
+        lostNumber.Move(lostNumber.Map);
         lostNumber.OnlyNext().ShouldBe(elite);
         lostNumber.Dropped.ShouldNotBeEmpty();
 

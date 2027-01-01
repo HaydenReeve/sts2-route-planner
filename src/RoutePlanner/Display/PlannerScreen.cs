@@ -73,7 +73,7 @@ internal sealed class PlannerScreen
             () =>
             {
                 AutoMove.IsOn = !AutoMove.IsOn;
-                Change(() => planner!.Settle());
+                Change(() => planner!.IsUnsettled = false);
             }
         );
         autoMove = new AutoMove(screen);
@@ -282,6 +282,8 @@ internal sealed class PlannerScreen
             Show();
         }
 
+        LeaveForkToOtherVote();
+
         if (AutoMove.IsOn
             && !stickers.IsOpen
             && !steppedAside
@@ -320,6 +322,21 @@ internal sealed class PlannerScreen
         ring.Remove();
         tags.Remove();
         legend.Remove();
+    }
+
+    /// <summary>
+    ///     Leaves this fork to a player who votes for another room by hand. The game takes a vote back
+    ///     when they buy something at the shop, and Auto would then vote for its own room. While the party
+    ///     travels, the old vote can outlast the move to the next room, so it doesn't count.
+    /// </summary>
+    private void LeaveForkToOtherVote()
+    {
+        if (onlyNext is not null
+            && !screen.IsTraveling
+            && MapNodes.VoteOf(screen) is
+                { } vote
+            && vote != onlyNext)
+            Change(() => planner!.IsUnsettled = true);
     }
 
     private void Refresh()

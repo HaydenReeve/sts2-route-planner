@@ -13,10 +13,10 @@ public sealed class Planner(RoomMap map)
     private readonly Stack<Picks> undo = [];
 
     /// <summary>
-    ///     Whether the plan leaves the next step to the player: they changed it in this room, or the last
-    ///     move put a pick out of reach.
+    ///     Whether a fork here waits for the player: they changed a pick or voted for another room, or the
+    ///     last move put a pick out of reach. Pressing Auto ends the wait.
     /// </summary>
-    private bool isUnsettled;
+    public bool IsUnsettled { get; set; }
 
     public RoomMap Map { get; private set; } = map;
 
@@ -36,7 +36,7 @@ public sealed class Planner(RoomMap map)
     public Spot? OnlyNext()
     {
         Spot? next = Map.NextFrom(Map.Here) is [{ } only] ? only :
-            !isUnsettled
+            !IsUnsettled
             && Look() is
             {
                 Lit.Count: > 0, Fitting: [{ } route],
@@ -98,18 +98,10 @@ public sealed class Planner(RoomMap map)
         );
     }
 
-    /// <summary>
-    ///     Takes the plan as it stands, because the player has asked to follow it.
-    /// </summary>
-    public void Settle()
-    {
-        isUnsettled = false;
-    }
-
     public void Undo()
     {
         if (undo.TryPop(out Picks? before))
-            (Picks, Dropped, isUnsettled) = (before, [], true);
+            (Picks, Dropped, IsUnsettled) = (before, [], true);
     }
 
     public void Clear()
@@ -149,7 +141,7 @@ public sealed class Planner(RoomMap map)
         ImmutableList<Pin> ahead = Picks.Pins.RemoveAll(pin => pin.Room == map.Here);
         Picks = Picks with { Pins = [.. RouteView.Usable(map, Picks with { Pins = ahead })] };
         DropWhatNoRouteHas();
-        isUnsettled = Picks.Pins.Count < ahead.Count || Dropped.Count > 0 || (!moved && isUnsettled);
+        IsUnsettled = Picks.Pins.Count < ahead.Count || Dropped.Count > 0 || (!moved && IsUnsettled);
 
         // Opening the map reads the run again, and the player may not have seen this yet.
         if (!moved && Dropped.Count == 0)
@@ -159,7 +151,7 @@ public sealed class Planner(RoomMap map)
     private void Change(Picks picks)
     {
         undo.Push(Picks);
-        (Picks, isUnsettled) = (picks, true);
+        (Picks, IsUnsettled) = (picks, true);
         DropWhatNoRouteHas();
     }
 
