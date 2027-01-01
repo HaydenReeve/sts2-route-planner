@@ -67,6 +67,7 @@ Auto is off each time the game starts. You still move yourself when:
 
 - You opened the map from the top bar, or left rewards behind.
 - The next step would use free travel.
+- You have the sticker tray open, or a sticker in hand.
 - You changed your picks at this fork, or the last move put one of them out of reach.
 
 In a party, Auto casts your normal vote for the next room, and pings it once if others still have to vote. It never votes at a fork.
