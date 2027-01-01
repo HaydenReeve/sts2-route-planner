@@ -40,11 +40,11 @@ internal sealed class AutoMove(NMapScreen screen)
     }
 
     /// <summary>
-    ///     Clicks the room on the first frame that the player could click it. The player may have scrolled
-    ///     away to pick a later room, so the map first scrolls back to it. In a party, a second click then
-    ///     pings the room for the others. The first click has set the vote by then, on a client too, so
-    ///     the second one can't vote. The game drops the second click when the first one already moves the
-    ///     party.
+    ///     Clicks the room on the first frame that the player could click it. If the player has scrolled
+    ///     away to pick a later room, the map first scrolls back to this one. In a party, a second click
+    ///     then pings the room for the others. The first click has set the vote by then, on a client too,
+    ///     so the second one can't vote. The game drops the second click when the first one already moves
+    ///     the party.
     /// </summary>
     /// <param name="next">The only room to go to.</param>
     public void Tick(NMapPoint next)
