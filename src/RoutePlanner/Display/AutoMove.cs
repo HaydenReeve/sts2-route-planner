@@ -2,9 +2,7 @@ using System;
 
 using HarmonyLib;
 
-using MegaCrit.Sts2.Core.Nodes.Screens;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
-using MegaCrit.Sts2.Core.Nodes.Screens.Overlays;
 
 namespace RoutePlanner.Display;
 
@@ -20,9 +18,10 @@ internal sealed class AutoMove(NMapScreen screen)
         = AccessTools.MethodDelegate<Action<NMapPoint>>(AccessTools.Method(typeof(NMapPoint), "OnRelease"));
 
     /// <summary>
-    ///     Whether the game opened the map because the room is done, and the mod hasn't clicked since. The
-    ///     player can also open the map from the top bar, during a fight or with rewards left to take, and
-    ///     that doesn't count. The mod moves the player once for each opening.
+    ///     Whether the game opened the map because the room is done, and the mod hasn't clicked since.
+    ///     Pressing Skip or Proceed ends a room, even with rewards left to take. The player can also open
+    ///     the map from the top bar, during a fight or with rewards left to take, and that doesn't count.
+    ///     The mod moves the player once for each opening.
     /// </summary>
     private bool isDue;
 
@@ -79,18 +78,6 @@ internal sealed class AutoMove(NMapScreen screen)
         return screen.IsTravelEnabled
             && MapNodes.TakesClicks(screen)
             && point.IsEnabled
-            && !HasRewardsLeft()
             && MapNodes.VoteOf(screen) is null;
-    }
-
-    /// <summary>
-    ///     Skipping the rewards opens the map as if the room were done, and keeps their screen behind it.
-    /// </summary>
-    private static bool HasRewardsLeft()
-    {
-        return NOverlayStack.Instance?.Peek() is not (null or NRewardsScreen
-        {
-            IsComplete: true,
-        });
     }
 }
