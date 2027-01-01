@@ -61,7 +61,7 @@ The eraser follows only the lines that the mod drew. Where the eraser cuts acros
 
 ## Move on without a click
 
-While **Auto** is on in the legend and only one line leads on, the mod enters the next room the moment you could click it yourself. In a solo run, it also follows your picks through a fork once only one route fits them. It waits while the sticker tray is open, a sticker is in hand, or your map pen or eraser is out, and moves once you put them away.
+While **Auto** is on in the legend and only one line leads on, the mod enters the next room the moment you could click it yourself. In a solo run, it also follows your picks through a fork once only one route fits them.
 
 Auto is off each time the game starts. You still move yourself when:
 
@@ -69,6 +69,8 @@ Auto is off each time the game starts. You still move yourself when:
 - The next step would use free travel.
 - You have the sticker tray open, or a sticker in hand.
 - You changed your picks at this fork, or the last move put one of them out of reach.
+
+Auto waits while the sticker tray is open, a sticker is in hand, or your map pen or eraser is out, and moves once you put them away.
 
 In a party, Auto casts your normal vote for the next room, and pings it once if others still have to vote. It never votes at a fork.
 
