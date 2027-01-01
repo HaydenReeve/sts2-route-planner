@@ -61,11 +61,11 @@ The eraser follows only the lines that the mod drew. Where the eraser cuts acros
 
 ## Move on without a click
 
-While **Auto** is on in the legend and only one line leads on, the mod enters the next room the moment you could click it yourself. It also follows your picks through a fork once only one route fits them. Pressing **Skip** or **Proceed** ends the room, even if you leave rewards behind.
+While **Auto** is on in the legend and only one line leads on, the mod enters the next room the moment you could click it yourself. It also follows your picks through a fork once only one route fits them.
 
 Auto is off each time the game starts. You still move yourself when:
 
-- You opened the map from the top bar.
+- You opened the map from the top bar. Press **Skip** or **Proceed** when you're done with the room, even if you leave rewards behind.
 - The next step would use free travel.
 - You're at a fork, the last move put one of your picks out of reach, and you haven't changed a pick or turned Auto on since.
 - You're at a fork in a party, you voted for another room by hand, and you haven't turned Auto on since.
