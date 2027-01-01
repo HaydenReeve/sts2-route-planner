@@ -330,8 +330,8 @@ internal sealed class PlannerScreen
     }
 
     /// <summary>
-    ///     Tells the planner about a new vote for a room that Auto wouldn't go to, so the player cast
-    ///     it by hand. While the party travels, the old vote can outlast the move to the next room, so it
+    ///     Tells the planner about a new vote for a room that Auto wouldn't go to, so the player cast it
+    ///     by hand. While the party travels, the old vote can outlast the move to the next room, so it
     ///     doesn't count.
     /// </summary>
     private void NoteVote()
