@@ -173,64 +173,62 @@ public sealed class PlannerTests
         planner.Toggle(new Ask(RoomKind.RestSite, 1));
         planner.Dropped.ShouldNotBeEmpty();
 
-        planner.IsUnsettled = false;
-
         planner.OnlyNext().ShouldBeNull();
     }
 
     /// <summary>
-    ///     Pressing Auto settles the plan, and a later pick or vote for another room unsettles it.
+    ///     The game takes a vote back after a purchase at the shop, so the planner has to remember it.
     /// </summary>
     [Fact]
-    public void SettlingFollowsAPickMadeAtThisFork()
+    public void AVoteByHandLeavesThisForkToThePlayer()
+    {
+        Planner planner = AtSecondFork(new Ask(RoomKind.Elite, 1));
+        planner.VotedByHand = enemy;
+        planner.OnlyNext().ShouldBeNull();
+
+        planner.Toggle(new Ask(RoomKind.Monster, 0));
+        planner.Move(planner.Map);
+        planner.OnlyNext().ShouldBeNull();
+
+        planner.VotedByHand = elite;
+        planner.OnlyNext().ShouldBe(elite);
+
+        planner.VotedByHand = enemy;
+        planner.Settle();
+        planner.OnlyNext().ShouldBe(elite);
+
+        planner.VotedByHand = enemy;
+        planner.Move(new RoomMap(twoForks, elite));
+        planner.OnlyNext().ShouldBe(boss);
+    }
+
+    [Fact]
+    public void APickMadeAtThisForkLeadsAtOnce()
     {
         Planner planner = new(new RoomMap(twoForks, shop));
         planner.Toggle(new Ask(RoomKind.Elite, 1));
-        planner.OnlyNext().ShouldBeNull();
-
-        planner.IsUnsettled = false;
         planner.OnlyNext().ShouldBe(elite);
-
-        planner.Move(planner.Map);
-        planner.OnlyNext().ShouldBe(elite);
-
-        planner.Toggle(new Ask(RoomKind.Monster, 0));
-        planner.Look().Fitting.Count.ShouldBe(1);
-        planner.OnlyNext().ShouldBeNull();
-    }
-
-    /// <summary>
-    ///     A pick can be a slip or the first of several, and a move can't be taken back.
-    /// </summary>
-    [Fact]
-    public void ANewPickLeavesThisForkToThePlayer()
-    {
-        Planner planner = AtSecondFork(new Ask(RoomKind.Elite, 1));
 
         planner.Clear();
+        planner.OnlyNext().ShouldBeNull();
         planner.Undo();
-        planner.Look().Fitting.Count.ShouldBe(1);
-        planner.OnlyNext().ShouldBeNull();
+        planner.OnlyNext().ShouldBe(elite);
 
-        planner.Toggle(new Ask(RoomKind.Monster, 0));
-        planner.OnlyNext().ShouldBeNull();
-
-        planner.Move(planner.Map);
-        planner.OnlyNext().ShouldBeNull();
+        planner.Toggle(enemy);
+        planner.OnlyNext().ShouldBe(enemy);
     }
 
     /// <summary>
-    ///     Entering an act's first room settles the plan and leaves picked numbers unchanged, because no
-    ///     route counts that room.
+    ///     Entering an act's first room leaves picked numbers unchanged, because no route counts that
+    ///     room.
     /// </summary>
     [Fact]
-    public void EnteringTheFirstRoomSettlesThePlan()
+    public void EnteringTheFirstRoomKeepsThePicks()
     {
         Dictionary<Spot, Room> fightFirst = new(rooms) { [start] = new Room(start, RoomKind.Monster, [fire, shop]) };
         RoomMap map = new(fightFirst, start);
         Planner planner = new(map);
         planner.Toggle(new Ask(RoomKind.Monster, 1));
-        planner.OnlyNext().ShouldBeNull();
 
         planner.Move(map, true);
 
@@ -246,7 +244,7 @@ public sealed class PlannerTests
         lostNumber.OnlyNext().ShouldBeNull();
         lostNumber.Move(lostNumber.Map);
         lostNumber.OnlyNext().ShouldBeNull();
-        lostNumber.IsUnsettled = false;
+        lostNumber.Settle();
         lostNumber.Move(lostNumber.Map);
         lostNumber.OnlyNext().ShouldBe(elite);
         lostNumber.Dropped.ShouldNotBeEmpty();
@@ -257,6 +255,8 @@ public sealed class PlannerTests
         lostRoom.Move(new RoomMap(twoForks, shop));
         lostRoom.Look().Fitting.Count.ShouldBe(1);
         lostRoom.OnlyNext().ShouldBeNull();
+        lostRoom.Toggle(new Ask(RoomKind.Elite, 1));
+        lostRoom.OnlyNext().ShouldBe(elite);
     }
 
     /// <summary>

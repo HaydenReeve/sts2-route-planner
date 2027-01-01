@@ -13,10 +13,16 @@ public sealed class Planner(RoomMap map)
     private readonly Stack<Picks> undo = [];
 
     /// <summary>
-    ///     Whether a fork here waits for the player: they changed a pick or voted for another room, or the
-    ///     last move put a pick out of reach. Pressing Auto ends the wait.
+    ///     Whether a fork here waits for the player, because the last move put a pick out of reach.
+    ///     Changing a pick or pressing Auto ends the wait.
     /// </summary>
-    public bool IsUnsettled { get; set; }
+    private bool isUnsettled;
+
+    /// <summary>
+    ///     The room the player voted for by hand here, if any. Auto goes to no other room until they move
+    ///     on or press Auto, even once the game takes that vote back.
+    /// </summary>
+    public Spot? VotedByHand { get; set; }
 
     public RoomMap Map { get; private set; } = map;
 
@@ -36,7 +42,7 @@ public sealed class Planner(RoomMap map)
     public Spot? OnlyNext()
     {
         Spot? next = Map.NextFrom(Map.Here) is [{ } only] ? only :
-            !IsUnsettled
+            !isUnsettled
             && Look() is
             {
                 Lit.Count: > 0, Fitting: [{ } route],
@@ -45,8 +51,15 @@ public sealed class Planner(RoomMap map)
         return next is
                 { } spot
             && Map.Steps.Contains(new Step(Map.Here, spot))
+            && (VotedByHand ?? spot) == spot
                 ? spot
                 : null;
+    }
+
+    /// <summary>Ends every wait at this fork.</summary>
+    public void Settle()
+    {
+        (isUnsettled, VotedByHand) = (false, null);
     }
 
     public RouteView Look()
@@ -101,7 +114,7 @@ public sealed class Planner(RoomMap map)
     public void Undo()
     {
         if (undo.TryPop(out Picks? before))
-            (Picks, Dropped, IsUnsettled) = (before, [], true);
+            (Picks, Dropped, isUnsettled) = (before, [], false);
     }
 
     public void Clear()
@@ -129,6 +142,7 @@ public sealed class Planner(RoomMap map)
         if (moved)
         {
             undo.Clear();
+            VotedByHand = null;
 
             if (isElsewhere
                 && map.KindOf(map.Here) is
@@ -141,7 +155,7 @@ public sealed class Planner(RoomMap map)
         ImmutableList<Pin> ahead = Picks.Pins.RemoveAll(pin => pin.Room == map.Here);
         Picks = Picks with { Pins = [.. RouteView.Usable(map, Picks with { Pins = ahead })] };
         DropWhatNoRouteHas();
-        IsUnsettled = Picks.Pins.Count < ahead.Count || Dropped.Count > 0 || (!moved && IsUnsettled);
+        isUnsettled = Picks.Pins.Count < ahead.Count || Dropped.Count > 0 || (!moved && isUnsettled);
 
         // Opening the map reads the run again, and the player may not have seen this yet.
         if (!moved && Dropped.Count == 0)
@@ -151,7 +165,7 @@ public sealed class Planner(RoomMap map)
     private void Change(Picks picks)
     {
         undo.Push(Picks);
-        (Picks, IsUnsettled) = (picks, true);
+        (Picks, isUnsettled) = (picks, false);
         DropWhatNoRouteHas();
     }
 

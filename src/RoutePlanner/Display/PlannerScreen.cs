@@ -55,6 +55,11 @@ internal sealed class PlannerScreen
 
     private int visited;
 
+    /// <summary>
+    ///     The player's vote when the mod last looked.
+    /// </summary>
+    private Spot? vote;
+
     public static bool StepsByFocus => NControllerManager.Instance?.IsUsingDirectionalNavigation == true;
 
     private bool IsDrawing => screen.Drawings.GetLocalDrawingMode() != DrawingMode.None;
@@ -73,7 +78,8 @@ internal sealed class PlannerScreen
             () =>
             {
                 AutoMove.IsOn = !AutoMove.IsOn;
-                Change(() => planner!.IsUnsettled = false);
+                vote = null;
+                Change(() => planner!.Settle());
             }
         );
         autoMove = new AutoMove(screen);
@@ -282,7 +288,7 @@ internal sealed class PlannerScreen
             Show();
         }
 
-        LeaveForkToOtherVote();
+        NoteVote();
 
         if (AutoMove.IsOn
             && !stickers.IsOpen
@@ -325,18 +331,20 @@ internal sealed class PlannerScreen
     }
 
     /// <summary>
-    ///     Leaves this fork to a player who votes for another room by hand. The game takes a vote back
-    ///     when they buy something at the shop, and Auto would then vote for its own room. While the party
-    ///     travels, the old vote can outlast the move to the next room, so it doesn't count.
+    ///     Tells the planner about a new vote for a room that Auto wouldn't go to, because only the player
+    ///     casts one. The game takes a vote back when they buy something at the shop, and Auto would then
+    ///     vote for its own room. While the party travels, the old vote can outlast the move to the next
+    ///     room, so it doesn't count.
     /// </summary>
-    private void LeaveForkToOtherVote()
+    private void NoteVote()
     {
-        if (onlyNext is not null
-            && !screen.IsTraveling
-            && MapNodes.VoteOf(screen) is
-                { } vote
-            && vote != onlyNext)
-            Change(() => planner!.IsUnsettled = true);
+        Spot? before = vote;
+
+        if (!screen.IsTraveling)
+            vote = MapNodes.VoteOf(screen);
+
+        if (vote is not null && vote != before && vote != onlyNext)
+            Change(() => planner!.VotedByHand = vote);
     }
 
     private void Refresh()

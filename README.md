@@ -67,7 +67,7 @@ Auto is off each time the game starts. You still move yourself when:
 
 - You opened the map from the top bar, or left rewards behind.
 - The next step would use free travel.
-- You changed your picks at this fork, or the last move put one of them out of reach, and you haven't turned Auto on since.
+- The last move put one of your picks out of reach, and you haven't changed a pick or turned Auto on since.
 
 Auto waits while the sticker tray is open, a sticker is in hand, or your map pen or eraser is out, and moves once you put them away.
 
